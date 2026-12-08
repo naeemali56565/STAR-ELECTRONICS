@@ -116,9 +116,60 @@ FORGOT PASSWORD?
 </section>
 
 <section id="moduleArea" class="card">
-<button class="back" onclick="closeModule()">← BACK TO DASHBOARD</button>
-<h3 id="moduleTitle">Module</h3>
-<p id="moduleText">This module will be connected to the Star Electronics database in the next development stage.</p>
+  <button class="back" onclick="closeModule()">← BACK TO DASHBOARD</button>
+
+<h2 id="moduleTitle">Customer Management</h2>
+<p id="moduleText" style="display:none"></p>
+
+  <h3>Search Customer</h3>
+  <input id="customerSearch" type="text"
+    placeholder="Search by Name, CNIC or Mobile">
+  <button onclick="searchCustomers()">SEARCH</button>
+  <div id="customerResults"></div>
+
+  <hr>
+
+  <h3>New Customer Registration</h3>
+
+  <label>Full Name</label>
+  <input id="cName" placeholder="Customer full name">
+
+  <label>Father Name</label>
+  <input id="cFather" placeholder="Father name">
+
+  <label>CNIC</label>
+  <input id="cCnic" placeholder="XXXXX-XXXXXXX-X">
+
+  <label>Mobile 1</label>
+  <input id="cMobile1" placeholder="03XXXXXXXXX">
+
+  <label>Mobile 2</label>
+  <input id="cMobile2" placeholder="Optional">
+
+  <label>Official Mobile</label>
+  <input id="cOfficialMobile" placeholder="Optional">
+
+  <label>Home Address</label>
+  <textarea id="cHomeAddress" placeholder="Home address"></textarea>
+
+  <label>Official Address</label>
+  <textarea id="cOfficialAddress" placeholder="Office address"></textarea>
+
+  <label>Occupation</label>
+  <input id="cOccupation" placeholder="Occupation">
+
+  <label>Designation</label>
+  <input id="cDesignation" placeholder="Designation">
+
+  <label>Monthly Income</label>
+  <input id="cIncome" type="number" placeholder="Monthly income">
+
+  <label>Remarks</label>
+  <textarea id="cRemarks" placeholder="Remarks"></textarea>
+
+  <button onclick="saveCustomer()">SAVE CUSTOMER</button>
+
+  <p id="customerMessage"></p>
 </section>
 
 </div>
