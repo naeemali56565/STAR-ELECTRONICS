@@ -254,17 +254,35 @@ document.getElementById("moduleArea").style.display="none";
 document.getElementById("userRole").textContent="LOGIN";
 }
 
+function let moduleHistoryActive = false;
+
 function openModule(name){
-document.getElementById("dashboard").style.display="none";
-document.getElementById("moduleArea").style.display="block";
-document.getElementById("moduleTitle").textContent=name;
-document.getElementById("moduleText").textContent=
-name+" module will be connected to Supabase in the next development stage.";
+  document.getElementById("dashboard").style.display="none";
+  document.getElementById("moduleArea").style.display="block";
+  document.getElementById("moduleTitle").textContent=name;
+  document.getElementById("moduleText").textContent=
+    name+" module will be connected to Supabase in the next development stage.";
+
+  if(!moduleHistoryActive){
+    history.pushState({starModule:true}, "", "#module");
+    moduleHistoryActive = true;
+  }
 }
 
 function closeModule(){
-document.getElementById("moduleArea").style.display="none";
-document.getElementById("dashboard").style.display="block";
+  if(moduleHistoryActive){
+    history.back();
+  } else {
+    document.getElementById("moduleArea").style.display="none";
+    document.getElementById("dashboard").style.display="block";
+  }
+}
+
+window.addEventListener("popstate", function(){
+  moduleHistoryActive = false;
+  document.getElementById("moduleArea").style.display="none";
+  document.getElementById("dashboard").style.display="block";
+});
 }
 
 async function logout(){
