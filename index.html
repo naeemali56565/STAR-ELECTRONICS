@@ -312,9 +312,11 @@ let moduleHistoryActive = false;
 function openModule(name){
   document.getElementById("dashboard").style.display="none";
   document.getElementById("moduleArea").style.display="block";
+
   document.getElementById("moduleTitle").textContent=name;
-  document.getElementById("moduleText").textContent=
-    name+" module will be connected to Supabase in the next development stage.";
+
+  document.getElementById("customerModule").style.display =
+    name === "Customers" ? "block" : "none";
 
   if(!moduleHistoryActive){
     history.pushState({starModule:true}, "", "#module");
