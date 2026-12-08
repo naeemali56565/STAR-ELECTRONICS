@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STAR ELECTRONICS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
+header{background:#123b32;color:white;padding:18px 16px;display:flex;align-items:center;justify-content:space-between}
+header h2{font-size:20px}
+header small{color:#b9e7d5}
+.container{max-width:1000px;margin:auto;padding:16px}
+.card{background:white;border-radius:12px;padding:18px;margin-bottom:15px;box-shadow:0 2px 10px #0000000c}
+h3{margin-bottom:14px;color:#123b32}
+input,button{width:100%;padding:13px;border-radius:8px;font-size:15px}
+input{border:1px solid #ccd5df;margin:7px 0 13px}
+button{border:0;background:#147a55;color:white;font-weight:bold;cursor:pointer}
+#dashboard{display:none}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.tile{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px 10px;text-align:center;cursor:pointer}
+.tile b{display:block;color:#123b32;margin-top:9px;font-size:14px}
+.tile span{font-size:25px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#e8f5ef;padding:15px;border-radius:10px}
+.stat small{color:#52645c}
+.stat strong{display:block;font-size:23px;color:#126342;margin-top:7px}
+#message{font-size:14px;color:#c0392b;margin-top:10px}
+#moduleArea{display:none}
+.back{background:#475569;margin-bottom:12px}
+footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
+@media(min-width:650px){
+.grid{grid-template-columns:repeat(4,1fr)}
+.stats{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header>
+<div>
+<h2>★ STAR ELECTRONICS</h2>
+<small>Installment Management System</small>
+</div>
+<div id="userRole">LOGIN</div>
+</header>
+
+<div class="container">
+
+<section id="loginArea" class="card">
+<h3>Welcome Back</h3>
+<p>Login to your account</p>
+<br>
+<label>Email Address</label>
+<input type="email" id="email" placeholder="Enter email">
+<label>Password</label>
+<input type="password" id="password" placeholder="Enter password">
+<button onclick="login()">LOGIN</button>
+<p id="message"></p>
+</section>
+
+<section id="dashboard">
+<div class="card">
+<h3>Dashboard</h3>
+<p id="welcome">Welcome to Star Electronics</p>
+</div>
+
+<div class="stats">
+<div class="stat"><small>Total Sales</small><strong id="totalSales">0</strong></div>
+<div class="stat"><small>Total Customers</small><strong id="totalCustomers">0</strong></div>
+<div class="stat"><small>Today's Recovery</small><strong id="todayRecovery">0</strong></div>
+<div class="stat"><small>Overdue Accounts</small><strong id="overdue">0</strong></div>
+</div>
+
+<div class="card" style="margin-top:16px">
+<h3>Management Menu</h3>
+<div class="grid">
+<div class="tile" onclick="openModule('New Sale')"><span>🛒</span><b>New Sale</b></div>
+<div class="tile" onclick="openModule('Customers')"><span>👥</span><b>Customers</b></div>
+<div class="tile" onclick="openModule('Installment Recovery')"><span>💰</span><b>Installment Recovery</b></div>
+<div class="tile" onclick="openModule('Outstanding')"><span>📋</span><b>Outstanding</b></div>
+<div class="tile" onclick="openModule('Products & Rates')"><span>📦</span><b>Products & Rates</b></div>
+<div class="tile" onclick="openModule('Stock Management')"><span>🏬</span><b>Stock Management</b></div>
+<div class="tile" onclick="openModule('Expenses')"><span>💳</span><b>Expenses</b></div>
+<div class="tile" onclick="openModule('VPN Search')"><span>🔎</span><b>VPN Search</b></div>
+<div class="tile" onclick="openModule('Employees')"><span>👨‍💼</span><b>Employees</b></div>
+<div class="tile" onclick="openModule('Reports')"><span>📊</span><b>Reports</b></div>
+<div class="tile" onclick="openModule('Block / Unblock CNIC')"><span>🛡️</span><b>Block / Unblock CNIC</b></div>
+<div class="tile" onclick="openModule('Settings')"><span>⚙️</span><b>Settings</b></div>
+</div>
+</div>
+<button onclick="logout()" style="background:#b42318">LOGOUT</button>
+</section>
+
+<section id="moduleArea" class="card">
+<button class="back" onclick="closeModule()">← BACK TO DASHBOARD</button>
+<h3 id="moduleTitle">Module</h3>
+<p id="moduleText">This module will be connected to the Star Electronics database in the next development stage.</p>
+</section>
+
+</div>
+
+<footer>STAR ELECTRONICS © 2026</footer>
+
+<script>
+// SUPABASE CONNECTION
+// Add Supabase Project URL and ANON/PUBLISHABLE KEY here.
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+let db = null;
+
+if(window.supabase &&
+SUPABASE_URL.startsWith("https://") &&
+SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY"){
+db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_ANON_KEY
+);
+}
+
+async function login(){
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+const msg=document.getElementById("message");
+
+if(!db){
+msg.textContent="Supabase connection is not configured yet.";
+return;
+}
+
+if(!email || !password){
+msg.textContent="Please enter email and password.";
+return;
+}
+
+msg.textContent="Please wait...";
+
+const {data,error}=await db.auth.signInWithPassword({
+email,password
+});
+
+if(error){
+msg.textContent=error.message;
+return;
+}
+
+await loadDashboard();
+}
+
+async function loadDashboard(){
+if(!db)return;
+
+const {data,error}=await db.auth.getSession();
+
+if(error || !data.session){
+showLogin();
+return;
+}
+
+const {data:roleData,error:roleError}=
+await db.rpc("current_user_role");
+
+if(roleError){
+document.getElementById("message").textContent=
+"Role check failed: "+roleError.message;
+await db.auth.signOut();
+showLogin();
+return;
+}
+
+document.getElementById("loginArea").style.display="none";
+document.getElementById("dashboard").style.display="block";
+document.getElementById("moduleArea").style.display="none";
+
+document.getElementById("userRole").textContent=
+String(roleData || "USER").replaceAll("_"," ").toUpperCase();
+
+document.getElementById("welcome").textContent=
+"Welcome, "+(data.session.user.email || "User");
+}
+
+function showLogin(){
+document.getElementById("loginArea").style.display="block";
+document.getElementById("dashboard").style.display="none";
+document.getElementById("moduleArea").style.display="none";
+document.getElementById("userRole").textContent="LOGIN";
+}
+
+function openModule(name){
+document.getElementById("dashboard").style.display="none";
+document.getElementById("moduleArea").style.display="block";
+document.getElementById("moduleTitle").textContent=name;
+document.getElementById("moduleText").textContent=
+name+" module will be connected to Supabase in the next development stage.";
+}
+
+function closeModule(){
+document.getElementById("moduleArea").style.display="none";
+document.getElementById("dashboard").style.display="block";
+}
+
+async function logout(){
+if(db) await db.auth.signOut();
+showLogin();
+}
+
+if(db){
+db.auth.getSession().then(({data})=>{
+if(data.session) loadDashboard();
+});
+
+db.auth.onAuthStateChange((event,session)=>{
+if(event==="SIGNED_OUT") showLogin();
+});
+}
+</script>
+</body>
+</html>
