@@ -143,32 +143,32 @@ SUPABASE_ANON_KEY
 }
 
 async function login(){
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
-const msg=document.getElementById("message");
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const msg=document.getElementById("message");
 
-if(!db){
-msg.textContent="Supabase connection is not configured yet.";
-return;
-}
+  if(!db){
+    msg.textContent="Supabase connection is not configured yet.";
+    return;
+  }
 
-if(!email || !password){
-msg.textContent="Please enter email and password.";
-return;
-}
+  if(!email || !password){
+    msg.textContent="Please enter email and password.";
+    return;
+  }
 
-msg.textContent="Please wait...";
+  msg.textContent="Please wait...";
 
-const {data,error}=await db.auth.signInWithPassword({
-email,password
-});
+  const {data,error}=await db.auth.signInWithPassword({
+    email,password
+  });
 
-if(error){
-msg.textContent=error.message;
-return;
-}
+  if(error){
+    msg.textContent=error.message;
+    return;
+  }
 
-await loadDashboard();
+  await loadDashboard();
 }
 
 async function loadDashboard(){
@@ -254,7 +254,7 @@ document.getElementById("moduleArea").style.display="none";
 document.getElementById("userRole").textContent="LOGIN";
 }
 
-function let moduleHistoryActive = false;
+let moduleHistoryActive = false;
 
 function openModule(name){
   document.getElementById("dashboard").style.display="none";
@@ -283,7 +283,6 @@ window.addEventListener("popstate", function(){
   document.getElementById("moduleArea").style.display="none";
   document.getElementById("dashboard").style.display="block";
 });
-}
 
 async function logout(){
 if(db) await db.auth.signOut();
