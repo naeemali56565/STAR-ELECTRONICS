@@ -58,7 +58,10 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 <label>Password</label>
 <input type="password" id="password" placeholder="Enter password">
 <button onclick="login()">LOGIN</button>
-<p id="message"></p>
+<button onclick="forgotPassword()" style="background:#475569;margin-top:10px">
+FORGOT PASSWORD?
+</button>
+  <p id="message"></p>
 </section>
 
 <section id="dashboard">
@@ -216,6 +219,31 @@ db.auth.onAuthStateChange((event,session)=>{
 if(event==="SIGNED_OUT") showLogin();
 });
 }
+  
+async function forgotPassword(){
+  const email = document.getElementById("email").value.trim();
+
+  if(!email){
+    alert("Please enter your email address first.");
+    return;
+  }
+
+  if(!db){
+    alert("Supabase connection is not configured.");
+    return;
+  }
+
+  const {error} = await db.auth.resetPasswordForEmail(email,{
+    redirectTo: window.location.origin + window.location.pathname
+  });
+
+  if(error){
+    alert(error.message);
+  } else {
+    alert("Password reset link sent to your email.");
+  }
+}
+
 </script>
 </body>
 </html>
