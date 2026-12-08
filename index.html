@@ -186,6 +186,50 @@ String(roleData || "USER").replaceAll("_"," ").toUpperCase();
 
 document.getElementById("welcome").textContent=
 "Welcome, "+(data.session.user.email || "User");
+  
+// STAR ELECTRONICS DASHBOARD LIVE DATA
+
+const now = new Date();
+const today = now.getFullYear() + "-" +
+  String(now.getMonth() + 1).padStart(2, "0") + "-" +
+  String(now.getDate()).padStart(2, "0");
+
+const [salesResult, customersResult, recoveryResult, overdueResult] =
+await Promise.all([
+  db.from("star_sales").select("id", {count:"exact", head:true}),
+  db.from("star_customers").select("id", {count:"exact", head:true}),
+  db.from("star_payments")
+    .select("received_amount")
+    .eq("payment_type", "Installment")
+    .eq("payment_date", today),
+  db.from("star_sales")
+    .select("id", {count:"exact", head:true})
+    .eq("sale_status", "Active")
+    .lt("next_due_date", today)
+    .gt("remaining_balance", 0)
+]);
+
+if(salesResult.error || customersResult.error ||
+   recoveryResult.error || overdueResult.error){
+  document.getElementById("message").textContent =
+    "Dashboard data error. Please check database access.";
+} else {
+  const recovery = (recoveryResult.data || [])
+    .reduce((sum, p) => sum + Number(p.received_amount || 0), 0);
+
+  document.getElementById("totalSales").textContent =
+    salesResult.count || 0;
+
+  document.getElementById("totalCustomers").textContent =
+    customersResult.count || 0;
+
+  document.getElementById("todayRecovery").textContent =
+    "Rs " + recovery.toLocaleString("en-PK");
+
+  document.getElementById("overdue").textContent =
+    overdueResult.count || 0;
+}
+
 }
 
 function showLogin(){
