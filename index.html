@@ -57,6 +57,9 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 <input type="email" id="email" placeholder="Enter email">
 <label>Password</label>
 <input type="password" id="password" placeholder="Enter password">
+  <button type="button" onclick="togglePassword()" style="background:#475569;margin-bottom:10px">
+👁 Show / Hide Password
+</button>
 <button onclick="login()">LOGIN</button>
 <button onclick="forgotPassword()" style="background:#475569;margin-top:10px">
 FORGOT PASSWORD?
@@ -241,6 +244,15 @@ async function forgotPassword(){
     alert(error.message);
   } else {
     alert("Password reset link sent to your email.");
+  }
+}
+
+function togglePassword(){
+  const password = document.getElementById("password");
+  if(password.type === "password"){
+    password.type = "text";
+  } else {
+    password.type = "password";
   }
 }
 
