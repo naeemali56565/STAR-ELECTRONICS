@@ -172,6 +172,45 @@ FORGOT PASSWORD?
 
   <p id="customerMessage"></p>
     </div>
+  
+<div id="newSaleModule" style="display:none;">
+
+  <h2>NEW SALE</h2>
+
+  <h3>Customer Details</h3>
+  <input id="saleCustomerName" placeholder="Customer Full Name">
+  <input id="saleFatherName" placeholder="Father Name">
+  <input id="saleCnic" placeholder="CNIC">
+  <input id="saleMobile" placeholder="Mobile Number">
+  <input id="saleAddress" placeholder="Home Address">
+
+  <h3>Guarantor Details</h3>
+  <div id="saleGuarantors">
+    <input placeholder="Guarantor Name">
+    <input placeholder="Guarantor CNIC">
+    <input placeholder="Guarantor Mobile">
+  </div>
+
+  <h3>Product Details</h3>
+  <div id="saleProducts">
+    <input placeholder="Product Name">
+    <input type="number" placeholder="Quantity">
+    <input type="number" placeholder="Installment Price">
+  </div>
+
+  <h3>Installment Plan</h3>
+  <input id="saleAdvance" type="number" placeholder="Advance Amount">
+  <input id="saleMonthly" type="number" placeholder="Monthly Installment">
+  <input id="saleDuration" type="number" placeholder="Total Installments">
+  <input id="saleDueDay" type="number" value="5" placeholder="Due Day">
+
+  <textarea id="saleRemarks" placeholder="Remarks"></textarea>
+
+  <p id="saleMessage"></p>
+  <button onclick="saveNewSale()">SAVE NEW SALE</button>
+
+</div>
+
 </section>
 
 </div>
@@ -317,6 +356,8 @@ function openModule(name){
 
   document.getElementById("customerModule").style.display =
     name === "Customers" ? "block" : "none";
+  document.getElementById("newSaleModule").style.display =
+    name === "New Sale" ? "block" : "none";
 
   if(!moduleHistoryActive){
     history.pushState({starModule:true}, "", "#module");
