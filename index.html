@@ -1325,7 +1325,8 @@ async function loadEmployeeBranches() {
 }
 
 
-// SAVE EMPLOYEE
+
+// SAVE / UPDATE EMPLOYEE
 async function saveEmployee() {
   if (!await checkEmployeeAdminAccess()) return;
 
@@ -1333,51 +1334,123 @@ async function saveEmployee() {
   const father = document.getElementById("empFather").value.trim();
   const mobile = document.getElementById("empMobile").value.trim();
   const branch = document.getElementById("empBranch").value;
-  const designation = document.getElementById("empDesignation").value;
   const message = document.getElementById("employeeMessage");
+  const editId = document.getElementById("empEditId").value;
 
-  if (!name || !branch || !designation) {
-    message.textContent = "Name, Branch and Designation are required.";
+  const selectedRoles = Array.from(
+    document.querySelectorAll(".emp-role:checked")
+  ).map(item => item.value);
+
+  const roleLabels = {
+    inquiry: "Inquiry Person",
+    marketing: "Marketing Person",
+    bm: "BM",
+    delivery: "Delivery BM",
+    recovery: "Recovery Person"
+  };
+
+  if (!name || !branch || selectedRoles.length === 0) {
+    message.textContent = "Name, Branch aur kam az kam aik Designation select karein.";
     return;
   }
 
-  const employeeTypes = {
-    "Inquiry Person": "inquiry",
-    "Marketing Person": "marketing",
-    "BM": "bm",
-    "Delivery BM": "delivery",
-    "Recovery Person": "recovery"
-  };
+  const designationText = selectedRoles
+    .map(role => roleLabels[role])
+    .join(", ");
 
   message.textContent = "Saving employee...";
 
-  const { error } = await db
-    .from("star_employees")
-    .insert({
-      employee_name: name,
-      father_name: father,
-      mobile: mobile,
-      branch_id: branch,
-      designation: designation,
-      employee_type: employeeTypes[designation],
-      is_active: true
-    });
+  let employeeId = editId;
 
-  if (error) {
-    message.textContent = "Save Error: " + error.message;
+  if (editId) {
+    const { error } = await db
+      .from("star_employees")
+      .update({
+        employee_name: name,
+        father_name: father,
+        mobile: mobile,
+        branch_id: branch,
+        designation: designationText,
+        employee_type: selectedRoles[0]
+      })
+      .eq("id", editId);
+
+    if (error) {
+      message.textContent = "Update Error: " + error.message;
+      return;
+    }
+  } else {
+    const { data, error } = await db
+      .from("star_employees")
+      .insert({
+        employee_name: name,
+        father_name: father,
+        mobile: mobile,
+        branch_id: branch,
+        designation: designationText,
+        employee_type: selectedRoles[0],
+        is_active: true
+      })
+      .select("id")
+      .single();
+
+    if (error) {
+      message.textContent = "Save Error: " + error.message;
+      return;
+    }
+
+    employeeId = data.id;
+  }
+
+  const { error: deleteError } = await db
+    .from("star_employee_roles")
+    .delete()
+    .eq("employee_id", employeeId);
+
+  if (deleteError) {
+    message.textContent = "Employee saved, but old roles could not be updated: " + deleteError.message;
     return;
   }
 
-  message.textContent = "Employee saved successfully!";
+  const roleRows = selectedRoles.map(role => ({
+    employee_id: employeeId,
+    role: role
+  }));
 
+  const { error: roleError } = await db
+    .from("star_employee_roles")
+    .insert(roleRows);
+
+  if (roleError) {
+    message.textContent = "Employee saved, but role error: " + roleError.message;
+    return;
+  }
+
+  message.textContent = editId
+    ? "Employee updated successfully!"
+    : "Employee added successfully!";
+
+  cancelEmployeeEdit();
+  await loadEmployees();
+}
+
+
+// CANCEL EMPLOYEE EDIT
+function cancelEmployeeEdit() {
+  document.getElementById("empEditId").value = "";
   document.getElementById("empName").value = "";
   document.getElementById("empFather").value = "";
   document.getElementById("empMobile").value = "";
   document.getElementById("empBranch").value = "";
-  document.getElementById("empDesignation").value = "";
 
-  await loadEmployees();
+  document.querySelectorAll(".emp-role").forEach(item => {
+    item.checked = false;
+  });
+
+  document.getElementById("empSaveButton").textContent = "Save Employee";
+  document.getElementById("empCancelButton").style.display = "none";
 }
+
 
 
 // LOAD EMPLOYEE LIST
