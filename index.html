@@ -260,7 +260,7 @@ FORGOT PASSWORD?
 
         <tbody id="employeesTableBody">
           <tr>
-            <td colspan="6">Employees loading...</td>
+            <td colspan="8">Employees loading...</td>
           </tr>
         </tbody>
       </table>
@@ -1558,7 +1558,7 @@ async function loadEmployees() {
   if (!tbody) return;
 
   tbody.innerHTML =
-    '<tr><td colspan="6">Loading employees...</td></tr>';
+    '<tr><td colspan="8">Loading employees...</td></tr>';
 
   const [employeesResult, branchesResult] = await Promise.all([
     db.from("star_employees")
@@ -1571,13 +1571,13 @@ async function loadEmployees() {
   ]);
 
   if (employeesResult.error) {
-    tbody.innerHTML = '<tr><td colspan="6">Error: ' +
+    tbody.innerHTML = '<tr><td colspan="8">Error: ' +
       employeesResult.error.message + '</td></tr>';
     return;
   }
 
   if (branchesResult.error) {
-    tbody.innerHTML = '<tr><td colspan="6">Branch Error: ' +
+    tbody.innerHTML = '<tr><td colspan="8">Branch Error: ' +
       branchesResult.error.message + '</td></tr>';
     return;
   }
@@ -1594,7 +1594,7 @@ async function loadEmployees() {
       .in("employee_id", employeeIds);
 
     if (error) {
-      tbody.innerHTML = '<tr><td colspan="6">Role Error: ' +
+      tbody.innerHTML = '<tr><td colspan="8">Role Error: ' +
         error.message + '</td></tr>';
       return;
     }
@@ -1619,7 +1619,7 @@ async function loadEmployees() {
 
   if (!employees.length) {
     tbody.innerHTML =
-      '<tr><td colspan="6">No employees found.</td></tr>';
+      '<tr><td colspan="8">No employees found.</td></tr>';
     return;
   }
 
