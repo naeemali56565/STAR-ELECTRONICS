@@ -173,30 +173,208 @@ FORGOT PASSWORD?
   <p id="customerMessage"></p>
     </div>
   
+
 <div id="newSaleModule" style="display:none;">
 
-  <h2>NEW SALE</h2>
+<h2>NEW SALE</h2>
 
-  <h3>Customer Details</h3>
-  <input id="saleCustomerName" placeholder="Customer Full Name">
-  <input id="saleFatherName" placeholder="Father Name">
-  <input id="saleCnic" placeholder="CNIC">
-  <input id="saleMobile" placeholder="Mobile Number">
-  <input id="saleAddress" placeholder="Home Address">
+<h3>Branch Details</h3>
+<label>Branch</label>
+<select id="saleBranch">
+  <option value="">Select Branch</option>
+</select>
 
-  <h3>Guarantor Details</h3>
-  <div id="saleGuarantors">
-    <input placeholder="Guarantor Name">
-    <input placeholder="Guarantor CNIC">
-    <input placeholder="Guarantor Mobile">
+<hr>
+
+<h3>Customer Details</h3>
+
+<label>Full Name</label>
+<input id="saleCustomerName" placeholder="Customer Full Name">
+
+<label>Father Name</label>
+<input id="saleFatherName" placeholder="Father Name">
+
+<label>CNIC</label>
+<input id="saleCnic" placeholder="CNIC">
+
+<label>Mobile 1</label>
+<input id="saleMobile1" placeholder="Mobile Number">
+
+<label>Mobile 2</label>
+<input id="saleMobile2" placeholder="Second Mobile">
+
+<label>Official Mobile</label>
+<input id="saleOfficialMobile" placeholder="Official Mobile">
+
+<label>Home Address</label>
+<textarea id="saleHomeAddress" placeholder="Home Address"></textarea>
+
+<label>Official Address</label>
+<textarea id="saleOfficialAddress" placeholder="Official Address"></textarea>
+
+<label>Occupation</label>
+<input id="saleOccupation" placeholder="Occupation">
+
+<label>Designation</label>
+<input id="saleDesignation" placeholder="Designation">
+
+<label>Monthly Income</label>
+<input id="saleIncome" type="number" placeholder="Monthly Income">
+
+<label>Customer Photo</label>
+<input id="saleCustomerPhoto" type="file" accept="image/*">
+
+<hr>
+
+<h3>Guarantor Details</h3>
+
+<div id="saleGuarantors">
+  <div class="card guarantor-row">
+    <h4>Guarantor 1</h4>
+
+    <label>Full Name</label>
+    <input class="g-name" placeholder="Guarantor Name">
+
+    <label>Father Name</label>
+    <input class="g-father" placeholder="Father Name">
+
+    <label>CNIC</label>
+    <input class="g-cnic" placeholder="CNIC">
+
+    <label>Mobile 1</label>
+    <input class="g-mobile1" placeholder="Mobile 1">
+
+    <label>Mobile 2</label>
+    <input class="g-mobile2" placeholder="Mobile 2">
+
+    <label>Official Mobile</label>
+    <input class="g-official-mobile" placeholder="Official Mobile">
+
+    <label>Home Address</label>
+    <textarea class="g-home-address" placeholder="Home Address"></textarea>
+
+    <label>Official Address</label>
+    <textarea class="g-official-address" placeholder="Official Address"></textarea>
+
+    <label>Occupation</label>
+    <input class="g-occupation" placeholder="Occupation">
+
+    <label>Monthly Income</label>
+    <input class="g-income" type="number" placeholder="Monthly Income">
+
+    <label>Relation with Customer</label>
+    <input class="g-relation" placeholder="Relation">
+
+    <label>Guarantor Photo</label>
+    <input class="g-photo" type="file" accept="image/*">
   </div>
+</div>
 
-  <h3>Product Details</h3>
-  <div id="saleProducts">
-    <input placeholder="Product Name">
-    <input type="number" placeholder="Quantity">
-    <input type="number" placeholder="Installment Price">
+<button type="button" onclick="addSaleGuarantorRow()">
++ ADD ANOTHER GUARANTOR
+</button>
+
+<hr>
+
+<h3>Security Details</h3>
+
+<label>Security Type</label>
+<select id="saleSecurityType">
+  <option value="">Select Security Type</option>
+  <option value="Cheque">Cheque</option>
+  <option value="Stamp Paper">Stamp Paper</option>
+</select>
+
+<label>Security Given By</label>
+<select id="saleSecurityOwner">
+  <option value="">Select Owner</option>
+  <option value="Customer">Customer</option>
+  <option value="Guarantor">Guarantor</option>
+</select>
+
+<label>Guarantor Name (if security given by guarantor)</label>
+<input id="saleSecurityGuarantorName" placeholder="Guarantor Name">
+
+<label>Cheque / Stamp Paper Number</label>
+<input id="saleSecurityNumber" placeholder="Enter Number">
+
+<label>Security Date</label>
+<input id="saleSecurityDate" type="date">
+
+<label>Security Remarks</label>
+<textarea id="saleSecurityRemarks" placeholder="Security Remarks"></textarea>
+
+<hr>
+
+<h3>Products</h3>
+
+<div id="saleProducts">
+  <div class="card product-row">
+    <label>Product</label>
+    <select class="p-product">
+      <option value="">Select Product</option>
+    </select>
+
+    <label>Quantity</label>
+    <input class="p-quantity" type="number" min="1" value="1">
   </div>
+</div>
+
+<button type="button" onclick="addSaleProductRow()">
++ ADD ANOTHER PRODUCT
+</button>
+
+<hr>
+
+<h3>Installment Plan</h3>
+
+<label>Advance Amount</label>
+<input id="saleAdvance" type="number" min="0" placeholder="Advance Amount">
+
+<label>Monthly Installment</label>
+<input id="saleMonthly" type="number" min="1" placeholder="Monthly Installment">
+
+<label>Total Installments</label>
+<input id="saleDuration" type="number" min="1" placeholder="6 / 7 / 10 / 12">
+
+<label>Installment Due Day</label>
+<input id="saleDueDay" type="number" min="1" max="28" value="5">
+
+<label>Sale Date</label>
+<input id="saleDate" type="date">
+
+<hr>
+
+<h3>Staff Details</h3>
+
+<label>Sales Person</label>
+<select id="saleSeller">
+  <option value="">Select Sales Person</option>
+</select>
+
+<label>Marketing Officer</label>
+<select id="saleMarketing">
+  <option value="">Select Marketing Officer</option>
+</select>
+
+<label>Delivery Person</label>
+<select id="saleDelivery">
+  <option value="">Select Delivery Person</option>
+</select>
+
+<hr>
+
+<h3>Remarks</h3>
+<textarea id="saleRemarks" placeholder="Additional Remarks"></textarea>
+
+<p id="saleMessage"></p>
+
+<button type="button" onclick="saveNewSale()">
+SAVE NEW SALE
+</button>
+
+</div>
+
 
   <h3>Installment Plan</h3>
   <input id="saleAdvance" type="number" placeholder="Advance Amount">
