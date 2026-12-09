@@ -327,6 +327,57 @@ FORGOT PASSWORD?
 <hr>
 
 <button type="button" onclick="saveNewSale()">
+  
+<hr>
+
+<h3>Installment Plan</h3>
+
+<label>Advance Amount</label>
+<input id="saleAdvance" type="number" min="0" value="0" placeholder="Advance Amount">
+
+<label>Monthly Installment</label>
+<input id="saleMonthly" type="number" min="1" placeholder="Monthly Installment">
+
+<label>Duration (Months)</label>
+<select id="saleDuration">
+  <option value="6">6 Months</option>
+  <option value="7">7 Months</option>
+  <option value="10">10 Months</option>
+  <option value="12" selected>12 Months</option>
+  <option value="15">15 Months</option>
+  <option value="18">18 Months</option>
+  <option value="24">24 Months</option>
+</select>
+
+<label>Installment Due Day (1–25)</label>
+<input id="saleDueDay" type="number" min="1" max="25" value="5">
+
+<label>Sale Date</label>
+<input id="saleDate" type="date">
+
+<hr>
+
+<h3>Staff Details</h3>
+
+<label>Sales Person</label>
+<select id="saleSeller">
+  <option value="">Select Sales Person</option>
+</select>
+
+<label>Marketing Officer</label>
+<select id="saleMarketing">
+  <option value="">Select Marketing Officer</option>
+</select>
+
+<label>Delivery Person</label>
+<select id="saleDelivery">
+  <option value="">Select Delivery Person</option>
+</select>
+
+<hr>
+
+<p id="saleMessage"></p>
+
 SAVE NEW SALE
 </button>
 
