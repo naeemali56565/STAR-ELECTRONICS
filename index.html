@@ -1334,48 +1334,6 @@ async function loadEmployeeBranches() {
 
 
 // SAVE / UPDATE EMPLOYEE
-async function saveEmployee() {
-  if (!await checkEmployeeAdminAccess()) return;
-
-  const name = document.getElementById("empName").value.trim();
-  const father = document.getElementById("empFather").value.trim();
-  const mobile = document.getElementById("empMobile").value.trim();
-  const branch = document.getElementById("empBranch").value;
-  const message = document.getElementById("employeeMessage");
-  const editId = document.getElementById("empEditId").value;
-
-  const selectedRoles = Array.from(
-    document.querySelectorAll(".emp-role:checked")
-  ).map(item => item.value);
-
-  const roleLabels = {
-    inquiry: "Inquiry Person",
-    marketing: "Marketing Person",
-    bm: "BM",
-    delivery: "Delivery BM",
-    recovery: "Recovery Person"
-  };
-
-  if (!name || !branch || selectedRoles.length === 0) {
-    message.textContent = "Name, Branch aur kam az kam aik Designation select karein.";
-    return;
-  }
-
-  const designationText = selectedRoles
-    .map(role => roleLabels[role])
-    .join(", ");
-
-  message.textContent = "Saving employee...";
-
-  let employeeId = editId;
-
-  if (editId) {
-    const { error } = await db
-      .from("star_employees")
-      .update({
-        employee_name: name,
-        father_name: father,
-        mobile: mobile,
 
 async function saveEmployee() {
   if (!await checkEmployeeAdminAccess()) return;
