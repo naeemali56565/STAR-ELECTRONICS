@@ -833,7 +833,6 @@ async function loadRecoveryAccounts(customer) {
 
   list.textContent = "Loading customer accounts...";
 
-  const { data, error } = await db
     const { data: accounts, error } = await db
     .from("star_sales")
     .select("*")
