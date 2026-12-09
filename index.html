@@ -178,14 +178,22 @@ FORGOT PASSWORD?
   <div class="card">
     <h3>➕ Add New Employee</h3>
 
-    <label>Employee Name</label>
-    <input type="text" id="empName" placeholder="Enter employee name">
 
-    <label>Father Name</label>
-    <input type="text" id="empFather" placeholder="Enter father name">
+<label>Employee Name</label>
+<input type="text" id="empName" placeholder="Enter employee name">
 
-    <label>Mobile Number</label>
-    <input type="tel" id="empMobile" placeholder="03XXXXXXXXX">
+<label>CNIC Number (13 Digits)</label>
+<input type="text" id="empCnic" placeholder="XXXXX-XXXXXXX-X" maxlength="15">
+
+<label>Employee Code (Automatic)</label>
+<input type="text" id="empCode" placeholder="Auto Generated" readonly>
+
+<label>Father Name</label>
+<input type="text" id="empFather" placeholder="Enter father name">
+
+<label>Mobile Number</label>
+<input type="tel" id="empMobile" placeholder="03XXXXXXXXX">
+
 
     <label>Branch</label>
     <select id="empBranch">
