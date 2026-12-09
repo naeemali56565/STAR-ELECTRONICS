@@ -1451,56 +1451,8 @@ function cancelEmployeeEdit() {
   document.getElementById("empCancelButton").style.display = "none";
 }
 
-
-
 // LOAD EMPLOYEE LIST
-async function loadEmployees() {
-  if (!db) return;
 
-  const { data: role, error: roleError } =
-    await db.rpc("current_user_role");
-
-  if (roleError || role !== "super_admin") {
-    alert("Only Super Admin can view employees.");
-    return;
-  }
-
-  const tbody = document.getElementById("employeesTableBody");
-  if (!tbody) return;
-
-  tbody.innerHTML =
-    '<tr><td colspan="6">Loading employees...</td></tr>';
-
-  const [employeesResult, branchesResult] = await Promise.all([
-    db.from("star_employees")
-      .select("id,employee_name,mobile,branch_id,designation,is_active")
-      .neq("employee_type", "super_admin")
-      .order("employee_name"),
-
-    db.from("star_branches")
-      .select("id,branch_name")
-  ]);
-
-  if (employeesResult.error) {
-    tbody.innerHTML =
-      '<tr><td colspan="6">Error: ' +
-      employeesResult.error.message +
-      '</td></tr>';
-    return;
-  }
-
-  if (branchesResult.error) {
-    tbody.innerHTML =
-      '<tr><td colspan="6">Branch Error: ' +
-      branchesResult.error.message +
-      '</td></tr>';
-    return;
-  }
-
-  const branches = {};
-  (branchesResult.data || []).forEach(branch => {
-    branches[branch.id] = branch.branch_name;
-  });
 
 async function loadEmployees() {
   if (!db) return;
