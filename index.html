@@ -1561,7 +1561,7 @@ async function loadEmployees() {
 
   const [employeesResult, branchesResult] = await Promise.all([
     db.from("star_employees")
-      .select("id,employee_name,mobile,branch_id,designation,is_active")
+.select("id,employee_code,cnic,employee_name,mobile,branch_id,designation,is_active")
       .neq("employee_type", "super_admin")
       .order("employee_name"),
 
