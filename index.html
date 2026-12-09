@@ -1277,6 +1277,8 @@ async function loadEmployeeBranches() {
   const select = document.getElementById("empBranch");
   if (!select || !db) return;
 
+  const previouslySelectedBranch = select.value;
+
   const { data, error } = await db
     .from("star_branches")
     .select("id,branch_name")
@@ -1296,6 +1298,8 @@ async function loadEmployeeBranches() {
     option.textContent = branch.branch_name;
     select.appendChild(option);
   });
+
+  select.value = previouslySelectedBranch;
 }
 
 
