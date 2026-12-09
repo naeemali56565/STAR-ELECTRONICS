@@ -895,6 +895,25 @@ async function loadRecoveryAccounts(customer) {
     return;
   }
 
+  const { data: paymentRecords, error: paymentRecordsError } = await db
+    .from("star_payments")
+    .select("sale_id,received_amount")
+    .in("sale_id", accounts.map(account => account.id))
+    .eq("payment_type", "Installment");
+
+  if (paymentRecordsError) {
+    list.textContent = "Payment history loading failed: " + paymentRecordsError.message;
+    return;
+  }
+
+  const paidAmountBySale = {};
+
+  (paymentRecords || []).forEach(payment => {
+    paidAmountBySale[payment.sale_id] =
+      (paidAmountBySale[payment.sale_id] || 0) +
+      Number(payment.received_amount || 0);
+  });
+
   accounts.forEach((account, index) => {
     const accountNo =
       account.account_number ||
