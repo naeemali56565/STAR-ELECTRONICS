@@ -172,6 +172,66 @@ FORGOT PASSWORD?
 
   <p id="customerMessage"></p>
     </div>
+  <!-- INSTALLMENT RECOVERY MODULE -->
+<div id="recoveryModule" style="display:none;">
+
+  <div class="card">
+    <h3>🔎 Search Customer / Account</h3>
+
+    <label>CNIC / Mobile / Account Number / Customer Name</label>
+    <input
+      type="text"
+      id="recoverySearch"
+      placeholder="Enter CNIC, Mobile, Account No or Name"
+    >
+
+    <button type="button" onclick="searchRecoveryCustomer()">
+      SEARCH
+    </button>
+
+    <div id="recoverySearchResults"></div>
+  </div>
+
+  <div id="recoveryPaymentForm" class="card"
+       style="display:none;">
+
+    <h3>💰 Receive Installment</h3>
+
+    <div id="recoveryAccountDetails"></div>
+
+    <label>Received Amount</label>
+    <input type="number" id="recoveryAmount"
+           min="1" placeholder="Enter received amount">
+
+    <label>Payment Method</label>
+    <select id="recoveryMethod">
+      <option value="">Select Payment Method</option>
+      <option value="Cash">Cash</option>
+      <option value="Bank Transfer">Bank Transfer</option>
+      <option value="Easypaisa">Easypaisa</option>
+      <option value="JazzCash">JazzCash</option>
+    </select>
+
+    <label>Payment Date</label>
+    <input type="date" id="recoveryDate">
+
+    <label>Recovery Person</label>
+    <select id="recoveryEmployee">
+      <option value="">Select Recovery Person</option>
+    </select>
+
+    <label>Remarks</label>
+    <textarea id="recoveryRemarks"
+      placeholder="Optional remarks"></textarea>
+
+    <p id="recoveryMessage"></p>
+
+    <button type="button" onclick="saveRecoveryPayment()">
+      SAVE PAYMENT
+    </button>
+
+  </div>
+</div>
   <!-- EMPLOYEE MANAGEMENT MODULE -->
 <div id="employeesModule" style="display:none;">
 
