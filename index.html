@@ -1106,6 +1106,13 @@ selectButton.onclick = function () {
   document.getElementById("recAddress").textContent = customer.home_address || "-";
 
   document.getElementById("recoveryPaymentForm").style.display = "block";
+  loadRecoveryEmployees();
+
+const today = new Date();
+document.getElementById("recoveryDate").value =
+  today.getFullYear() + "-" +
+  String(today.getMonth() + 1).padStart(2, "0") + "-" +
+  String(today.getDate()).padStart(2, "0");
   loadRecoveryAccounts(customer);
   results.textContent = "کسٹمر منتخب ہو گیا۔";
 };
