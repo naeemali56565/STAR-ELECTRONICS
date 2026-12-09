@@ -1503,8 +1503,80 @@ async function loadEmployees() {
   });
 
   tbody.innerHTML = "";
+// LOAD EMPLOYEE LIST
+async function loadEmployees() {
+  if (!db) return;
+
+  const { data: role, error: roleError } =
+    await db.rpc("current_user_role");
+
+  if (roleError || role !== "super_admin") {
+    alert("Only Super Admin can view employees.");
+    return;
+  }
+
+  const tbody = document.getElementById("employeesTableBody");
+  if (!tbody) return;
+
+  tbody.innerHTML =
+    '<tr><td colspan="6">Loading employees...</td></tr>';
+
+  const [employeesResult, branchesResult] = await Promise.all([
+    db.from("star_employees")
+      .select("id,employee_name,mobile,branch_id,designation,is_active")
+      .neq("employee_type", "super_admin")
+      .order("employee_name"),
+
+    db.from("star_branches")
+      .select("id,branch_name")
+  ]);
+
+  if (employeesResult.error) {
+    tbody.innerHTML = '<tr><td colspan="6">Error: ' +
+      employeesResult.error.message + '</td></tr>';
+    return;
+  }
+
+  if (branchesResult.error) {
+    tbody.innerHTML = '<tr><td colspan="6">Branch Error: ' +
+      branchesResult.error.message + '</td></tr>';
+    return;
+  }
 
   const employees = employeesResult.data || [];
+  const employeeIds = employees.map(e => e.id);
+
+  let roles = [];
+
+  if (employeeIds.length) {
+    const { data, error } = await db
+      .from("star_employee_roles")
+      .select("employee_id,role")
+      .in("employee_id", employeeIds);
+
+    if (error) {
+      tbody.innerHTML = '<tr><td colspan="6">Role Error: ' +
+        error.message + '</td></tr>';
+      return;
+    }
+
+    roles = data || [];
+  }
+
+  const branches = {};
+  (branchesResult.data || []).forEach(branch => {
+    branches[branch.id] = branch.branch_name;
+  });
+
+  const roleLabels = {
+    inquiry: "Inquiry Person",
+    marketing: "Marketing Person",
+    bm: "BM",
+    delivery: "Delivery BM",
+    recovery: "Recovery Person"
+  };
+
+  tbody.innerHTML = "";
 
   if (!employees.length) {
     tbody.innerHTML =
@@ -1513,6 +1585,14 @@ async function loadEmployees() {
   }
 
   employees.forEach(employee => {
+    const employeeRoles = roles
+      .filter(r => r.employee_id === employee.id)
+      .map(r => roleLabels[r.role] || r.role);
+
+    const designationText = employeeRoles.length
+      ? employeeRoles.join(", ")
+      : employee.designation || "-";
+
     const row = document.createElement("tr");
 
     const status = employee.is_active ? "Active" : "Inactive";
@@ -1522,9 +1602,14 @@ async function loadEmployees() {
       <td>${escapeEmployeeText(employee.employee_name)}</td>
       <td>${escapeEmployeeText(employee.mobile || "-")}</td>
       <td>${escapeEmployeeText(branches[employee.branch_id] || "-")}</td>
-      <td>${escapeEmployeeText(employee.designation || "-")}</td>
+      <td>${escapeEmployeeText(designationText)}</td>
       <td>${status}</td>
       <td>
+        <button type="button"
+          onclick="editEmployee('${employee.id}')">
+          Edit
+        </button>
+
         <button type="button"
           onclick="toggleEmployeeStatus('${employee.id}', ${!employee.is_active})">
           ${action}
