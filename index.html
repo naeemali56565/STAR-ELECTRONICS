@@ -1638,10 +1638,13 @@ async function loadEmployees() {
     const action = employee.is_active ? "Deactivate" : "Activate";
 
     row.innerHTML = `
-      <td>${escapeEmployeeText(employee.employee_name)}</td>
-      <td>${escapeEmployeeText(employee.mobile || "-")}</td>
-      <td>${escapeEmployeeText(branches[employee.branch_id] || "-")}</td>
-      <td>${escapeEmployeeText(designationText)}</td>
+<td>${escapeEmployeeText(employee.employee_code || "-")}</td>
+<td>${escapeEmployeeText(employee.employee_name)}</td>
+<td>${escapeEmployeeText(employee.cnic || "-")}</td>
+<td>${escapeEmployeeText(employee.mobile || "-")}</td>
+<td>${escapeEmployeeText(branches[employee.branch_id] || "-")}</td>
+<td>${escapeEmployeeText(designationText)}</td>
+<td>${status}</td>
       <td>${status}</td>
       <td>
         <button type="button"
