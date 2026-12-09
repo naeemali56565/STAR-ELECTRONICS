@@ -845,6 +845,15 @@ async function loadRecoveryAccounts(customer) {
   }
 
   window.recoveryCustomerAccounts = accounts;
+    if (window.recoverySelectedAccount) {
+    const refreshedAccount = accounts.find(
+      item => item.id === window.recoverySelectedAccount.id
+    );
+
+    if (refreshedAccount) {
+      window.recoverySelectedAccount = refreshedAccount;
+    }
+  }
   list.innerHTML = "";
 
   if (!accounts.length) {
