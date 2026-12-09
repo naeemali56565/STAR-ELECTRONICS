@@ -906,8 +906,15 @@ async function loadNewSaleOptions() {
 async function loadSaleEmployees() {
   const branchId = saleField("saleBranch");
 
+  const staffFields = [
+    "saleMarketing",
+    "saleInquiry",
+    "saleDelivery",
+    "saleRecovery"
+  ];
+
   if (!branchId) {
-    ["saleSeller", "saleMarketing", "saleDelivery"].forEach(id => {
+    staffFields.forEach(id => {
       fillSaleSelect(id, [], row => row.employee_name);
     });
     return;
@@ -931,6 +938,7 @@ async function loadSaleEmployees() {
   function matches(employee, words) {
     const type = String(employee.employee_type || "").toLowerCase();
     const designation = String(employee.designation || "").toLowerCase();
+
     return words.some(word =>
       type.includes(word) || designation.includes(word)
     );
@@ -943,16 +951,17 @@ async function loadSaleEmployees() {
 
     fillSaleSelect(
       id,
-      matched.length ? matched : employees,
+      matched,
       employee =>
         employee.employee_name +
         (employee.designation ? " - " + employee.designation : "")
     );
   }
 
-  staffList("saleSeller", ["sales", "seller", "sale"]);
   staffList("saleMarketing", ["marketing"]);
-  staffList("saleDelivery", ["delivery", "driver", "rider"]);
+  staffList("saleInquiry", ["inquiry", "enquiry"]);
+  staffList("saleDelivery", ["delivery"]);
+  staffList("saleRecovery", ["recovery", "collection"]);
 
   saleMessage("Staff list loaded.");
 }
