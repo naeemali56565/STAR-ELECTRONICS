@@ -191,21 +191,43 @@ FORGOT PASSWORD?
 
     <div id="recoverySearchResults"></div>
   </div>
+
 <div id="recoveryAccountDetails" class="card">
   <h3>👤 Customer Details</h3>
-  <p>Customer Name: ابھی کسٹمر منتخب نہیں ہوا</p>
-  <p>Father Name: -</p>
-  <p>CNIC: -</p>
-  <p>Mobile: -</p>
-  <hr>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div><small>Customer Name</small><br><strong id="recName">ابھی کسٹمر منتخب نہیں ہوا</strong></div>
+    <div><small>Father Name</small><br><strong id="recFather">-</strong></div>
+    <div><small>CNIC</small><br><strong id="recCnic">-</strong></div>
+    <div><small>Mobile 1</small><br><strong id="recMobile1">-</strong></div>
+    <div><small>Mobile 2</small><br><strong id="recMobile2">-</strong></div>
+    <div><small>Customer Code</small><br><strong id="recCode">-</strong></div>
+  </div>
+
+  <div style="margin-top:12px;">
+    <small>Home Address</small>
+    <div id="recAddress">-</div>
+  </div>
+
+  <hr style="margin:15px 0;">
+
   <h3>📋 Account Summary</h3>
-  <p>Account Number: -</p>
-  <p>Remaining Balance: -</p>
-  <p>Total Installments: -</p>
-  <p>Remaining Installments: -</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div><small>Account Number</small><br><strong id="recAccount">-</strong></div>
+    <div><small>Remaining Balance</small><br><strong id="recBalance">-</strong></div>
+    <div><small>Total Installments</small><br><strong id="recTotalInst">-</strong></div>
+    <div><small>Remaining Installments</small><br><strong id="recRemainingInst">-</strong></div>
+  </div>
+
+  <div style="margin-top:14px;padding:12px;background:#f3f4f6;border-radius:8px;">
+    <strong>This Month Installment Status</strong>
+    <div id="recMonthStatus">اکاؤنٹ منتخب ہونے کے بعد ظاہر ہوگا۔</div>
+  </div>
+
   <h3>📂 Customer All Accounts</h3>
-  <p>کسٹمر منتخب ہونے پر اکاؤنٹس یہاں نظر آئیں گے۔</p>
+  <div id="recAccountsList">کسٹمر منتخب ہونے پر اکاؤنٹس یہاں نظر آئیں گے۔</div>
 </div>
+
   <div id="recoveryPaymentForm" class="card"
        style="display:none;">
 
