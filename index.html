@@ -1375,20 +1375,98 @@ async function saveEmployee() {
         employee_name: name,
         father_name: father,
         mobile: mobile,
+
+async function saveEmployee() {
+  if (!await checkEmployeeAdminAccess()) return;
+
+  const name = document.getElementById("empName").value.trim();
+  const cnic = document.getElementById("empCnic").value.replace(/\D/g, "");
+  const father = document.getElementById("empFather").value.trim();
+  const mobile = document.getElementById("empMobile").value.trim();
+  const branch = document.getElementById("empBranch").value;
+  const message = document.getElementById("employeeMessage");
+  const editId = document.getElementById("empEditId").value;
+
+  const selectedRoles = Array.from(
+    document.querySelectorAll(".emp-role:checked")
+  ).map(item => item.value);
+
+  const roleLabels = {
+    inquiry: "Inquiry Person",
+    marketing: "Marketing Person",
+    bm: "BM",
+    delivery: "Delivery BM",
+    recovery: "Recovery Person"
+  };
+
+  if (!name || !branch || selectedRoles.length === 0) {
+    message.textContent = "Name, Branch aur kam az kam aik Designation select karein.";
+    return;
+  }
+
+  if (!/^\d{13}$/.test(cnic)) {
+    message.textContent = "Valid 13 digit CNIC enter karein.";
+    return;
+  }
+
+  // Check duplicate CNIC
+  let cnicQuery = db
+    .from("star_employees")
+    .select("id")
+    .eq("cnic", cnic);
+
+  if (editId) {
+    cnicQuery = cnicQuery.neq("id", editId);
+  }
+
+  const { data: existing, error: checkError } = await cnicQuery;
+
+  if (checkError) {
+    message.textContent = "CNIC Check Error: " + checkError.message;
+    return;
+  }
+
+  if (existing && existing.length > 0) {
+    message.textContent = "Ye CNIC pehle se mojood hai. Existing employee ko Edit karein.";
+    return;
+  }
+
+  const designationText = selectedRoles
+    .map(role => roleLabels[role])
+    .join(", ");
+
+  message.textContent = "Saving employee...";
+
+  let employeeId = editId;
+  let generatedCode = "";
+
+  if (editId) {
+    const { data, error } = await db
+      .from("star_employees")
+      .update({
+        cnic: cnic,
+        employee_name: name,
+        father_name: father,
+        mobile: mobile,
         branch_id: branch,
         designation: designationText,
         employee_type: selectedRoles[0]
       })
-      .eq("id", editId);
+      .eq("id", editId)
+      .select("employee_code")
+      .single();
 
     if (error) {
       message.textContent = "Update Error: " + error.message;
       return;
     }
+
+    generatedCode = data.employee_code || "";
   } else {
     const { data, error } = await db
       .from("star_employees")
       .insert({
+        cnic: cnic,
         employee_name: name,
         father_name: father,
         mobile: mobile,
@@ -1397,7 +1475,7 @@ async function saveEmployee() {
         employee_type: selectedRoles[0],
         is_active: true
       })
-      .select("id")
+      .select("id,employee_code")
       .single();
 
     if (error) {
@@ -1406,6 +1484,7 @@ async function saveEmployee() {
     }
 
     employeeId = data.id;
+    generatedCode = data.employee_code || "";
   }
 
   const { error: deleteError } = await db
@@ -1433,12 +1512,13 @@ async function saveEmployee() {
   }
 
   message.textContent = editId
-    ? "Employee updated successfully!"
-    : "Employee added successfully!";
+    ? "Employee updated successfully! Code: " + generatedCode
+    : "Employee added successfully! Code: " + generatedCode;
 
   cancelEmployeeEdit();
   await loadEmployees();
 }
+
 
 
 // CANCEL EMPLOYEE EDIT
