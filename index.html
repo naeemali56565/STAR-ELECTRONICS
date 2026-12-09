@@ -192,15 +192,37 @@ FORGOT PASSWORD?
       <option value="">Select Branch</option>
     </select>
 
-    <label>Designation</label>
-    <select id="empDesignation">
-      <option value="">Select Designation</option>
-      <option value="Inquiry Person">Inquiry Person</option>
-      <option value="Marketing Person">Marketing Person</option>
-      <option value="BM">BM</option>
-      <option value="Delivery BM">Delivery BM</option>
-      <option value="Recovery Person">Recovery Person</option>
-    </select>
+
+<input type="hidden" id="empEditId" value="">
+
+<label>Designations (ایک یا ایک سے زیادہ منتخب کریں)</label>
+<div style="border:1px solid #ccd5df;border-radius:8px;padding:12px;margin:7px 0 13px;">
+  <label style="display:block;margin:8px 0;">
+    <input type="checkbox" class="emp-role" value="inquiry" style="width:auto;"> Inquiry Person
+  </label>
+  <label style="display:block;margin:8px 0;">
+    <input type="checkbox" class="emp-role" value="marketing" style="width:auto;"> Marketing Person
+  </label>
+  <label style="display:block;margin:8px 0;">
+    <input type="checkbox" class="emp-role" value="bm" style="width:auto;"> BM
+  </label>
+  <label style="display:block;margin:8px 0;">
+    <input type="checkbox" class="emp-role" value="delivery" style="width:auto;"> Delivery BM
+  </label>
+  <label style="display:block;margin:8px 0;">
+    <input type="checkbox" class="emp-role" value="recovery" style="width:auto;"> Recovery Person
+  </label>
+</div>
+
+<button type="button" onclick="saveEmployee()" id="empSaveButton">
+  Save Employee
+</button>
+
+<button type="button" onclick="cancelEmployeeEdit()" id="empCancelButton"
+  style="display:none;background:#64748b;margin-top:8px;">
+  Cancel Edit
+</button>
+
 
     <button type="button" onclick="saveEmployee()">
       Save Employee
