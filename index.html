@@ -936,12 +936,13 @@ async function loadRecoveryAccounts(customer) {
       0
     );
 
-    const remaining = Number(
-  account.remaining_installments ??
-  (monthly > 0 ? Math.ceil(balance / monthly) : 0)
-);
+    const paidAmount = paidAmountBySale[account.id] || 0;
 
-const paid = Math.max(0, total - remaining);
+const paid = monthly > 0
+  ? Math.min(total, Math.floor(paidAmount / monthly))
+  : Number(account.paid_installments || 0);
+
+const remaining = Math.max(0, total - paid);
     const card = document.createElement("div");
     card.className = "card";
     card.style.marginTop = "12px";
