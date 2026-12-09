@@ -1185,32 +1185,136 @@ async function saveRecoveryPayment() {
       );
     }
 
+async function saveRecoveryPayment() {
+  const account = window.recoverySelectedAccount;
+  const msg = document.getElementById("recoveryMessage");
+
+  const amount = Number(document.getElementById("recoveryAmount").value);
+  const method = document.getElementById("recoveryMethod").value;
+  const date = document.getElementById("recoveryDate").value;
+  const employee = document.getElementById("recoveryEmployee").value;
+  const remarks = document.getElementById("recoveryRemarks").value.trim();
+
+  if (!account) {
+    msg.textContent = "پہلے اکاؤنٹ منتخب کریں۔";
+    return;
+  }
+
+  if (!amount || amount <= 0 || !method || !date || !employee) {
+    msg.textContent = "رقم اور تمام ضروری معلومات درج کریں۔";
+    return;
+  }
+
+  const balance = Number(account.remaining_balance || 0);
+  const installmentPart = Math.min(amount, balance);
+  const advancePart = Math.max(0, amount - balance);
+
+  const button = document.querySelector(
+    '#recoveryPaymentForm button'
+  );
+
+  button.disabled = true;
+  button.textContent = "SAVING...";
+
+  try {
+    const { data: oldPayments, error: oldError } = await db
+      .from("star_payments")
+      .select("received_amount")
+      .eq("sale_id", account.id)
+      .eq("payment_type", "Installment");
+
+    if (oldError) throw oldError;
+
+    const previousPaid = (oldPayments || []).reduce(
+      (sum, p) => sum + Number(p.received_amount || 0), 0
+    );
+
+    const monthly = Number(account.monthly_installment || 0);
+    const total = Number(account.total_installments || 0);
+    const newBalance = Math.max(0, balance - installmentPart);
+
+    const paidInstallments = monthly > 0
+      ? Math.min(total, Math.floor(
+          (previousPaid + installmentPart) / monthly
+        ))
+      : Number(account.paid_installments || 0);
+
+    const { data: lastReceipt, error: receiptError } = await db
+      .from("star_payments")
+      .select("receipt_number")
+      .order("receipt_number", { ascending: false })
+      .limit(1);
+
+    if (receiptError) throw receiptError;
+
+    let receiptNumber =
+      Number(lastReceipt?.[0]?.receipt_number || 0) + 1;
+
+    const paymentRows = [];
+
+    if (installmentPart > 0) {
+      paymentRows.push({
+        sale_id: account.id,
+        received_amount: installmentPart,
+        payment_date: date,
+        received_by: employee,
+        payment_method: method,
+        receipt_number: receiptNumber++,
+        remarks: remarks,
+        payment_type: "Installment"
+      });
+    }
+
+    if (advancePart > 0) {
+      paymentRows.push({
+        sale_id: account.id,
+        received_amount: advancePart,
+        payment_date: date,
+        received_by: employee,
+        payment_method: method,
+        receipt_number: receiptNumber++,
+        remarks: remarks || "Extra amount received as advance",
+        payment_type: "Advance"
+      });
+    }
+
+    const { error: paymentError } = await db
+      .from("star_payments")
+      .insert(paymentRows);
+
+    if (paymentError) throw paymentError;
+
+    const updateData = {
+      remaining_balance: newBalance,
+      paid_installments: paidInstallments,
+      current_installment: Math.min(total + 1, paidInstallments + 1)
+    };
+
+    if (advancePart > 0) {
+      updateData.advance_amount =
+        Number(account.advance_amount || 0) + advancePart;
+    }
+
     const { error: updateError } = await db
       .from("star_sales")
-      .update({
-        remaining_balance: newBalance,
-        paid_installments: paidInstallments,
-        current_installment: paidInstallments + 1
-      })
+      .update(updateData)
       .eq("id", account.id);
 
     if (updateError) {
       throw new Error(
-        "Payment محفوظ ہوگئی، لیکن اکاؤنٹ بیلنس اپڈیٹ نہیں ہوا: " +
+        "Payment محفوظ ہوگئی لیکن اکاؤنٹ اپڈیٹ نہیں ہوا: " +
         updateError.message
       );
     }
 
     msg.textContent =
-      "Payment کامیابی سے محفوظ ہوگئی۔ Receipt No: " +
-      receiptNumber;
+      "ادائیگی کامیابی سے محفوظ ہوگئی۔ رسید نمبر: " +
+      (receiptNumber - 1);
 
     document.getElementById("recoveryAmount").value = "";
     document.getElementById("recoveryRemarks").value = "";
 
-    await loadRecoveryAccounts(
-      window.recoverySelectedCustomer
-    );
+    await loadRecoveryAccounts(window.recoverySelectedCustomer);
 
   } catch (error) {
     msg.textContent = "Error: " + error.message;
@@ -1219,6 +1323,7 @@ async function saveRecoveryPayment() {
     button.textContent = "SAVE PAYMENT";
   }
 }
+
 async function logout(){
 if(db) await db.auth.signOut();
 showLogin();
