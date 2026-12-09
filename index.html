@@ -698,6 +698,33 @@ async function saveNewPassword(){
   showLogin();
 }
 
+  
+function addSaleGuarantorRow() {
+  const container = document.getElementById("saleGuarantors");
+  const rows = container.querySelectorAll(".guarantor-row");
+  const newRow = rows[0].cloneNode(true);
+
+  newRow.querySelector("h4").textContent =
+    "Guarantor " + (rows.length + 1);
+
+  newRow.querySelectorAll("input, textarea").forEach(field => {
+    field.value = "";
+  });
+
+  container.appendChild(newRow);
+}
+
+function addSaleProductRow() {
+  const container = document.getElementById("saleProducts");
+  const rows = container.querySelectorAll(".product-row");
+  const newRow = rows[0].cloneNode(true);
+
+  newRow.querySelector("select").selectedIndex = 0;
+  newRow.querySelector(".p-quantity").value = 1;
+
+  container.appendChild(newRow);
+}
+
 </script>
 </body>
 </html>
