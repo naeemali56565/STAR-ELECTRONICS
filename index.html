@@ -962,7 +962,35 @@ async function loadRecoveryAccounts(customer) {
   });
 }
 
+async function loadRecoveryEmployees() {
+  const select = document.getElementById("recoveryEmployee");
+  if (!select) return;
 
+  select.innerHTML =
+    '<option value="">Loading employees...</option>';
+
+  const { data, error } = await db
+    .from("star_employees")
+    .select("id,employee_name")
+    .eq("is_active", true)
+    .order("employee_name");
+
+  if (error) {
+    select.innerHTML =
+      '<option value="">Employee loading failed</option>';
+    return;
+  }
+
+  select.innerHTML =
+    '<option value="">Select Recovery Person</option>';
+
+  (data || []).forEach(employee => {
+    const option = document.createElement("option");
+    option.value = employee.id;
+    option.textContent = employee.employee_name;
+    select.appendChild(option);
+  });
+}
 async function searchRecoveryCustomer() {
   const q = document.getElementById("recoverySearch").value.trim();
   const results = document.getElementById("recoverySearchResults");
