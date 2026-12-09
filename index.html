@@ -1572,6 +1572,77 @@ async function loadEmployees() {
 }
 
 
+  // EDIT EMPLOYEE
+async function editEmployee(employeeId) {
+  if (!db) return;
+
+  const { data: role, error: roleError } =
+    await db.rpc("current_user_role");
+
+  if (roleError || role !== "super_admin") {
+    alert("Only Super Admin can edit employees.");
+    return;
+  }
+
+  const message = document.getElementById("employeeMessage");
+  message.textContent = "Loading employee...";
+
+  const { data: employee, error } = await db
+    .from("star_employees")
+    .select("id,employee_name,father_name,mobile,branch_id")
+    .eq("id", employeeId)
+    .single();
+
+  if (error) {
+    message.textContent = "Employee Error: " + error.message;
+    return;
+  }
+
+  const { data: roleRows, error: rolesError } = await db
+    .from("star_employee_roles")
+    .select("role")
+    .eq("employee_id", employeeId);
+
+  if (rolesError) {
+    message.textContent = "Designation Error: " + rolesError.message;
+    return;
+  }
+
+  const selectedRoles = (roleRows || []).map(r => r.role);
+
+  document.getElementById("empName").value =
+    employee.employee_name || "";
+
+  document.getElementById("empFather").value =
+    employee.father_name || "";
+
+  document.getElementById("empMobile").value =
+    employee.mobile || "";
+
+  document.getElementById("empBranch").value =
+    employee.branch_id || "";
+
+  document.getElementById("empEditId").value =
+    employee.id;
+
+  document.querySelectorAll(".emp-role").forEach(item => {
+    item.checked = selectedRoles.includes(item.value);
+  });
+
+  document.getElementById("empSaveButton").textContent =
+    "Update Employee";
+
+  document.getElementById("empCancelButton").style.display =
+    "block";
+
+  message.textContent =
+    "Details load ho gayi hain. Ab changes karke Update Employee dabayein.";
+
+  document.getElementById("empName").scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+}
 // SAFE TEXT DISPLAY
 function escapeEmployeeText(value) {
   return String(value || "").replace(/[&<>"']/g, char => ({
