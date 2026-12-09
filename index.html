@@ -326,17 +326,16 @@ FORGOT PASSWORD?
 
 <hr>
 
-<button type="button" onclick="saveNewSale()">
-  
+
 <hr>
 
 <h3>Installment Plan</h3>
 
 <label>Advance Amount</label>
-<input id="saleAdvance" type="number" min="0" value="0" placeholder="Advance Amount">
+<input id="saleAdvance" type="number" min="0" value="0">
 
 <label>Monthly Installment</label>
-<input id="saleMonthly" type="number" min="1" placeholder="Monthly Installment">
+<input id="saleMonthly" type="number" min="1">
 
 <label>Duration (Months)</label>
 <select id="saleDuration">
@@ -378,6 +377,7 @@ FORGOT PASSWORD?
 
 <p id="saleMessage"></p>
 
+<button type="button" onclick="saveNewSale()">
 SAVE NEW SALE
 </button>
 
