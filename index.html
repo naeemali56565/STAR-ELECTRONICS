@@ -889,13 +889,59 @@ async function searchRecoveryCustomer() {
     const selectButton = document.createElement("button");
     selectButton.type = "button";
     selectButton.textContent = "SELECT CUSTOMER";
-    selectButton.onclick = function () {
-      window.recoverySelectedCustomer = customer;
-      document.getElementById("recoveryAccountDetails").textContent =
-        "منتخب کسٹمر: " + customer.full_name +
-        " | CNIC: " + (customer.cnic || "-");
-      results.textContent = "کسٹمر منتخب ہو گیا۔";
-    };
+    
+selectButton.onclick = function () {
+  window.recoverySelectedCustomer = customer;
+
+  const panel = document.getElementById("recoveryAccountDetails");
+
+  panel.innerHTML = `
+    <div style="border:1px solid #d1d5db;border-radius:12px;padding:14px;margin-top:12px;">
+      <h3 style="margin-top:0;">👤 Customer Details</h3>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><small>Customer Name</small><br><strong id="recName"></strong></div>
+        <div><small>Father Name</small><br><strong id="recFather"></strong></div>
+        <div><small>CNIC</small><br><strong id="recCnic"></strong></div>
+        <div><small>Mobile 1</small><br><strong id="recMobile1"></strong></div>
+        <div><small>Mobile 2</small><br><strong id="recMobile2"></strong></div>
+        <div><small>Customer Code</small><br><strong id="recCode"></strong></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <small>Home Address</small>
+        <div id="recAddress"></div>
+      </div>
+
+      <hr style="margin:15px 0;">
+
+      <h3>📋 Account Summary</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><small>Account Number</small><br><strong id="recAccount">اکاؤنٹ لوڈ ہونا باقی ہے</strong></div>
+        <div><small>Remaining Balance</small><br><strong id="recBalance">-</strong></div>
+        <div><small>Total Installments</small><br><strong id="recTotalInst">-</strong></div>
+        <div><small>Remaining Installments</small><br><strong id="recRemainingInst">-</strong></div>
+      </div>
+
+      <div style="margin-top:14px;padding:12px;background:#f3f4f6;border-radius:8px;">
+        <strong>This Month Installment Status</strong>
+        <div id="recMonthStatus">اکاؤنٹ منتخب ہونے کے بعد ظاہر ہوگا۔</div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("recName").textContent = customer.full_name || "-";
+  document.getElementById("recFather").textContent = customer.father_name || "-";
+  document.getElementById("recCnic").textContent = customer.cnic || "-";
+  document.getElementById("recMobile1").textContent = customer.mobile_1 || "-";
+  document.getElementById("recMobile2").textContent = customer.mobile_2 || "-";
+  document.getElementById("recCode").textContent = customer.customer_code || "-";
+  document.getElementById("recAddress").textContent = customer.home_address || "-";
+
+  document.getElementById("recoveryPaymentForm").style.display = "block";
+  results.textContent = "کسٹمر منتخب ہو گیا۔";
+};
+
 
     card.appendChild(details);
     card.appendChild(selectButton);
