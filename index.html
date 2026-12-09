@@ -892,9 +892,110 @@ async function loadRecoveryAccounts(customer) {
     const info = document.createElement("p");
     info.textContent =
       "Account: " + accountNo +
-      " | Remaining Balance: Rs " +
-      balance.toLocaleString("en-PK") +
-      " | Status: " + (account.sale_status || "-");
+      " | Remainin
+async function loadRecoveryAccounts(customer) {
+  const list = document.getElementById("recAccountsList");
+
+  if (!list) return;
+
+  list.textContent = "Loading customer accounts...";
+
+  const { data, error } = await db
+    .from("star_sales")
+    .select("*")
+    .limit(1000);
+
+  if (error) {
+    list.textContent = "Account loading failed: " + error.message;
+    return;
+  }
+
+  const customerValues = [
+    customer.id,
+    customer.customer_code,
+    customer.cnic
+  ].filter(v => v !== null && v !== undefined)
+   .map(v => String(v).trim());
+
+  const accounts = (data || []).filter(sale => {
+    return Object.entries(sale).some(([key, value]) => {
+      if (value === null || value === undefined) return false;
+
+      const field = key.toLowerCase();
+
+      if (!/customer|client|buyer|cnic/.test(field)) return false;
+
+      if (typeof value === "object") {
+        return Object.values(value).some(v =>
+          customerValues.includes(String(v).trim())
+        );
+      }
+
+      return customerValues.includes(String(value).trim());
+    });
+  });
+
+  window.recoveryCustomerAccounts = accounts;
+  list.innerHTML = "";
+
+  if (!accounts.length) {
+    list.textContent = "اس کسٹمر کا کوئی اکاؤنٹ نہیں ملا۔";
+    return;
+  }
+
+  accounts.forEach((account, index) => {
+    const accountNo =
+      account.account_number ||
+      account.account_no ||
+      account.account_code ||
+      account.id;
+
+    const totalAmount = Number(account.total_amount || 0);
+    const balance = Number(account.remaining_balance || 0);
+    const monthly = Number(
+      account.monthly_installment ||
+      account.installment_amount ||
+      0
+    );
+
+    const total = Number(
+      account.total_installments ||
+      account.installment_count ||
+      account.duration ||
+      0
+    );
+
+    const remaining = Number(
+      account.remaining_installments ??
+      (monthly > 0 ? Math.ceil(balance / monthly) : 0)
+    );
+
+    const paid = Math.max(0, total - remaining);
+
+    const card = document.createElement("div");
+    card.className = "card";
+    card.style.marginTop = "12px";
+
+    const info = document.createElement("div");
+
+    const rows = [
+      ["Account Number", accountNo],
+      ["Sale Date", account.sale_date || "-"],
+      ["Total Amount", "Rs " + totalAmount.toLocaleString("en-PK")],
+      ["Monthly Installment", "Rs " + monthly.toLocaleString("en-PK")],
+      ["Total Installments", total || "Not available"],
+      ["Paid Installments", total ? paid : "Not available"],
+      ["Remaining Installments", total ? remaining : "Not available"],
+      ["Remaining Balance", "Rs " + balance.toLocaleString("en-PK")],
+      ["Account Status", account.sale_status || "-"]
+    ];
+
+    rows.forEach(([label, value]) => {
+      const row = document.createElement("p");
+      row.style.margin = "7px 0";
+      row.textContent = label + ": " + value;
+      info.appendChild(row);
+    });
 
     const select = document.createElement("button");
     select.type = "button";
@@ -907,23 +1008,17 @@ async function loadRecoveryAccounts(customer) {
       document.getElementById("recBalance").textContent =
         "Rs " + balance.toLocaleString("en-PK");
 
-      const total = Number(
-        account.total_installments ||
-        account.installment_count ||
-        account.duration ||
-        0
-      );
-
       document.getElementById("recTotalInst").textContent =
         total || "Not available";
 
       document.getElementById("recRemainingInst").textContent =
-        account.remaining_installments ?? "Not available";
+        total ? remaining : "Not available";
 
       document.getElementById("recMonthStatus").textContent =
         "Next Due Date: " + (account.next_due_date || "Not available");
 
       document.getElementById("recoveryAmount").value = "";
+
       document.getElementById("recoveryMessage").textContent =
         "Account selected. Payment entry is the next step.";
     };
@@ -933,6 +1028,7 @@ async function loadRecoveryAccounts(customer) {
     list.appendChild(card);
   });
 }
+
 
 async function searchRecoveryCustomer() {
   const q = document.getElementById("recoverySearch").value.trim();
