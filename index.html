@@ -697,7 +697,8 @@ function openModule(name){
 
   document.getElementById("employeesModule").style.display =
     name === "Employees" ? "block" : "none";
-
+  document.getElementById("recoveryModule").style.display =
+    name === "Installment Recovery" ? "block" : "none";
   if(!moduleHistoryActive){
     history.pushState({starModule:true}, "", "#module");
     moduleHistoryActive = true;
