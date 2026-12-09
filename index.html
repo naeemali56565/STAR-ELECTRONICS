@@ -826,6 +826,83 @@ async function searchCustomers(){
     : "No customer found.";
 }
 
+async function searchRecoveryCustomer() {
+  const q = document.getElementById("recoverySearch").value.trim();
+  const results = document.getElementById("recoverySearchResults");
+
+  if (!q) {
+    results.textContent = "نام، شناختی کارڈ یا موبائل نمبر درج کریں۔";
+    return;
+  }
+
+  results.textContent = "تلاش جاری ہے...";
+
+  const columns = ["full_name", "cnic", "mobile_1", "mobile_2"];
+
+  const searches = await Promise.all(
+    columns.map(column =>
+      db.from("star_customers")
+        .select("customer_code,full_name,father_name,cnic,mobile_1,mobile_2,home_address")
+        .ilike(column, "%" + q + "%")
+        .limit(20)
+    )
+  );
+
+  const error = searches.find(result => result.error);
+
+  if (error) {
+    results.textContent = "Search failed: " + error.error.message;
+    return;
+  }
+
+  const customers = [];
+  const seen = new Set();
+
+  searches.forEach(result => {
+    (result.data || []).forEach(customer => {
+      if (!seen.has(customer.customer_code)) {
+        seen.add(customer.customer_code);
+        customers.push(customer);
+      }
+    });
+  });
+
+  window.recoverySearchCustomers = customers;
+  results.innerHTML = "";
+
+  if (!customers.length) {
+    results.textContent = "کوئی کسٹمر نہیں ملا۔";
+    return;
+  }
+
+  customers.forEach((customer, index) => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const details = document.createElement("p");
+    details.textContent =
+      "نام: " + customer.full_name +
+      " | CNIC: " + (customer.cnic || "-") +
+      " | موبائل: " + (customer.mobile_1 || "-") +
+      " | دوسرا موبائل: " + (customer.mobile_2 || "-");
+
+    const selectButton = document.createElement("button");
+    selectButton.type = "button";
+    selectButton.textContent = "SELECT CUSTOMER";
+    selectButton.onclick = function () {
+      window.recoverySelectedCustomer = customer;
+      document.getElementById("recoveryAccountDetails").textContent =
+        "منتخب کسٹمر: " + customer.full_name +
+        " | CNIC: " + (customer.cnic || "-");
+      results.textContent = "کسٹمر منتخب ہو گیا۔";
+    };
+
+    card.appendChild(details);
+    card.appendChild(selectButton);
+    results.appendChild(card);
+  });
+}
+
 async function logout(){
 if(db) await db.auth.signOut();
 showLogin();
