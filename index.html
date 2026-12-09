@@ -1131,9 +1131,11 @@ async function saveNewSale() {
         p_due_day: dueDay,
         p_sale_date: saleDate,
         p_remarks: remarks || null,
-        p_seller_id: saleField("saleSeller") || null,
-        p_marketing_officer_id: saleField("saleMarketing") || null,
-        p_delivery_person_id: saleField("saleDelivery") || null
+        p_seller_id: null,
+p_marketing_officer_id: saleField("saleMarketing") || null,
+p_delivery_person_id: saleField("saleDelivery") || null,
+p_inquiry_person_id: saleField("saleInquiry") || null,
+p_recovery_person_id: saleField("saleRecovery") || null
       }
     );
 
