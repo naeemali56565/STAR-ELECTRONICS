@@ -1699,7 +1699,11 @@ async function editEmployee(employeeId) {
 
   document.getElementById("empName").value =
     employee.employee_name || "";
+document.getElementById("empCnic").value =
+  employee.cnic || "";
 
+document.getElementById("empCode").value =
+  employee.employee_code || "";
   document.getElementById("empFather").value =
     employee.father_name || "";
 
