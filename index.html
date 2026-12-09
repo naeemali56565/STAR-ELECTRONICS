@@ -950,7 +950,7 @@ async function searchRecoveryCustomer() {
   const searches = await Promise.all(
     columns.map(column =>
       db.from("star_customers")
-        .select("customer_code,full_name,father_name,cnic,mobile_1,mobile_2,home_address")
+.select("id,customer_code,full_name,father_name,cnic,mobile_1,mobile_2,home_address")
         .ilike(column, "%" + q + "%")
         .limit(20)
     )
@@ -1035,6 +1035,8 @@ selectButton.onclick = function () {
         <strong>This Month Installment Status</strong>
         <div id="recMonthStatus">اکاؤنٹ منتخب ہونے کے بعد ظاہر ہوگا۔</div>
       </div>
+      <h3>📂 Customer All Accounts</h3>
+<div id="recAccountsList"></div>
     </div>
   `;
 
@@ -1047,6 +1049,7 @@ selectButton.onclick = function () {
   document.getElementById("recAddress").textContent = customer.home_address || "-";
 
   document.getElementById("recoveryPaymentForm").style.display = "block";
+  loadRecoveryAccounts(customer);
   results.textContent = "کسٹمر منتخب ہو گیا۔";
 };
 
