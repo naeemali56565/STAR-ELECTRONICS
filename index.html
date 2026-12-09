@@ -834,39 +834,16 @@ async function loadRecoveryAccounts(customer) {
   list.textContent = "Loading customer accounts...";
 
   const { data, error } = await db
+    const { data: accounts, error } = await db
     .from("star_sales")
     .select("*")
-    .limit(1000);
+    .eq("customer_id", customer.id)
+    .order("sale_date", { ascending: false });
 
   if (error) {
     list.textContent = "Account loading failed: " + error.message;
     return;
   }
-
-  const customerValues = [
-    customer.id,
-    customer.customer_code,
-    customer.cnic
-  ].filter(v => v !== null && v !== undefined)
-   .map(v => String(v).trim());
-
-  const accounts = (data || []).filter(sale => {
-    return Object.entries(sale).some(([key, value]) => {
-      if (value === null || value === undefined) return false;
-
-      const field = key.toLowerCase();
-
-      if (!/customer|client|buyer|cnic/.test(field)) return false;
-
-      if (typeof value === "object") {
-        return Object.values(value).some(v =>
-          customerValues.includes(String(v).trim())
-        );
-      }
-
-      return customerValues.includes(String(value).trim());
-    });
-  });
 
   window.recoveryCustomerAccounts = accounts;
   list.innerHTML = "";
