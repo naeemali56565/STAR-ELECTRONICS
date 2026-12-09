@@ -776,6 +776,386 @@ function addSaleProductRow() {
   container.appendChild(newRow);
 }
 
+  
+// ========================================
+// STAR ELECTRONICS - NEW SALE SYSTEM
+// ========================================
+
+window.starSaleProducts = [];
+
+function saleField(id) {
+  const el = document.getElementById(id);
+  return el ? el.value.trim() : "";
+}
+
+function saleMessage(message, isError = false) {
+  const el = document.getElementById("saleMessage");
+  if (el) {
+    el.style.color = isError ? "#c0392b" : "#147a55";
+    el.textContent = message;
+  }
+}
+
+function fillSaleSelect(id, rows, labelFunction) {
+  const select = document.getElementById(id);
+  if (!select) return;
+
+  const oldValue = select.value;
+  select.innerHTML = '<option value="">Select</option>';
+
+  rows.forEach(row => {
+    const option = document.createElement("option");
+    option.value = row.id;
+    option.textContent = labelFunction(row);
+    select.appendChild(option);
+  });
+
+  if (rows.some(row => row.id === oldValue)) {
+    select.value = oldValue;
+  }
+}
+
+async function loadNewSaleOptions() {
+  if (!db) {
+    saleMessage("Database connection is not available.", true);
+    return;
+  }
+
+  saleMessage("Loading branches and products...");
+
+  const [branchesResult, productsResult] = await Promise.all([
+    db.from("star_branches")
+      .select("id,branch_name")
+      .order("branch_name"),
+
+    db.from("star_products")
+      .select("id,product_name,model_number,product_cost,cash_price,installment_price")
+      .order("product_name")
+  ]);
+
+  if (branchesResult.error) {
+    saleMessage("Branch error: " + branchesResult.error.message, true);
+    return;
+  }
+
+  if (productsResult.error) {
+    saleMessage("Product error: " + productsResult.error.message, true);
+    return;
+  }
+
+  fillSaleSelect(
+    "saleBranch",
+    branchesResult.data || [],
+    row => row.branch_name
+  );
+
+  window.starSaleProducts = productsResult.data || [];
+
+  const productSelects = document.querySelectorAll(".p-product");
+
+  productSelects.forEach(select => {
+    const oldValue = select.value;
+    select.innerHTML = '<option value="">Select Product</option>';
+
+    window.starSaleProducts.forEach(product => {
+      const option = document.createElement("option");
+      option.value = product.id;
+      option.textContent =
+        product.product_name +
+        (product.model_number ? " - " + product.model_number : "") +
+        " | Installment Rs " +
+        Number(product.installment_price).toLocaleString("en-PK");
+
+      select.appendChild(option);
+    });
+
+    if (window.starSaleProducts.some(p => p.id === oldValue)) {
+      select.value = oldValue;
+    }
+  });
+
+  const branchSelect = document.getElementById("saleBranch");
+
+  if (branchSelect) {
+    branchSelect.onchange = loadSaleEmployees;
+  }
+
+  const saleDate = document.getElementById("saleDate");
+  if (saleDate && !saleDate.value) {
+    const now = new Date();
+    saleDate.value =
+      now.getFullYear() + "-" +
+      String(now.getMonth() + 1).padStart(2, "0") + "-" +
+      String(now.getDate()).padStart(2, "0");
+  }
+
+  if (branchSelect && branchSelect.value) {
+    await loadSaleEmployees();
+  }
+
+  saleMessage("Branches and products loaded. Select a branch.");
+}
+
+async function loadSaleEmployees() {
+  const branchId = saleField("saleBranch");
+
+  if (!branchId) {
+    ["saleSeller", "saleMarketing", "saleDelivery"].forEach(id => {
+      fillSaleSelect(id, [], row => row.employee_name);
+    });
+    return;
+  }
+
+  saleMessage("Loading branch staff...");
+
+  const { data, error } = await db
+    .from("star_employees")
+    .select("id,employee_name,designation,employee_type,branch_id")
+    .eq("branch_id", branchId)
+    .order("employee_name");
+
+  if (error) {
+    saleMessage("Staff error: " + error.message, true);
+    return;
+  }
+
+  const employees = data || [];
+
+  function matches(employee, words) {
+    const type = String(employee.employee_type || "").toLowerCase();
+    const designation = String(employee.designation || "").toLowerCase();
+    return words.some(word =>
+      type.includes(word) || designation.includes(word)
+    );
+  }
+
+  function staffList(id, words) {
+    const matched = employees.filter(employee =>
+      matches(employee, words)
+    );
+
+    fillSaleSelect(
+      id,
+      matched.length ? matched : employees,
+      employee =>
+        employee.employee_name +
+        (employee.designation ? " - " + employee.designation : "")
+    );
+  }
+
+  staffList("saleSeller", ["sales", "seller", "sale"]);
+  staffList("saleMarketing", ["marketing"]);
+  staffList("saleDelivery", ["delivery", "driver", "rider"]);
+
+  saleMessage("Staff list loaded.");
+}
+
+// Load options when New Sale is opened
+document.querySelectorAll(".tile").forEach(tile => {
+  if (tile.textContent.includes("New Sale")) {
+    tile.addEventListener("click", () => {
+      loadNewSaleOptions();
+    });
+  }
+});
+
+// ========================================
+// SAVE NEW SALE
+// ========================================
+
+async function saveNewSale() {
+  if (!db) {
+    saleMessage("Database connection is not available.", true);
+    return;
+  }
+
+  const saveButton = document.querySelector(
+    '#newSaleModule button[onclick="saveNewSale()"]'
+  );
+
+  if (saveButton) {
+    saveButton.disabled = true;
+    saveButton.textContent = "PLEASE WAIT...";
+  }
+
+  try {
+    saleMessage("Checking sale details...");
+
+    const branchId = saleField("saleBranch");
+    const customerName = saleField("saleCustomerName");
+    const advance = Number(saleField("saleAdvance") || 0);
+    const monthly = Number(saleField("saleMonthly") || 0);
+    const duration = Number(saleField("saleDuration") || 0);
+    const dueDay = Number(saleField("saleDueDay") || 5);
+
+    if (!branchId) throw new Error("Please select a branch.");
+    if (!customerName) throw new Error("Please enter customer name.");
+    if (duration < 1) throw new Error("Please select duration.");
+    if (monthly <= 0) throw new Error("Enter monthly installment.");
+    if (advance < 0) throw new Error("Advance cannot be negative.");
+    if (dueDay < 1 || dueDay > 25) {
+      throw new Error("Due day must be between 1 and 25.");
+    }
+
+    // Collect products
+    const productRows = document.querySelectorAll(".product-row");
+    const items = [];
+    let totalAmount = 0;
+
+    productRows.forEach(row => {
+      const productId = row.querySelector(".p-product").value;
+      const quantity = Number(row.querySelector(".p-quantity").value || 0);
+
+      if (!productId && quantity > 0) {
+        throw new Error("Please select a product in every product row.");
+      }
+
+      if (productId) {
+        if (quantity < 1) {
+          throw new Error("Product quantity must be at least 1.");
+        }
+
+        const product = window.starSaleProducts.find(
+          p => p.id === productId
+        );
+
+        if (!product) {
+          throw new Error("Selected product was not found. Reopen New Sale.");
+        }
+
+        totalAmount += Number(product.installment_price || 0) * quantity;
+
+        items.push({
+          product_id: productId,
+          quantity: quantity
+        });
+      }
+    });
+
+    if (!items.length) {
+      throw new Error("Please add at least one product.");
+    }
+
+    const remaining = totalAmount - advance;
+
+    if (totalAmount <= 0 || advance >= totalAmount) {
+      throw new Error("Advance must be less than total installment price.");
+    }
+
+    if (monthly * (duration - 1) >= remaining) {
+      throw new Error(
+        "Monthly installment is too high for this duration and balance."
+      );
+    }
+
+    // Collect guarantors
+    const guarantorRows = document.querySelectorAll(".guarantor-row");
+    const guarantors = [];
+
+    guarantorRows.forEach(row => {
+      const name = row.querySelector(".g-name").value.trim();
+
+      const hasOtherDetails = Array.from(
+        row.querySelectorAll("input:not([type=file]), textarea")
+      ).some(field => field.value.trim());
+
+      if (!name && hasOtherDetails) {
+        throw new Error("Enter the full name of every guarantor.");
+      }
+
+      if (name) {
+        guarantors.push({
+          full_name: name,
+          father_name: row.querySelector(".g-father").value.trim(),
+          cnic: row.querySelector(".g-cnic").value.trim(),
+          mobile_1: row.querySelector(".g-mobile1").value.trim(),
+          mobile_2: row.querySelector(".g-mobile2").value.trim(),
+          official_mobile: row.querySelector(".g-official-mobile").value.trim(),
+          home_address: row.querySelector(".g-home-address").value.trim(),
+          official_address: row.querySelector(".g-official-address").value.trim(),
+          occupation: row.querySelector(".g-occupation").value.trim(),
+          monthly_income: Number(row.querySelector(".g-income").value || 0),
+          relation: row.querySelector(".g-relation").value.trim()
+        });
+      }
+    });
+
+    // Customer information
+    const customer = {
+      full_name: customerName,
+      father_name: saleField("saleFatherName"),
+      cnic: saleField("saleCnic"),
+      mobile_1: saleField("saleMobile1"),
+      mobile_2: saleField("saleMobile2"),
+      official_mobile: saleField("saleOfficialMobile"),
+      home_address: saleField("saleHomeAddress"),
+      official_address: saleField("saleOfficialAddress"),
+      occupation: saleField("saleOccupation"),
+      designation: saleField("saleDesignation"),
+      monthly_income: Number(saleField("saleIncome") || 0)
+    };
+
+    const saleDate = saleField("saleDate") ||
+      new Date().toISOString().slice(0, 10);
+
+    const remarks = saleField("saleRemarks");
+
+    saleMessage("Saving sale. Please wait...");
+
+    const { data, error } = await db.rpc(
+      "create_star_multi_product_sale",
+      {
+        p_branch_id: branchId,
+        p_customer: customer,
+        p_items: items,
+        p_advance: advance,
+        p_monthly_installment: monthly,
+        p_total_installments: duration,
+        p_guarantors: guarantors,
+        p_due_day: dueDay,
+        p_sale_date: saleDate,
+        p_remarks: remarks || null,
+        p_seller_id: saleField("saleSeller") || null,
+        p_marketing_officer_id: saleField("saleMarketing") || null,
+        p_delivery_person_id: saleField("saleDelivery") || null
+      }
+    );
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (!data || data.success !== true) {
+      throw new Error(
+        (data && data.message) || "Sale could not be saved."
+      );
+    }
+
+    saleMessage(
+      "SALE SAVED SUCCESSFULLY! Account No: " +
+      (data.account_number || "-") +
+      " | Total: Rs " +
+      Number(data.total_amount || totalAmount).toLocaleString("en-PK") +
+      " | Balance: Rs " +
+      Number(data.remaining_balance || remaining).toLocaleString("en-PK")
+    );
+
+    alert(
+      "Sale saved successfully!\nAccount Number: " +
+      (data.account_number || "-")
+    );
+
+  } catch (error) {
+    saleMessage("SAVE FAILED: " + error.message, true);
+    alert("Sale not saved:\n" + error.message);
+  } finally {
+    if (saveButton) {
+      saveButton.disabled = false;
+      saveButton.textContent = "SAVE NEW SALE";
+    }
+  }
+}
+
 </script>
 </body>
 </html>
