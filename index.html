@@ -595,16 +595,28 @@ document.getElementById("userRole").textContent="LOGIN";
 let moduleHistoryActive = false;
 
 function openModule(name){
+  if (name === "Employees") {
+    checkEmployeeAdminAccess();
+  }
+
   document.getElementById("dashboard").style.display="none";
   document.getElementById("moduleArea").style.display="block";
-
   document.getElementById("moduleTitle").textContent=name;
 
   document.getElementById("customerModule").style.display =
     name === "Customers" ? "block" : "none";
+
   document.getElementById("newSaleModule").style.display =
     name === "New Sale" ? "block" : "none";
 
+  document.getElementById("employeesModule").style.display =
+    name === "Employees" ? "block" : "none";
+
+  if(!moduleHistoryActive){
+    history.pushState({starModule:true}, "", "#module");
+    moduleHistoryActive = true;
+  }
+}
   if(!moduleHistoryActive){
     history.pushState({starModule:true}, "", "#module");
     moduleHistoryActive = true;
@@ -1241,6 +1253,239 @@ p_recovery_person_id: saleField("saleRecovery") || null
   }
 }
 
+  // ==================================
+// STAR ELECTRONICS EMPLOYEE MANAGEMENT
+// ==================================
+
+async function checkEmployeeAdminAccess() {
+  if (!db) return false;
+
+  const { data, error } = await db.rpc("current_user_role");
+
+  if (error || data !== "super_admin") {
+    alert("Access denied. Only Super Admin can manage employees.");
+    document.getElementById("employeesModule").style.display = "none";
+    document.getElementById("moduleArea").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+    return false;
+  }
+
+  await loadEmployeeBranches();
+  await loadEmployees();
+
+  return true;
+}
+
+
+// LOAD BRANCHES
+async function loadEmployeeBranches() {
+  const select = document.getElementById("empBranch");
+  if (!select || !db) return;
+
+  const { data, error } = await db
+    .from("star_branches")
+    .select("id,branch_name")
+    .order("branch_name");
+
+  if (error) {
+    document.getElementById("employeeMessage").textContent =
+      "Branch Error: " + error.message;
+    return;
+  }
+
+  select.innerHTML = '<option value="">Select Branch</option>';
+
+  (data || []).forEach(branch => {
+    const option = document.createElement("option");
+    option.value = branch.id;
+    option.textContent = branch.branch_name;
+    select.appendChild(option);
+  });
+}
+
+
+// SAVE EMPLOYEE
+async function saveEmployee() {
+  if (!await checkEmployeeAdminAccess()) return;
+
+  const name = document.getElementById("empName").value.trim();
+  const father = document.getElementById("empFather").value.trim();
+  const mobile = document.getElementById("empMobile").value.trim();
+  const branch = document.getElementById("empBranch").value;
+  const designation = document.getElementById("empDesignation").value;
+  const message = document.getElementById("employeeMessage");
+
+  if (!name || !branch || !designation) {
+    message.textContent = "Name, Branch and Designation are required.";
+    return;
+  }
+
+  const employeeTypes = {
+    "Inquiry Person": "inquiry",
+    "Marketing Person": "marketing",
+    "BM": "bm",
+    "Delivery BM": "delivery",
+    "Recovery Person": "recovery"
+  };
+
+  message.textContent = "Saving employee...";
+
+  const { error } = await db
+    .from("star_employees")
+    .insert({
+      employee_name: name,
+      father_name: father,
+      mobile: mobile,
+      branch_id: branch,
+      designation: designation,
+      employee_type: employeeTypes[designation],
+      is_active: true
+    });
+
+  if (error) {
+    message.textContent = "Save Error: " + error.message;
+    return;
+  }
+
+  message.textContent = "Employee saved successfully!";
+
+  document.getElementById("empName").value = "";
+  document.getElementById("empFather").value = "";
+  document.getElementById("empMobile").value = "";
+  document.getElementById("empBranch").value = "";
+  document.getElementById("empDesignation").value = "";
+
+  await loadEmployees();
+}
+
+
+// LOAD EMPLOYEE LIST
+async function loadEmployees() {
+  if (!db) return;
+
+  const { data: role, error: roleError } =
+    await db.rpc("current_user_role");
+
+  if (roleError || role !== "super_admin") {
+    alert("Only Super Admin can view employees.");
+    return;
+  }
+
+  const tbody = document.getElementById("employeesTableBody");
+  if (!tbody) return;
+
+  tbody.innerHTML =
+    '<tr><td colspan="6">Loading employees...</td></tr>';
+
+  const [employeesResult, branchesResult] = await Promise.all([
+    db.from("star_employees")
+      .select("id,employee_name,mobile,branch_id,designation,is_active")
+      .neq("employee_type", "super_admin")
+      .order("employee_name"),
+
+    db.from("star_branches")
+      .select("id,branch_name")
+  ]);
+
+  if (employeesResult.error) {
+    tbody.innerHTML =
+      '<tr><td colspan="6">Error: ' +
+      employeesResult.error.message +
+      '</td></tr>';
+    return;
+  }
+
+  if (branchesResult.error) {
+    tbody.innerHTML =
+      '<tr><td colspan="6">Branch Error: ' +
+      branchesResult.error.message +
+      '</td></tr>';
+    return;
+  }
+
+  const branches = {};
+  (branchesResult.data || []).forEach(branch => {
+    branches[branch.id] = branch.branch_name;
+  });
+
+  tbody.innerHTML = "";
+
+  const employees = employeesResult.data || [];
+
+  if (!employees.length) {
+    tbody.innerHTML =
+      '<tr><td colspan="6">No employees found.</td></tr>';
+    return;
+  }
+
+  employees.forEach(employee => {
+    const row = document.createElement("tr");
+
+    const status = employee.is_active ? "Active" : "Inactive";
+    const action = employee.is_active ? "Deactivate" : "Activate";
+
+    row.innerHTML = `
+      <td>${escapeEmployeeText(employee.employee_name)}</td>
+      <td>${escapeEmployeeText(employee.mobile || "-")}</td>
+      <td>${escapeEmployeeText(branches[employee.branch_id] || "-")}</td>
+      <td>${escapeEmployeeText(employee.designation || "-")}</td>
+      <td>${status}</td>
+      <td>
+        <button type="button"
+          onclick="toggleEmployeeStatus('${employee.id}', ${!employee.is_active})">
+          ${action}
+        </button>
+      </td>
+    `;
+
+    tbody.appendChild(row);
+  });
+}
+
+
+// SAFE TEXT DISPLAY
+function escapeEmployeeText(value) {
+  return String(value || "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
+}
+
+
+// ACTIVATE / DEACTIVATE EMPLOYEE
+async function toggleEmployeeStatus(employeeId, newStatus) {
+  if (!db) return;
+
+  const { data: role, error: roleError } =
+    await db.rpc("current_user_role");
+
+  if (roleError || role !== "super_admin") {
+    alert("Only Super Admin can change employee status.");
+    return;
+  }
+
+  const action = newStatus ? "activate" : "deactivate";
+
+  if (!confirm("Are you sure you want to " + action + " this employee?")) {
+    return;
+  }
+
+  const { error } = await db
+    .from("star_employees")
+    .update({ is_active: newStatus })
+    .eq("id", employeeId);
+
+  if (error) {
+    alert("Status update failed: " + error.message);
+    return;
+  }
+
+  alert("Employee status updated successfully.");
+  await loadEmployees();
+}
 </script>
 </body>
 </html>
