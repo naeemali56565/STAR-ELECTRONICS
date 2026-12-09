@@ -617,12 +617,7 @@ function openModule(name){
     moduleHistoryActive = true;
   }
 }
-  if(!moduleHistoryActive){
-    history.pushState({starModule:true}, "", "#module");
-    moduleHistoryActive = true;
-  }
-}
-
+  
 function closeModule(){
   if(moduleHistoryActive){
     history.back();
