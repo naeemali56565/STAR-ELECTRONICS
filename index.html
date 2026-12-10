@@ -620,6 +620,62 @@ SAVE NEW SALE
 </button>
 
 </div>
+  
+<!-- OUTSTANDING MODULE -->
+<div id="outstandingModule" style="display:none;">
+
+  <div class="card">
+    <h3>📊 Outstanding Reports</h3>
+
+    <label>Recovery Officer</label>
+    <select id="outstandingOfficer">
+      <option value="">All Recovery Officers</option>
+    </select>
+
+    <label>From Date</label>
+    <input type="date" id="outstandingFromDate">
+
+    <label>To Date</label>
+    <input type="date" id="outstandingToDate">
+
+    <hr style="margin:15px 0;">
+
+    <h3>1. Recovery Performance</h3>
+    <p>Officer-wise recovery, issued, cleared, partial, pending اور day-wise performance.</p>
+
+    <button type="button" onclick="loadRecoveryPerformance()">
+      VIEW RECOVERY PERFORMANCE
+    </button>
+
+    <div id="recoveryPerformanceResults"></div>
+
+    <hr style="margin:20px 0;">
+
+    <h3>2. Outstanding Payment With Aging</h3>
+    <p>Recovery Officer-wise outstanding accounts اور Fresh 1 تا Fresh 4 aging report.</p>
+
+    <button type="button" onclick="loadOutstandingAging()">
+      VIEW OUTSTANDING WITH AGING
+    </button>
+
+    <div id="outstandingAgingResults"></div>
+  </div>
+
+  <div id="outstandingCustomerDetails"
+       class="card"
+       style="display:none;">
+    <h3>Customer & Guarantor Details</h3>
+    <div id="outstandingCustomerDetailsContent"></div>
+    <button type="button"
+      onclick="document.getElementById('outstandingCustomerDetails').style.display='none';"
+      style="background:#64748b;margin-top:10px;">
+      CLOSE DETAILS
+    </button>
+  </div>
+
+</div>
+<!-- END OUTSTANDING MODULE -->
+
 
 </section>
 
