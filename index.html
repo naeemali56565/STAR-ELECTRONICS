@@ -100,7 +100,7 @@ FORGOT PASSWORD?
 <div class="grid">
 <div class="tile" onclick="openModule('New Sale')"><span>🛒</span><b>New Sale</b></div>
 <div class="tile" onclick="openModule('Customers')"><span>👥</span><b>Customers</b></div>
-<div class="tile" onclick="openModule('Installment Recovery')"><span>💰</span><b>Installment Recovery</b></div>
+<div class="tile" onclick="openModule('Installment Collection')"><span>💰</span><b>Installment Collection</b></div>
 <div class="tile" onclick="openModule('Outstanding')"><span>📋</span><b>Outstanding</b></div>
 <div class="tile" onclick="openModule('Products & Rates')"><span>📦</span><b>Products & Rates</b></div>
 <div class="tile" onclick="openModule('Stock Management')"><span>🏬</span><b>Stock Management</b></div>
@@ -732,7 +732,7 @@ function openModule(name){
   document.getElementById("employeesModule").style.display =
     name === "Employees" ? "block" : "none";
   document.getElementById("recoveryModule").style.display =
-    name === "Installment Recovery" ? "block" : "none";
+    name === "Installment Collection" ? "block" : "none";
   if(!moduleHistoryActive){
     history.pushState({starModule:true}, "", "#module");
     moduleHistoryActive = true;
