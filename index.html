@@ -2857,6 +2857,33 @@ async function saveEmployee() {
     return;
   }
 
+  // Prevent blocked CNIC from being added as employee
+  const { data: blockedEmployees, error: blockedCheckError } = await db
+    .from("star_blocked_cnics")
+    .select("cnic, person_name")
+    .eq("is_blocked", true);
+
+  if (blockedCheckError) {
+    message.textContent = "Blocked CNIC Check Error: " + blockedCheckError.message;
+    return;
+  }
+
+  const blockedEmployee = (blockedEmployees || []).find(
+    person => String(person.cnic || "").replace(/\D/g, "") === cnic
+  );
+
+  if (blockedEmployee) {
+    const status = document.getElementById("empCnicBlockStatus");
+
+    if (status) {
+      status.textContent = "⛔ BLOCKED PERSON: Employee cannot be added.";
+      status.style.display = "block";
+    }
+
+    message.textContent = "BLOCKED CNIC: This person cannot be added as an employee.";
+    return;
+  }
+
   // Check duplicate CNIC
   let cnicQuery = db
     .from("star_employees")
