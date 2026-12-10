@@ -1092,6 +1092,15 @@ async function searchVPN(){
   customers.forEach(c => {
     const card = document.createElement("div");
     card.className = "card";
+        const customerIsBlocked = blockedCnicSet.has(
+      String(c.cnic || "").replace(/\D/g, "")
+    );
+
+    if (customerIsBlocked) {
+      card.style.background = "#fee2e2";
+      card.style.border = "2px solid #b42318";
+      card.style.color = "#991b1b";
+    }
 
     const heading = document.createElement("h4");
     heading.textContent =
