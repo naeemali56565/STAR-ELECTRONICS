@@ -1086,43 +1086,7 @@ async function searchVPN(){
   const guarantorSeen = new Set();
 
   guarantorSearch.forEach(result => {
-    (result.data || []).forEach(g => {
-      if(!guarantorSeen.has(g.id)){
-        guarantorSeen.add(g.id);
-        guarantors.push(g);
-      }
-    });
-  });
 
-  if(!guarantors.length){
-    guarantorCount.textContent = "Total Guarantor Records: 0";
-    guarantorBox.textContent = "No guarantor history found.";
-  } else {
-    const {data: links,error:linkError} = await db
-      .from("star_sale_guarantors")
-      .select("id,sale_id,guarantor_id")
-      .in("guarantor_id", guarantors.map(g => g.id));
-
-    if(linkError){
-      msg.textContent = "Guarantor link error: " + linkError.message;
-      return;
-    }
-
-    const guaranteeLinks = links || [];
-    guarantorCount.textContent =
-      "Total Guarantor Records: " + guaranteeLinks.length;
-
-    let guaranteeSales = [];
-
-    if(guaranteeLinks.length){
-      const {data,error} = await db
-        .from("star_sales")
-        .select("id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,sale_status,remaining_balance,branch_name,sale_date")
-        .in("id", guaranteeLinks.map(x => x.sale_id));
-
-      if(error){
-
-async function searchVPN(){
   const q = document.getElementById("vpnSearchInput").value.trim();
   const msg = document.getElementById("vpnSearchMessage");
   const customerBox = document.getElementById("vpnCustomerResults");
