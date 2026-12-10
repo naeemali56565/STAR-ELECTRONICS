@@ -966,8 +966,15 @@ async function saveCustomer(){
         " | Date: " + (s.sale_date || "-");
 
       card.appendChild(title);
-      card.appendChild(info);
-      customerBox.appendChild(card);
+card.appendChild(info);
+
+const printBtn = document.createElement("button");
+printBtn.type = "button";
+printBtn.textContent = "PRINT LEDGER";
+printBtn.onclick = () => printVPNLedger(s.id);
+card.appendChild(printBtn);
+
+customerBox.appendChild(card);
     });
   });
 
