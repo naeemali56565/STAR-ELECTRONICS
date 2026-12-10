@@ -3658,6 +3658,159 @@ async function showRecoveryAssignmentHistory(saleId) {
   }
 }
 
+async function loadOutstandingAging() {
+  const target = document.getElementById("outstandingAgingResults");
+
+  if (!db) {
+    target.textContent = "Database connection is not available.";
+    return;
+  }
+
+  target.textContent = "Loading F1, F2, F3 aging report...";
+
+  try {
+    const { data: sales, error: salesError } = await db
+      .from("star_sales")
+      .select("id,account_number,customer_name_snapshot,recovery_person_id,recovery_person_name,remaining_balance,sale_date")
+      .not("recovery_person_id", "is", null)
+      .gt("remaining_balance", 0)
+      .order("sale_date", { ascending: false });
+
+    if (salesError) throw salesError;
+
+    if (!sales || sales.length === 0) {
+      target.textContent = "ابھی کوئی Assigned Outstanding Account موجود نہیں ہے۔";
+      return;
+    }
+
+    const saleIds = sales.map(sale => sale.id);
+
+    const { data: installments, error: installmentError } = await db
+      .from("star_installments")
+      .select("sale_id,installment_number,due_date,installment_amount,paid_amount,installment_status")
+      .in("sale_id", saleIds)
+      .order("installment_number", { ascending: true });
+
+    if (installmentError) throw installmentError;
+
+    const money = value =>
+      "Rs " + Number(value || 0).toLocaleString("en-PK");
+
+    const safe = value =>
+      String(value || "-").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+
+    const scheduleMap = {};
+    let maxInstallment = 0;
+
+    (installments || []).forEach(item => {
+      if (!scheduleMap[item.sale_id]) {
+        scheduleMap[item.sale_id] = {};
+      }
+
+      const number = Number(item.installment_number || 0);
+      if (number < 1) return;
+
+      scheduleMap[item.sale_id][number] = item;
+      maxInstallment = Math.max(maxInstallment, number);
+    });
+
+    const officers = {};
+
+    sales.forEach(sale => {
+      const officerId = sale.recovery_person_id || "unassigned";
+
+      if (!officers[officerId]) {
+        officers[officerId] = {
+          name: sale.recovery_person_name || "Recovery Officer",
+          accounts: [],
+          balance: 0
+        };
+      }
+
+      officers[officerId].accounts.push(sale);
+      officers[officerId].balance += Number(sale.remaining_balance || 0);
+    });
+
+    let html = `
+      <h3>Outstanding Payment Recovery Officer Wise (F1 to F${maxInstallment})</h3>
+      <p>F1 پہلی ماہانہ قسط ہے۔ Advance اس رپورٹ میں شامل نہیں ہے۔</p>
+      <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <tr style="background:#e8f5ef;">
+        <th>Account</th>
+        <th>Customer</th>
+        <th>Recovery Officer</th>
+        <th>Remaining Account Balance</th>`;
+
+    for (let n = 1; n <= maxInstallment; n++) {
+      html += `<th>F${n}</th>`;
+    }
+
+    html += `</tr>`;
+
+    Object.values(officers).forEach(officer => {
+      html += `
+        <tr style="background:#f1f5f9;font-weight:bold;">
+          <td colspan="${4 + maxInstallment}">
+            ${safe(officer.name)}
+            — Accounts: ${officer.accounts.length}
+            — Total Balance: ${money(officer.balance)}
+          </td>
+        </tr>`;
+
+      officer.accounts.forEach(sale => {
+        html += `
+          <tr>
+            <td>${safe(sale.account_number)}</td>
+            <td>${safe(sale.customer_name_snapshot)}</td>
+            <td>${safe(officer.name)}</td>
+            <td>${money(sale.remaining_balance)}</td>`;
+
+        for (let n = 1; n <= maxInstallment; n++) {
+          const item = scheduleMap[sale.id]?.[n];
+
+          if (!item) {
+            html += "<td>-</td>";
+            continue;
+          }
+
+          const amount = Number(item.installment_amount || 0);
+          const paid = Number(item.paid_amount || 0);
+          const balance = Math.max(0, amount - paid);
+
+          let status = "Pending";
+          if (balance <= 0) status = "Cleared";
+          else if (paid > 0) status = "Partial";
+
+          html += `
+            <td>
+              <b>${status}</b><br>
+              Due: ${safe(item.due_date)}<br>
+              Amount: ${money(amount)}<br>
+              Paid: ${money(paid)}<br>
+              Balance: ${money(balance)}
+            </td>`;
+        }
+
+        html += "</tr>";
+      });
+    });
+
+    html += "</table></div>";
+    target.innerHTML = html;
+
+  } catch (error) {
+    console.error("Outstanding Aging Error:", error);
+    target.textContent = "Aging Report Error: " + error.message;
+  }
+}
+
 </script>
 </body>
 </html>
