@@ -2960,11 +2960,31 @@ async function loadNewSaleOptions() {
     }
   });
 
-  productSelects.forEach(select => {
-    select.onchange = updateSaleDurations;
-  });
+  
+  const productsContainer = document.getElementById("saleProducts");
+
+  productsContainer.onchange = event => {
+    if (event.target.classList.contains("p-product")) {
+      updateSaleDurations();
+      calculateSaleMonthly();
+    }
+  };
+
+  productsContainer.oninput = event => {
+    if (event.target.classList.contains("p-quantity")) {
+      calculateSaleMonthly();
+    }
+  };
+
+  document.getElementById("saleDuration").onchange =
+    calculateSaleMonthly;
+
+  document.getElementById("saleAdvance").oninput =
+    calculateSaleMonthly;
 
   updateSaleDurations();
+  calculateSaleMonthly();
+
 
   const branchSelect = document.getElementById("saleBranch");
 
