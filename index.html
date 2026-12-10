@@ -3547,6 +3547,7 @@ async function loadRecoveryAssignments() {
           <th>Recovery Officer</th>
           <th>Remaining Balance</th>
           <th>Assignment</th>
+          <th>History</th>
         </tr>`;
 
     sales.forEach(sale => {
@@ -3565,6 +3566,12 @@ async function loadRecoveryAssignments() {
               ${assigned ? "REASSIGN" : "ASSIGN"}
             </button>
           </td>
+          <td>
+  <button type="button"
+    onclick="showRecoveryAssignmentHistory('${safe(sale.id)}')">
+    HISTORY
+  </button>
+</td>
         </tr>`;
     });
 
