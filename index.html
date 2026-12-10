@@ -1219,7 +1219,7 @@ function editInstallmentPlan(planId) {
   document.getElementById("planProductId").value = plan.product_id || "";
   document.getElementById("planDuration").value = plan.duration_months || "";
   document.getElementById("planAmount").value = plan.rate_amount || "";
-
+  document.getElementById("planAdvance").value = plan.advance_amount || 0;
   document.getElementById("planMessage").textContent =
     "Editing installment plan.";
 
