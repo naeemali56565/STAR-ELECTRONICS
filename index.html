@@ -3994,6 +3994,231 @@ async function loadOutstandingAging() {
   }
 }
 
+  // ==================================
+// BLOCK / UNBLOCK CNIC FUNCTIONS
+// ==================================
+
+function normalizeBlockedCnic(value) {
+  return String(value || "").replace(/\D/g, "");
+}
+
+async function searchBlockedCnic() {
+  const cnic = normalizeBlockedCnic(
+    document.getElementById("blockCnicInput").value
+  );
+
+  const resultBox = document.getElementById("blockCnicSearchResult");
+  const message = document.getElementById("blockCnicMessage");
+
+  if (cnic.length !== 13) {
+    message.textContent = "Please enter valid 13 digit CNIC.";
+    return;
+  }
+
+  document.getElementById("blockCnicInput").value = cnic;
+  message.textContent = "Searching...";
+
+  try {
+    const { data, error } = await db
+      .from("star_blocked_cnics")
+      .select("*")
+      .eq("cnic", cnic)
+      .eq("is_blocked", true)
+      .order("block_date", { ascending: false })
+      .limit(1);
+
+    if (error) throw error;
+
+    let personName = "";
+
+    const customer = await db
+      .from("star_customers")
+      .select("full_name")
+      .eq("cnic", cnic)
+      .limit(1);
+
+    const guarantor = await db
+      .from("star_guarantors")
+      .select("full_name")
+      .eq("cnic", cnic)
+      .limit(1);
+
+    personName =
+      customer.data?.[0]?.full_name ||
+      guarantor.data?.[0]?.full_name ||
+      "";
+
+    if (data && data.length > 0) {
+      document.getElementById("blockPersonName").value =
+        data[0].person_name || personName;
+
+      resultBox.innerHTML =
+        '<div style="background:#b42318;color:white;padding:12px;border-radius:8px;">' +
+        '<b>🔴 CNIC IS BLOCKED</b><br>' +
+        'Name: ' + safe(data[0].person_name || "-") + '<br>' +
+        'Reason: ' + safe(data[0].block_reason || "-") +
+        '</div>';
+
+      message.textContent = "Blocked CNIC found.";
+    } else {
+      document.getElementById("blockPersonName").value = personName;
+
+      resultBox.innerHTML =
+        '<div style="background:#198754;color:white;padding:12px;border-radius:8px;">' +
+        '<b>🟢 CNIC IS NOT BLOCKED</b></div>';
+
+      message.textContent = "CNIC is available for blocking.";
+    }
+
+  } catch (error) {
+    message.textContent = "Search Error: " + error.message;
+  }
+}
+
+async function blockCnicRecord() {
+  const cnic = normalizeBlockedCnic(
+    document.getElementById("blockCnicInput").value
+  );
+
+  const personName =
+    document.getElementById("blockPersonName").value.trim();
+
+  const reason =
+    document.getElementById("blockReason").value.trim();
+
+  const remarks =
+    document.getElementById("blockRemarks").value.trim();
+
+  const message = document.getElementById("blockCnicMessage");
+
+  if (cnic.length !== 13) {
+    message.textContent = "Enter valid 13 digit CNIC.";
+    return;
+  }
+
+  if (!reason) {
+    message.textContent = "Please enter Block Reason.";
+    return;
+  }
+
+  try {
+    const { data: existing, error: checkError } = await db
+      .from("star_blocked_cnics")
+      .select("id")
+      .eq("cnic", cnic)
+      .eq("is_blocked", true)
+      .limit(1);
+
+    if (checkError) throw checkError;
+
+    if (existing && existing.length > 0) {
+      message.textContent = "This CNIC is already blocked.";
+      return;
+    }
+
+    const { data: userData } = await db.auth.getUser();
+
+    const { error } = await db
+      .from("star_blocked_cnics")
+      .insert({
+        cnic: cnic,
+        person_name: personName || "Unknown",
+        block_reason: reason,
+        block_remarks: remarks || null,
+        blocked_by: userData.user?.email || "Authenticated User",
+        block_date: new Date().toISOString(),
+        is_blocked: true
+      });
+
+    if (error) throw error;
+
+    message.textContent = "CNIC BLOCKED SUCCESSFULLY.";
+
+    document.getElementById("blockReason").value = "";
+    document.getElementById("blockRemarks").value = "";
+
+    await searchBlockedCnic();
+
+  } catch (error) {
+    message.textContent = "Block Error: " + error.message;
+  }
+}
+
+async function unblockCnicRecord() {
+  const message = document.getElementById("blockCnicMessage");
+
+  try {
+    const { data: role, error: roleError } =
+      await db.rpc("current_user_role");
+
+    if (roleError) throw roleError;
+
+    if (role !== "super_admin") {
+      message.textContent =
+        "Access Denied: Only Super Admin can unblock CNIC.";
+      return;
+    }
+
+    const cnic = normalizeBlockedCnic(
+      document.getElementById("blockCnicInput").value
+    );
+
+    const reason =
+      document.getElementById("unblockReason").value.trim();
+
+    const remarks =
+      document.getElementById("unblockRemarks").value.trim();
+
+    if (cnic.length !== 13) {
+      message.textContent = "Enter valid 13 digit CNIC.";
+      return;
+    }
+
+    if (!reason) {
+      message.textContent = "Please enter Unblock Reason.";
+      return;
+    }
+
+    const { data: active, error: findError } = await db
+      .from("star_blocked_cnics")
+      .select("id")
+      .eq("cnic", cnic)
+      .eq("is_blocked", true)
+      .order("block_date", { ascending: false })
+      .limit(1);
+
+    if (findError) throw findError;
+
+    if (!active || active.length === 0) {
+      message.textContent = "This CNIC is not currently blocked.";
+      return;
+    }
+
+    const { error } = await db
+      .from("star_blocked_cnics")
+      .update({
+        is_blocked: false,
+        unblock_reason: reason,
+        unblock_remarks: remarks || null,
+        unblock_date: new Date().toISOString()
+      })
+      .eq("id", active[0].id);
+
+    if (error) throw error;
+
+    message.textContent = "CNIC UNBLOCKED SUCCESSFULLY.";
+
+    document.getElementById("unblockReason").value = "";
+    document.getElementById("unblockRemarks").value = "";
+
+    await searchBlockedCnic();
+
+  } catch (error) {
+    message.textContent = "Unblock Error: " + error.message;
+  }
+}
+
+// END BLOCK / UNBLOCK CNIC
 </script>
 </body>
 </html>
