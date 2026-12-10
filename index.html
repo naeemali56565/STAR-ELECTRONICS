@@ -3219,6 +3219,97 @@ async function showOutstandingCustomerDetails(saleId) {
     content.textContent = "Details Error: " + error.message;
   }
 }
+  
+// OUTSTANDING RECOVERY OFFICER ASSIGNMENT
+async function openRecoveryAssignment(saleId) {
+  if (!db) {
+    alert("Database connection is not available.");
+    return;
+  }
+
+  const { data: role, error: roleError } =
+    await db.rpc("current_user_role");
+
+  if (roleError || role !== "super_admin") {
+    alert("Only Super Admin can assign Recovery Officers.");
+    return;
+  }
+
+  const { data: roles, error: rolesError } = await db
+    .from("star_employee_roles")
+    .select("employee_id")
+    .eq("role", "recovery");
+
+  if (rolesError) {
+    alert("Recovery Officers load failed: " + rolesError.message);
+    return;
+  }
+
+  const ids = [...new Set((roles || []).map(r => r.employee_id))];
+
+  if (!ids.length) {
+    alert("No Recovery Officer found. Employees Module میں Recovery Person رول چیک کریں۔");
+    return;
+  }
+
+  const { data: employees, error: employeeError } = await db
+    .from("star_employees")
+    .select("id,employee_name,branch_id")
+    .in("id", ids)
+    .eq("is_active", true)
+    .order("employee_name");
+
+  if (employeeError) {
+    alert("Employee list error: " + employeeError.message);
+    return;
+  }
+
+  if (!employees || !employees.length) {
+    alert("No active Recovery Officer found.");
+    return;
+  }
+
+  const choices = employees
+    .map((e, i) => `${i + 1}. ${e.employee_name}`)
+    .join("\n");
+
+  const answer = prompt(
+    "Recovery Officer کا نمبر لکھیں:\n\n" + choices
+  );
+
+  if (answer === null) return;
+
+  const index = Number(answer) - 1;
+
+  if (!Number.isInteger(index) || index < 0 || index >= employees.length) {
+    alert("غلط نمبر منتخب کیا گیا ہے۔");
+    return;
+  }
+
+  const selected = employees[index];
+
+  if (!confirm(
+    "کیا آپ یہ اکاؤنٹ " + selected.employee_name +
+    " کو Assign / Reassign کرنا چاہتے ہیں؟"
+  )) return;
+
+  const { error } = await db.rpc("assign_star_recovery_account", {
+    p_sale_id: saleId,
+    p_employee_id: selected.id,
+    p_remarks: "Assigned from Outstanding Report"
+  });
+
+  if (error) {
+    alert("Assignment failed: " + error.message);
+    return;
+  }
+
+  alert("Account successfully assigned to " + selected.employee_name);
+
+  await loadOutstandingOfficers();
+  await searchOutstandingReports("sale");
+}
+
 </script>
 </body>
 </html>
