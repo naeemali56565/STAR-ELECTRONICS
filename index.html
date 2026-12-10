@@ -3165,7 +3165,7 @@ async function saveNewSale() {
 
     const branchId = saleField("saleBranch");
     const customerName = saleField("saleCustomerName");
-    const advance = Number(saleField("saleAdvance") || 0);
+    let advance = 0;
     const monthly = Number(saleField("saleMonthly") || 0);
     const duration = Number(saleField("saleDuration") || 0);
     const dueDay = Number(saleField("saleDueDay") || 5);
@@ -3219,7 +3219,7 @@ async function saveNewSale() {
         }
 
         totalAmount += Number(selectedPlan.rate_amount || 0) * quantity;
-
+advance += Number(selectedPlan.advance_amount || 0) * quantity;
 
         items.push({
           product_id: productId,
