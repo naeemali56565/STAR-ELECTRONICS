@@ -2956,6 +2956,166 @@ async function toggleEmployeeStatus(employeeId, newStatus) {
   alert("Employee status updated successfully.");
   await loadEmployees();
 }
+  // OUTSTANDING DATE WISE SEARCH
+async function searchOutstandingReports(mode) {
+  const message = document.getElementById("outstandingSearchMessage");
+  const officerId = document.getElementById("outstandingOfficer").value;
+  const fromDate = document.getElementById("outstandingFromDate").value;
+  const toDate = document.getElementById("outstandingToDate").value;
+
+  const target = document.getElementById("outstandingAgingResults");
+
+  if (!db) {
+    message.textContent = "Database connection is not available.";
+    return;
+  }
+
+  if (fromDate && toDate && fromDate > toDate) {
+    message.textContent = "From Date، To Date سے پہلے ہونی چاہیے۔";
+    return;
+  }
+
+  message.textContent = "Searching accounts...";
+  target.innerHTML = "";
+
+  try {
+    let query = db
+      .from("star_sales")
+      .select("id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,remaining_balance,total_installments,paid_installments,sale_date,next_due_date,recovery_person_id,recovery_person_name,sale_status")
+      .order("sale_date", { ascending: false });
+
+    if (officerId) {
+      query = query.eq("recovery_person_id", officerId);
+    }
+
+    if (mode === "sale") {
+      if (fromDate) query = query.gte("sale_date", fromDate);
+      if (toDate) query = query.lte("sale_date", toDate);
+    }
+
+    const { data: sales, error: salesError } = await query;
+
+    if (salesError) throw salesError;
+
+    if (!sales || !sales.length) {
+      message.textContent = "No accounts found for selected filters.";
+      return;
+    }
+
+    const saleIds = sales.map(s => s.id);
+
+    const { data: payments, error: paymentError } = await db
+      .from("star_payments")
+      .select("sale_id,received_amount,payment_date,payment_type")
+      .in("sale_id", saleIds)
+      .eq("payment_type", "Installment")
+      .order("payment_date", { ascending: false });
+
+    if (paymentError) throw paymentError;
+
+    const latestPayments = {};
+
+    (payments || []).forEach(p => {
+      if (!latestPayments[p.sale_id]) {
+        latestPayments[p.sale_id] = p;
+      }
+    });
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    let rows = sales.map(sale => {
+      const last = latestPayments[sale.id] || null;
+      return { sale, last };
+    });
+
+    if (mode === "payment") {
+      rows = rows.filter(item => {
+        if (!item.last) return false;
+
+        const date = item.last.payment_date;
+
+        if (fromDate && date < fromDate) return false;
+        if (toDate && date > toDate) return false;
+
+        return true;
+      });
+    }
+
+    if (!rows.length) {
+      message.textContent = "Selected date range میں کوئی اکاؤنٹ نہیں ملا۔";
+      return;
+    }
+
+    const money = value =>
+      Number(value || 0).toLocaleString("en-PK");
+
+    const safe = value =>
+      String(value || "-").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+
+    let html = `
+      <h3>${mode === "sale"
+        ? "Account Creation Date Report"
+        : "Installment Payment Date Report"}</h3>
+      <p>Total Accounts: ${rows.length}</p>
+      <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <tr style="background:#e8f5ef;">
+        <th>Account</th>
+        <th>Customer</th>
+        <th>Sale Date</th>
+        <th>Recovery Officer</th>
+        <th>Last Installment Date</th>
+        <th>Last Installment Amount</th>
+        <th>Next Due Date</th>
+        <th>Paid / Total</th>
+        <th>Remaining Balance</th>
+        <th>Status</th>
+      </tr>`;
+
+    rows.forEach(({ sale, last }) => {
+      const overdue =
+        Number(sale.remaining_balance || 0) > 0 &&
+        sale.next_due_date &&
+        sale.next_due_date < today;
+
+      const status = !last
+        ? "No Installment Received Yet"
+        : overdue
+          ? "Installment Not Received / Overdue"
+          : "Last Installment Received";
+
+      html += `
+        <tr>
+          <td>${safe(sale.account_number)}</td>
+          <td>${safe(sale.customer_name_snapshot)}</td>
+          <td>${safe(sale.sale_date)}</td>
+          <td>${safe(sale.recovery_person_name)}</td>
+          <td>${last ? safe(last.payment_date) : "Not Received"}</td>
+          <td>${last ? "Rs " + money(last.received_amount) : "-"}</td>
+          <td>${safe(sale.next_due_date)}</td>
+          <td>${Number(sale.paid_installments || 0)} / ${Number(sale.total_installments || 0)}</td>
+          <td>Rs ${money(sale.remaining_balance)}</td>
+          <td>${status}</td>
+        </tr>`;
+    });
+
+    html += "</table></div>";
+    target.innerHTML = html;
+
+    message.textContent =
+      "Search completed. " + rows.length + " accounts found.";
+
+  } catch (error) {
+    console.error("Outstanding search error:", error);
+    message.textContent = "Search Error: " + error.message;
+  }
+}
 </script>
 </body>
 </html>
