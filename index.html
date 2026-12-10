@@ -1167,6 +1167,29 @@ function resetPlanForm() {
   document.getElementById("planAmount").value = "";
 }
 
+function editInstallmentPlan(planId) {
+  const plan = (window.starRatePlans || [])
+    .find(p => p.id === planId);
+
+  if (!plan) {
+    alert("Installment plan not found.");
+    return;
+  }
+
+  document.getElementById("planId").value = plan.id;
+  document.getElementById("planProductId").value = plan.product_id || "";
+  document.getElementById("planDuration").value = plan.duration_months || "";
+  document.getElementById("planAmount").value = plan.rate_amount || "";
+
+  document.getElementById("planMessage").textContent =
+    "Editing installment plan.";
+
+  document.getElementById("productsModule").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
 async function loadProductsAndRates() {
   const message = document.getElementById("rateProductMessage");
   const planMessage = document.getElementById("planMessage");
