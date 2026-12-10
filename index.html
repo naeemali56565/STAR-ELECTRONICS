@@ -958,7 +958,7 @@ async function searchVPN(){
 
       const info = document.createElement("p");
       info.textContent =
-        "Status: " + (s.sale_status || "Unknown") +
+"Account: " + (s.sale_status === "Active" ? "Open" : "Closed") +
         " | Remaining Balance: " + (s.remaining_balance ?? "-") +
         " | Branch: " + (s.branch_name || "-") +
         " | Date: " + (s.sale_date || "-");
@@ -1078,7 +1078,7 @@ async function searchVPN(){
           "Customer: " + (sale.customer_name_snapshot || "-") +
           " | CNIC: " + (sale.customer_cnic_snapshot || "-") +
           " | Mobile: " + (sale.customer_mobile_snapshot || "-") +
-          " | Status: " + (sale.sale_status || "Unknown") +
+          " | Account: " + (sale.sale_status === "Active" ? "Open" : "Closed") +
           " | Balance: " + (sale.remaining_balance ?? "-") +
           " | Branch: " + (sale.branch_name || "-");
 
