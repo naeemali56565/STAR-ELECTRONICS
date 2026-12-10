@@ -1269,7 +1269,7 @@ async function loadProductsAndRates() {
       .order("product_name"),
 
     db.from("star_rate_lists")
-      .select("id,product_id,rate_type,duration_months,rate_amount")
+      .select("id,product_id,rate_type,duration_months,rate_amount,advance_amount")
       .order("duration_months")
   ]);
 
