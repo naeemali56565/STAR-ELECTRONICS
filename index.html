@@ -3077,6 +3077,7 @@ async function searchOutstandingReports(mode) {
         <th>Remaining Balance</th>
         <th>Status</th>
         <th>Details</th>
+        <th>Assignment</th>
       </tr>`;
 
     rows.forEach(({ sale, last }) => {
@@ -3104,6 +3105,7 @@ async function searchOutstandingReports(mode) {
           <td>Rs ${money(sale.remaining_balance)}</td>
           <td>${status}</td>
           <td><button type="button" onclick="showOutstandingCustomerDetails('${safe(sale.id)}')">CUSTOMER DETAILS</button></td>
+          <td><button type="button" onclick="openRecoveryAssignment('${safe(sale.id)}')">ASSIGN OFFICER</button></td>
         </tr>`;
     });
 
