@@ -1119,7 +1119,7 @@ async function saveInstallmentPlan() {
   const productId = document.getElementById("planProductId").value;
   const duration = Number(document.getElementById("planDuration").value);
   const amount = Number(document.getElementById("planAmount").value);
-
+  const advance = Number(document.getElementById("planAdvance").value || 0);
   if (!productId) {
     message.textContent = "Please select a product.";
     return;
@@ -1134,7 +1134,10 @@ async function saveInstallmentPlan() {
     message.textContent = "Enter a valid plan total amount.";
     return;
   }
-
+  if (!Number.isFinite(advance) || advance < 0 || advance >= amount) {
+    message.textContent = "Advance must be less than total plan amount.";
+    return;
+  }
   const planData = {
     product_id: productId,
     rate_type: "installment",
