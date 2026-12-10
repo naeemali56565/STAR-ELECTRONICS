@@ -3756,13 +3756,15 @@ async function loadOutstandingAging() {
 
     Object.values(officers).forEach(officer => {
       html += `
-        <tr style="background:#f1f5f9;font-weight:bold;">
-          <td colspan="${4 + maxInstallment}">
-            ${safe(officer.name)}
-            — Accounts: ${officer.accounts.length}
-            — Total Balance: ${money(officer.balance)}
-          </td>
-        </tr>`;
+    Object.values(officers).forEach(officer => {
+  html += `
+    <tr style="background:#f1f5f9;font-weight:bold;">
+      <td colspan="${4 + maxInstallment}">
+        ${safe(officer.name)}
+        — Accounts: ${officer.accounts.length}
+        — Total Balance: ${money(officer.balance)}
+      </td>
+    </tr>`;
 
       officer.accounts.forEach(sale => {
         html += `
