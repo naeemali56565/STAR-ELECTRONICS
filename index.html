@@ -1037,11 +1037,12 @@ if (blockHeading) {
 if (name === "Block / Unblock CNIC") {
   setupBlockedCnicPermissions();
   document.getElementById("productsModule").style.display =
+  if (name === "Block / Unblock CNIC") {
+  setupBlockedCnicPermissions();
+}
+
+document.getElementById("productsModule").style.display =
   name === "Products & Rates" ? "block" : "none";
-}
-  if (name === "Outstanding") {
-  loadOutstandingOfficers();
-}
   if(!moduleHistoryActive){
     history.pushState({starModule:true}, "", "#module");
     moduleHistoryActive = true;
