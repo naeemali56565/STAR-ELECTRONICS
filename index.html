@@ -4217,7 +4217,22 @@ async function unblockCnicRecord() {
     message.textContent = "Unblock Error: " + error.message;
   }
 }
+async function setupBlockedCnicPermissions() {
+  const btn = document.getElementById("unblockCnicButton");
 
+  if (!btn || !db) return;
+
+  btn.style.display = "none";
+
+  const { data: role, error } =
+    await db.rpc("current_user_role");
+
+  if (error) return;
+
+  if (role === "super_admin") {
+    btn.style.display = "block";
+  }
+}
 // END BLOCK / UNBLOCK CNIC
 </script>
 </body>
