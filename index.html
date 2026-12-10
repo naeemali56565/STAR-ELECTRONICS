@@ -356,13 +356,15 @@ FORGOT PASSWORD?
     <textarea id="unblockReason"
       placeholder="Enter reason for unblocking"></textarea>
 
-    <button type="button"
-      style="background:#198754;color:white;"
-      onclick="unblockCnicRecord()">
-      <label>Block Remarks (Optional)</label>
-<textarea id="blockRemarks"
+<label>Unblock Remarks (Optional)</label>
+<textarea id="unblockRemarks"
   placeholder="Additional remarks"></textarea>
-      🟢 UNBLOCK CNIC
+
+<button type="button"
+  style="background:#198754;color:white;"
+  onclick="unblockCnicRecord()">
+  🟢 UNBLOCK CNIC
+</button>
     </button>
 
     <p id="blockCnicMessage"></p>
