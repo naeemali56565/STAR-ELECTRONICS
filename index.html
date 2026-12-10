@@ -2845,6 +2845,13 @@ async function loadNewSaleOptions() {
     return;
   }
 
+  if (plansResult.error) {
+    saleMessage("Plans error: " + plansResult.error.message, true);
+    return;
+  }
+
+  window.starSalePlans = plansResult.data || [];
+
   fillSaleSelect(
     "saleBranch",
     branchesResult.data || [],
