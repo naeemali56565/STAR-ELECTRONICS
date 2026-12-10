@@ -933,7 +933,18 @@ function openModule(name){
 
   document.getElementById("dashboard").style.display="none";
   document.getElementById("moduleArea").style.display="block";
-  document.getElementById("moduleTitle").textContent=name;
+  
+const moduleTitle = document.getElementById("moduleTitle");
+moduleTitle.textContent = name;
+moduleTitle.style.display =
+  name === "Block / Unblock CNIC" ? "none" : "";
+
+const blockHeading = document.querySelector("#blockCnicModule .card h3");
+if (blockHeading) {
+  blockHeading.style.fontSize = "32px";
+  blockHeading.style.textAlign = "center";
+  blockHeading.style.margin = "10px 0 24px";
+}
 
   document.getElementById("customerModule").style.display =
     name === "Customers" ? "block" : "none";
