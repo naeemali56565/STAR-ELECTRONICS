@@ -2585,7 +2585,38 @@ async function saveNewSale() {
         });
       }
     });
+    const customerCnic = saleField("saleCnic").replace(/\D/g, "");
 
+    const guarantorCnics = guarantors
+      .map(g => String(g.cnic || "").replace(/\D/g, ""))
+      .filter(cnic => cnic.length === 13);
+
+    const checkCnics = [
+      customerCnic,
+      ...guarantorCnics
+    ].filter(cnic => cnic.length === 13);
+
+    const { data: blockedPeople, error: blockCheckError } = await db
+      .from("star_blocked_cnics")
+      .select("cnic, person_name")
+      .eq("is_blocked", true)
+      .in("cnic", checkCnics.length ? checkCnics : ["0000000000000"]);
+
+    if (blockCheckError) throw blockCheckError;
+
+    if (blockedPeople?.some(p => p.cnic === customerCnic)) {
+      throw new Error("BLOCKED CUSTOMER CNIC. Sale is not allowed.");
+    }
+
+    const blockedGuarantor = blockedPeople?.find(
+      p => guarantorCnics.includes(p.cnic)
+    );
+
+    if (blockedGuarantor) {
+      throw new Error(
+        "BLOCKED GUARANTOR CNIC: " + blockedGuarantor.cnic
+      );
+    }
     // Customer information
     const customer = {
       full_name: customerName,
