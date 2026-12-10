@@ -710,6 +710,18 @@ SAVE NEW SALE
 <footer>STAR ELECTRONICS © 2026</footer>
 
 <script>
+  // Automatically remove dashes, spaces and other non-digits
+document.addEventListener("input", function(event) {
+  const field = event.target;
+
+  if (
+    field.matches(
+      'input[id*="cnic" i], input[id*="mobile" i], input[class*="cnic" i], input[class*="mobile" i]'
+    )
+  ) {
+    field.value = field.value.replace(/\D/g, "");
+  }
+});
 // SUPABASE CONNECTION
 // Add Supabase Project URL and ANON/PUBLISHABLE KEY here.
 const SUPABASE_URL = "https://ndddosezrrtovtaagxlq.supabase.co";
