@@ -1176,14 +1176,169 @@ async function searchVPN(){
 
         card.appendChild(title);
         card.appendChild(info);
-        card.appendChild(printBtn);
-        guarantorBox.appendChild(card);
-      });
-    });
+
+async function searchVPN(){
+  const q = document.getElementById("vpnSearchInput").value.trim();
+  const msg = document.getElementById("vpnSearchMessage");
+  const customerBox = document.getElementById("vpnCustomerResults");
+  const guarantorBox = document.getElementById("vpnGuarantorResults");
+  const customerCount = document.getElementById("vpnCustomerCount");
+  const guarantorCount = document.getElementById("vpnGuarantorCount");
+
+  customerBox.innerHTML = "";
+  guarantorBox.innerHTML = "";
+  customerCount.textContent = "Total Customer Accounts: 0";
+  guarantorCount.textContent = "Total Guarantor Records: 0";
+
+  window.vpnLastCustomerData = [];
+  window.vpnLastGuarantorData = [];
+
+  if(q.length < 2){
+    msg.textContent = "Please enter at least 2 characters.";
+    return;
   }
 
-  msg.textContent = "Customer and guarantor history search completed.";
+  msg.textContent = "Searching all branches...";
+
+  const {data,error} = await db.rpc("search_star_vpn", {
+    p_query: q
+  });
+
+  if(error){
+    msg.textContent = "VPN Search Error: " + error.message;
+    return;
+  }
+
+  const customers = data?.customers || [];
+  const guarantors = data?.guarantors || [];
+
+  window.vpnLastCustomerData = customers;
+  window.vpnLastGuarantorData = guarantors;
+
+  const customerAccounts = customers.reduce(
+    (sum,c) => sum + (c.accounts || []).length, 0
+  );
+
+  const guarantorAccounts = guarantors.reduce(
+    (sum,g) => sum + (g.accounts || []).length, 0
+  );
+
+  customerCount.textContent =
+    "Customers: " + customers.length +
+    " | Total Accounts: " + customerAccounts;
+
+  guarantorCount.textContent =
+    "Guarantors: " + guarantors.length +
+    " | Linked Accounts: " + guarantorAccounts;
+
+  customers.forEach(c => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const heading = document.createElement("h4");
+    heading.textContent =
+      (c.full_name || "-") +
+      " | Customer Code: " + (c.customer_code || "-");
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Father: " + (c.father_name || "-") +
+      " | CNIC: " + (c.cnic || "-") +
+      " | Mobile: " + (c.mobile_1 || "-") +
+      " | Other Mobile: " + (c.mobile_2 || "-") +
+      " | Official Mobile: " + (c.official_mobile || "-") +
+      " | Address: " + (c.home_address || "-");
+
+    card.appendChild(heading);
+    card.appendChild(details);
+
+    (c.accounts || []).forEach(s => {
+      const account = document.createElement("p");
+      account.textContent =
+        "Account: " + (s.account_number || "-") +
+        " | Status: " + (s.sale_status || "-") +
+        " | Balance: " + (s.remaining_balance ?? 0) +
+        " | Branch: " + (s.branch_name || "-") +
+        " | Date: " + (s.sale_date || "-");
+
+      const printBtn = document.createElement("button");
+      printBtn.type = "button";
+      printBtn.textContent = "PRINT LEDGER";
+      printBtn.onclick = () => printVPNLedger(s.id);
+
+      card.appendChild(account);
+      card.appendChild(printBtn);
+    });
+
+    if(!(c.accounts || []).length){
+      const empty = document.createElement("p");
+      empty.textContent = "No sale account found.";
+      card.appendChild(empty);
+    }
+
+    customerBox.appendChild(card);
+  });
+
+  if(!customers.length){
+    customerBox.textContent = "No customer history found.";
+  }
+
+  guarantors.forEach(g => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const heading = document.createElement("h4");
+    heading.textContent =
+      (g.full_name || "-") +
+      " | Guarantor CNIC: " + (g.cnic || "-");
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Father: " + (g.father_name || "-") +
+      " | Mobile: " + (g.mobile_1 || "-") +
+      " | Other Mobile: " + (g.mobile_2 || "-") +
+      " | Official Mobile: " + (g.official_mobile || "-") +
+      " | Address: " + (g.home_address || "-");
+
+    card.appendChild(heading);
+    card.appendChild(details);
+
+    (g.accounts || []).forEach(s => {
+      const account = document.createElement("p");
+      account.textContent =
+        "Account: " + (s.account_number || "-") +
+        " | Customer: " + (s.customer_name || "-") +
+        " | Customer CNIC: " + (s.customer_cnic || "-") +
+        " | Status: " + (s.sale_status || "-") +
+        " | Balance: " + (s.remaining_balance ?? 0) +
+        " | Branch: " + (s.branch_name || "-");
+
+      const printBtn = document.createElement("button");
+      printBtn.type = "button";
+      printBtn.textContent = "PRINT LEDGER";
+      printBtn.onclick = () => printVPNLedger(s.id);
+
+      card.appendChild(account);
+      card.appendChild(printBtn);
+    });
+
+    if(!(g.accounts || []).length){
+      const empty = document.createElement("p");
+      empty.textContent = "No guarantee account found.";
+      card.appendChild(empty);
+    }
+
+    guarantorBox.appendChild(card);
+  });
+
+  if(!guarantors.length){
+    guarantorBox.textContent = "No guarantor history found.";
+  }
+
+  msg.textContent =
+    "All-branch customer and guarantor search completed.";
 }
+
   
 async function printVPNLedger(saleId){
   const {data:sale,error:saleError} = await db
