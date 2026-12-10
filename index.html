@@ -2715,6 +2715,46 @@ function addSaleProductRow() {
 
 window.starSaleProducts = [];
 
+function updateSaleDurations() {
+  const rows = [...document.querySelectorAll(".product-row")];
+  const selectedIds = rows
+    .map(row => row.querySelector(".p-product").value)
+    .filter(Boolean);
+
+  let plans = window.starSalePlans || [];
+
+  if (selectedIds.length) {
+    plans = plans.filter(plan =>
+      selectedIds.every(id =>
+        plans.some(p =>
+          p.product_id === id &&
+          p.duration_months === plan.duration_months
+        )
+      )
+    );
+  }
+
+  const durations = [...new Set(
+    plans.map(plan => Number(plan.duration_months))
+  )].sort((a, b) => a - b);
+
+  const select = document.getElementById("saleDuration");
+  const oldValue = select.value;
+
+  select.innerHTML = "";
+
+  durations.forEach(months => {
+    const option = document.createElement("option");
+    option.value = months;
+    option.textContent = months + " Months";
+    select.appendChild(option);
+  });
+
+  if (durations.includes(Number(oldValue))) {
+    select.value = oldValue;
+  }
+}
+
 function saleField(id) {
   const el = document.getElementById(id);
   return el ? el.value.trim() : "";
