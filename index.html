@@ -3755,16 +3755,37 @@ async function loadOutstandingAging() {
     html += `</tr>`;
 
     Object.values(officers).forEach(officer => {
-      html += `
+
     Object.values(officers).forEach(officer => {
-  html += `
-    <tr style="background:#f1f5f9;font-weight:bold;">
-      <td colspan="${4 + maxInstallment}">
-        ${safe(officer.name)}
-        — Accounts: ${officer.accounts.length}
-        — Total Balance: ${money(officer.balance)}
-      </td>
-    </tr>`;
+      const officerInstallmentBalances = {};
+
+      for (let n = 1; n <= maxInstallment; n++) {
+        officerInstallmentBalances[n] = 0;
+
+        officer.accounts.forEach(sale => {
+          const item = scheduleMap[sale.id]?.[n];
+          if (!item) return;
+
+          const amount = Number(item.installment_amount || 0);
+          const paid = Number(item.paid_amount || 0);
+
+          officerInstallmentBalances[n] += Math.max(0, amount - paid);
+        });
+      }
+
+      html += `
+        <tr style="background:#f1f5f9;font-weight:bold;">
+          <td colspan="3">
+            ${safe(officer.name)}<br>
+            Accounts: ${officer.accounts.length}
+          </td>
+          <td>${money(officer.balance)}</td>`;
+
+      for (let n = 1; n <= maxInstallment; n++) {
+        html += `<td>${money(officerInstallmentBalances[n])}</td>`;
+      }
+
+      html += `</tr>`;
 
       officer.accounts.forEach(sale => {
         html += `
@@ -3803,6 +3824,7 @@ async function loadOutstandingAging() {
         html += "</tr>";
       });
     });
+
 
     html += "</table></div>";
     target.innerHTML = html;
