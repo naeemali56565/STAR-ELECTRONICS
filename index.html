@@ -1337,6 +1337,105 @@ button.textContent = "SAVE INSTALLMENT";
   }
 }
 
+  function printInstallmentReceipt() {
+  const receipt = window.lastInstallmentReceipt;
+
+  if (!receipt) {
+    alert("پہلے قسط محفوظ کریں۔");
+    return;
+  }
+
+  const printWindow = window.open("", "_blank", "width=700,height=800");
+
+  if (!printWindow) {
+    alert("براہ کرم اس ویب سائٹ کے لیے Pop-ups کی اجازت دیں۔");
+    return;
+  }
+
+  const safe = value => String(value ?? "-").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
+
+  const money = value => Number(value || 0).toLocaleString("en-PK");
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <title>Star Electronics Receipt</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          padding: 20px;
+          color: #172033;
+        }
+        .receipt {
+          max-width: 620px;
+          margin: auto;
+          border: 2px solid #123b32;
+          padding: 22px;
+        }
+        h1 {
+          text-align: center;
+          color: #123b32;
+          margin: 0;
+        }
+        .sub {
+          text-align: center;
+          margin: 8px 0 18px;
+        }
+        .line {
+          display: flex;
+          justify-content: space-between;
+          gap: 15px;
+          border-bottom: 1px dashed #bbb;
+          padding: 9px 0;
+        }
+        .amount {
+          font-size: 20px;
+          font-weight: bold;
+          color: #123b32;
+        }
+        .thanks {
+          text-align: center;
+          margin-top: 22px;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="receipt">
+        <h1>★ STAR ELECTRONICS</h1>
+        <div class="sub">INSTALLMENT COLLECTION RECEIPT</div>
+
+        <div class="line"><b>Receipt No:</b><span>${safe(receipt.receiptNumber)}</span></div>
+        <div class="line"><b>Date:</b><span>${safe(receipt.date)}</span></div>
+        <div class="line"><b>Branch:</b><span>${safe(receipt.branchName)}</span></div>
+        <div class="line"><b>Customer:</b><span>${safe(receipt.customerName)}</span></div>
+        <div class="line"><b>Father Name:</b><span>${safe(receipt.fatherName)}</span></div>
+        <div class="line"><b>CNIC:</b><span>${safe(receipt.cnic)}</span></div>
+        <div class="line"><b>Account No:</b><span>${safe(receipt.accountNumber)}</span></div>
+        <div class="line amount"><b>Received:</b><span>Rs ${money(receipt.amount)}</span></div>
+        <div class="line"><b>Installment:</b><span>Rs ${money(receipt.installmentPart)}</span></div>
+        <div class="line"><b>Advance:</b><span>Rs ${money(receipt.advancePart)}</span></div>
+        <div class="line"><b>Remaining Balance:</b><span>Rs ${money(receipt.remainingBalance)}</span></div>
+        <div class="line"><b>Payment Method:</b><span>${safe(receipt.method)}</span></div>
+        <div class="line"><b>Recovery Person:</b><span>${safe(receipt.recoveryPerson)}</span></div>
+
+        <div class="thanks">Thank you for your payment!</div>
+      </div>
+    </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+  printWindow.focus();
+  printWindow.print();
+}
 async function logout(){
 if(db) await db.auth.signOut();
 showLogin();
