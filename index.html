@@ -2770,11 +2770,10 @@ function calculateSaleMonthly() {
   const duration = Number(
     document.getElementById("saleDuration").value || 0
   );
-  const advance = Number(
-    document.getElementById("saleAdvance").value || 0
-  );
 
   let total = 0;
+  let advance = 0;
+  let missingPlan = false;
 
   document.querySelectorAll(".product-row").forEach(row => {
     const productId = row.querySelector(".p-product").value;
@@ -2789,14 +2788,26 @@ function calculateSaleMonthly() {
       Number(p.duration_months) === duration
     );
 
-    if (plan) {
-      total += Number(plan.rate_amount || 0) * quantity;
+    if (!plan) {
+      missingPlan = true;
+      return;
     }
+
+    total += Number(plan.rate_amount || 0) * quantity;
+    advance += Number(plan.advance_amount || 0) * quantity;
   });
+
+  document.getElementById("saleAdvance").value = advance;
 
   const monthlyField = document.getElementById("saleMonthly");
 
-  if (!duration || total <= 0 || advance < 0 || advance >= total) {
+  if (
+    !duration ||
+    total <= 0 ||
+    missingPlan ||
+    advance < 0 ||
+    advance >= total
+  ) {
     monthlyField.value = "";
     return;
   }
