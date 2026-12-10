@@ -2818,15 +2818,22 @@ async function loadNewSaleOptions() {
 
   saleMessage("Loading branches and products...");
 
-  const [branchesResult, productsResult] = await Promise.all([
+  
+  const [branchesResult, productsResult, plansResult] = await Promise.all([
     db.from("star_branches")
       .select("id,branch_name")
       .order("branch_name"),
 
     db.from("star_products")
       .select("id,product_name,model_number,product_cost,cash_price,installment_price")
-      .order("product_name")
+      .order("product_name"),
+
+    db.from("star_rate_lists")
+      .select("id,product_id,rate_type,duration_months,rate_amount")
+      .eq("rate_type", "installment")
+      .order("duration_months")
   ]);
+
 
   if (branchesResult.error) {
     saleMessage("Branch error: " + branchesResult.error.message, true);
