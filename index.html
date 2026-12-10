@@ -2946,11 +2946,9 @@ async function loadNewSaleOptions() {
     window.starSaleProducts.forEach(product => {
       const option = document.createElement("option");
       option.value = product.id;
-      option.textContent =
+            option.textContent =
         product.product_name +
-        (product.model_number ? " - " + product.model_number : "") +
-        " | Installment Rs " +
-        Number(product.installment_price).toLocaleString("en-PK");
+        (product.model_number ? " - " + product.model_number : "");
 
       select.appendChild(option);
     });
