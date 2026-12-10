@@ -1159,26 +1159,155 @@ async function searchVPN(){
         Customer: ${sale.customer_name_snapshot || "-"}<br>
         Branch: ${sale.branch_name || "-"}<br>
         Sale Date: ${sale.sale_date || "-"}<br>
-        Status: ${sale.sale_status || "-"}<br>
-        Total Amount: ${Number(sale.total_amount || 0).toLocaleString()}<br>
-        Advance: ${Number(sale.advance_amount || 0).toLocaleString()}<br>
-        Remaining Balance: ${Number(sale.remaining_balance || 0).toLocaleString()}
+
+async function printVPNLedger(saleId){
+  const {data:sale,error:saleError} = await db
+    .from("star_sales")
+    .select("id,account_number,total_amount,advance_amount,remaining_balance,sale_date,sale_status,branch_name,customer_name_snapshot")
+    .eq("id",saleId)
+    .single();
+
+  if(saleError || !sale){
+    alert("Account details not found.");
+    return;
+  }
+
+  const {data:installments,error:installmentError} = await db
+    .from("star_installments")
+    .select("installment_number,due_date,installment_amount,paid_amount,installment_status")
+    .eq("sale_id",saleId)
+    .order("installment_number",{ascending:true});
+
+  if(installmentError){
+    alert("Installment history error: " + installmentError.message);
+    return;
+  }
+
+  const {data:payments,error:paymentError} = await db
+    .from("star_payments")
+    .select("received_amount,payment_date,payment_method,receipt_number,remarks,payment_type")
+    .eq("sale_id",saleId)
+    .order("payment_date",{ascending:true});
+
+  if(paymentError){
+    alert("Payment history error: " + paymentError.message);
+    return;
+  }
+
+  const money = value =>
+    Number(value || 0).toLocaleString();
+
+  const scheduleRows = (installments || []).map(item => {
+    const amount = Number(item.installment_amount || 0);
+    const paid = Number(item.paid_amount || 0);
+    const balance = Math.max(0, amount - paid);
+
+    return `
+      <tr>
+        <td>${item.installment_number}</td>
+        <td>${item.due_date || "-"}</td>
+        <td>${money(amount)}</td>
+        <td>${money(paid)}</td>
+        <td>${money(balance)}</td>
+        <td>${item.installment_status || "-"}</td>
+      </tr>
+    `;
+  }).join("");
+
+  const paymentRows = (payments || []).map(p => `
+    <tr>
+      <td>${p.payment_date || "-"}</td>
+      <td>${p.receipt_number || "-"}</td>
+      <td>${p.payment_type || "Installment"}</td>
+      <td>${p.payment_method || "-"}</td>
+      <td>${money(p.received_amount)}</td>
+      <td>${p.remarks || "-"}</td>
+    </tr>
+  `).join("");
+
+  const totalPaid = (installments || []).reduce(
+    (sum,item) => sum + Number(item.paid_amount || 0),0
+  );
+
+  const w = window.open("", "_blank");
+
+  if(!w){
+    alert("Please allow pop-ups to print ledger.");
+    return;
+  }
+
+  w.document.write(`
+    <html>
+    <head>
+      <title>Star Electronics Complete Ledger</title>
+      <style>
+        body{font-family:Arial;padding:20px;color:#111}
+        h2,h3{text-align:center}
+        table{width:100%;border-collapse:collapse;margin-top:15px}
+        th,td{border:1px solid #555;padding:7px;text-align:left;font-size:12px}
+        th{background:#eee}
+        .info{line-height:1.9;margin-top:20px}
+        .section{margin-top:30px}
+        @media print{
+          body{padding:5px}
+          button{display:none}
+        }
+      </style>
+    </head>
+    <body>
+      <h2>STAR ELECTRONICS</h2>
+      <h3>COMPLETE CUSTOMER ACCOUNT LEDGER</h3>
+
+      <div class="info">
+        Account Number: ${sale.account_number || "-"}<br>
+        Customer: ${sale.customer_name_snapshot || "-"}<br>
+        Branch: ${sale.branch_name || "-"}<br>
+        Sale Date: ${sale.sale_date || "-"}<br>
+        Account Status: ${sale.sale_status || "-"}<br>
+        Total Amount: ${money(sale.total_amount)}<br>
+        Advance: ${money(sale.advance_amount)}<br>
+        Total Installments Paid: ${money(totalPaid)}<br>
+        Remaining Balance: ${money(sale.remaining_balance)}
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Receipt No.</th>
-            <th>Type</th>
-            <th>Method</th>
-            <th>Received</th>
-            <th>Remarks</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows || '<tr><td colspan="6">No payment records found.</td></tr>'}
-        </tbody>
-      </table>
+
+      <div class="section">
+        <h3>INSTALLMENT SCHEDULE</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Installment No.</th>
+              <th>Due Date</th>
+              <th>Amount</th>
+              <th>Paid</th>
+              <th>Remaining</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${scheduleRows || '<tr><td colspan="6">No installment schedule found.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>PAYMENT HISTORY</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Payment Date</th>
+              <th>Receipt No.</th>
+              <th>Type</th>
+              <th>Method</th>
+              <th>Received Amount</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${paymentRows || '<tr><td colspan="6">No payment records found.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+
       <script>
         window.onload=function(){window.print();}
       <\/script>
@@ -1188,6 +1317,7 @@ async function searchVPN(){
 
   w.document.close();
 }
+
 async function searchCustomers(){
   const q = document.getElementById("customerSearch").value.trim();
   const results = document.getElementById("customerResults");
