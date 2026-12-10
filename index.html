@@ -1098,6 +1098,75 @@ function editRateProduct(productId) {
   });
 }
 
+async function saveInstallmentPlan() {
+  const message = document.getElementById("planMessage");
+
+  const { data: role, error: roleError } =
+    await db.rpc("current_user_role");
+
+  if (roleError || role !== "super_admin") {
+    message.textContent = "Only Super Admin can save installment plans.";
+    return;
+  }
+
+  const planId = document.getElementById("planId").value;
+  const productId = document.getElementById("planProductId").value;
+  const duration = Number(document.getElementById("planDuration").value);
+  const amount = Number(document.getElementById("planAmount").value);
+
+  if (!productId) {
+    message.textContent = "Please select a product.";
+    return;
+  }
+
+  if (!Number.isInteger(duration) || duration < 1) {
+    message.textContent = "Enter a valid plan duration.";
+    return;
+  }
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    message.textContent = "Enter a valid plan total amount.";
+    return;
+  }
+
+  const planData = {
+    product_id: productId,
+    rate_type: "installment",
+    duration_months: duration,
+    rate_amount: amount
+  };
+
+  message.textContent = "Saving installment plan...";
+
+  let result;
+
+  if (planId) {
+    result = await db.from("star_rate_lists")
+      .update(planData)
+      .eq("id", planId);
+  } else {
+    result = await db.from("star_rate_lists")
+      .insert(planData);
+  }
+
+  if (result.error) {
+    message.textContent = "Plan Error: " + result.error.message;
+    return;
+  }
+
+  message.textContent = "Installment plan saved successfully.";
+
+  resetPlanForm();
+  await loadProductsAndRates();
+}
+
+function resetPlanForm() {
+  document.getElementById("planId").value = "";
+  document.getElementById("planProductId").value = "";
+  document.getElementById("planDuration").value = "";
+  document.getElementById("planAmount").value = "";
+}
+
 async function loadProductsAndRates() {
   const message = document.getElementById("rateProductMessage");
   const planMessage = document.getElementById("planMessage");
