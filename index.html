@@ -1073,6 +1073,31 @@ function resetRateProductForm() {
   document.getElementById("rateInstallmentPrice").value = "";
 }
 
+function editRateProduct(productId) {
+  const product = (window.starRateProducts || [])
+    .find(p => p.id === productId);
+
+  if (!product) {
+    alert("Product not found.");
+    return;
+  }
+
+  document.getElementById("rateProductId").value = product.id;
+  document.getElementById("rateProductName").value = product.product_name || "";
+  document.getElementById("rateModelNumber").value = product.model_number || "";
+  document.getElementById("rateProductCost").value = product.product_cost || 0;
+  document.getElementById("rateCashPrice").value = product.cash_price || 0;
+  document.getElementById("rateInstallmentPrice").value = product.installment_price || 0;
+
+  document.getElementById("rateProductMessage").textContent =
+    "Editing: " + product.product_name;
+
+  document.getElementById("productsModule").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
 async function loadProductsAndRates() {
   const message = document.getElementById("rateProductMessage");
   const planMessage = document.getElementById("planMessage");
