@@ -2254,6 +2254,62 @@ function saleMessage(message, isError = false) {
   }
 }
 
+async function checkLiveBlockedCnic(input) {
+  const value = input.value.replace(/\D/g, "");
+  const isCustomer = input.id === "saleCnic";
+
+  const status = isCustomer
+    ? document.getElementById("saleCnicBlockStatus")
+    : input.closest(".guarantor-row")
+        ?.querySelector(".g-cnic-block-status");
+
+  if (!status) return;
+
+  status.style.display = "none";
+  status.textContent = "";
+
+  if (value.length !== 13 || !db) return;
+
+  const { data, error } = await db
+    .from("star_blocked_cnics")
+    .select("cnic, person_name")
+    .eq("is_blocked", true);
+
+  if (input.value.replace(/\D/g, "") !== value) return;
+
+  if (error) {
+    status.textContent = "CNIC status check failed. Please try again.";
+    status.style.display = "block";
+    return;
+  }
+
+  const blocked = (data || []).find(
+    person => String(person.cnic || "").replace(/\D/g, "") === value
+  );
+
+  if (blocked) {
+    status.textContent =
+      "⛔ BLOCKED PERSON: " +
+      (blocked.person_name || "This CNIC") +
+      " — Sale not allowed.";
+
+    status.style.display = "block";
+    status.style.color = "#b42318";
+    status.style.fontWeight = "bold";
+  }
+}
+
+document.addEventListener("input", function(event) {
+  const input = event.target;
+
+  if (
+    input.id === "saleCnic" ||
+    input.classList.contains("g-cnic")
+  ) {
+    checkLiveBlockedCnic(input);
+  }
+});
+
 function fillSaleSelect(id, rows, labelFunction) {
   const select = document.getElementById(id);
   if (!select) return;
