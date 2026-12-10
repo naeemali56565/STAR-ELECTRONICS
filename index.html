@@ -2754,6 +2754,44 @@ function updateSaleDurations() {
   }
 }
 
+function calculateSaleMonthly() {
+  const duration = Number(
+    document.getElementById("saleDuration").value || 0
+  );
+  const advance = Number(
+    document.getElementById("saleAdvance").value || 0
+  );
+
+  let total = 0;
+
+  document.querySelectorAll(".product-row").forEach(row => {
+    const productId = row.querySelector(".p-product").value;
+    const quantity = Number(
+      row.querySelector(".p-quantity").value || 0
+    );
+
+    if (!productId || quantity < 1) return;
+
+    const plan = (window.starSalePlans || []).find(p =>
+      p.product_id === productId &&
+      Number(p.duration_months) === duration
+    );
+
+    if (plan) {
+      total += Number(plan.rate_amount || 0) * quantity;
+    }
+  });
+
+  const monthlyField = document.getElementById("saleMonthly");
+
+  if (!duration || total <= 0 || advance < 0 || advance >= total) {
+    monthlyField.value = "";
+    return;
+  }
+
+  monthlyField.value = Math.ceil((total - advance) / duration);
+}
+
 function saleField(id) {
   const el = document.getElementById(id);
   return el ? el.value.trim() : "";
