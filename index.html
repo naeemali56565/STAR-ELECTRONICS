@@ -1351,8 +1351,20 @@ async function loadProductsAndRates() {
     editButton.style.marginTop = "8px";
     editButton.onclick = () => editInstallmentPlan(plan.id);
 
+
     if (isAdmin) {
       item.appendChild(editButton);
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = "DELETE PLAN";
+      deleteButton.style.background = "#dc2626";
+      deleteButton.style.marginTop = "8px";
+      deleteButton.onclick = () => deleteInstallmentPlan(plan.id);
+
+      item.appendChild(deleteButton);
+    }
+
     }
 
     planList.appendChild(item);
