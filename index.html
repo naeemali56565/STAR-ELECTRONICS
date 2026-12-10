@@ -3822,7 +3822,45 @@ async function loadOutstandingAging() {
         html += "</tr>";
       });
     });
+    // Grand Total for all Recovery Officers
+    const grandInstallmentBalances = {};
+    let grandAccountBalance = 0;
+    let grandAccountCount = 0;
 
+    for (let n = 1; n <= maxInstallment; n++) {
+      grandInstallmentBalances[n] = 0;
+    }
+
+    Object.values(officers).forEach(officer => {
+      grandAccountBalance += officer.balance;
+      grandAccountCount += officer.accounts.length;
+
+      officer.accounts.forEach(sale => {
+        for (let n = 1; n <= maxInstallment; n++) {
+          const item = scheduleMap[sale.id]?.[n];
+          if (!item) continue;
+
+          const amount = Number(item.installment_amount || 0);
+          const paid = Number(item.paid_amount || 0);
+
+          grandInstallmentBalances[n] += Math.max(0, amount - paid);
+        }
+      });
+    });
+
+    html += `
+      <tr style="background:#d1e7dd;font-weight:bold;border-top:3px solid #198754;">
+        <td colspan="3">
+          GRAND TOTAL<br>
+          Accounts: ${grandAccountCount}
+        </td>
+        <td>${money(grandAccountBalance)}</td>`;
+
+    for (let n = 1; n <= maxInstallment; n++) {
+      html += `<td>${money(grandInstallmentBalances[n])}</td>`;
+    }
+
+    html += `</tr>`;
 
     html += "</table></div>";
     target.innerHTML = html;
