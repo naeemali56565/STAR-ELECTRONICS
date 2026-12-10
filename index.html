@@ -3584,6 +3584,80 @@ async function loadRecoveryAssignments() {
   }
 }
 
+async function showRecoveryAssignmentHistory(saleId) {
+  try {
+    const { data: history, error } = await db
+      .from("star_recovery_assignments")
+      .select("id,employee_id,assigned_at,unassigned_at,is_active,remarks")
+      .eq("sale_id", saleId)
+      .order("assigned_at", { ascending: true });
+
+    if (error) throw error;
+
+    if (!history || history.length === 0) {
+      alert("اس اکاؤنٹ کی کوئی Assignment History موجود نہیں ہے۔");
+      return;
+    }
+
+    const employeeIds = [
+      ...new Set(history.map(item => item.employee_id).filter(Boolean))
+    ];
+
+    const { data: employees, error: employeeError } = await db
+      .from("star_employees")
+      .select("id,employee_name")
+      .in("id", employeeIds);
+
+    if (employeeError) throw employeeError;
+
+    const employeeMap = {};
+    (employees || []).forEach(emp => {
+      employeeMap[emp.id] = emp.employee_name;
+    });
+
+    const safe = value =>
+      String(value || "-").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+
+    let html = "<h3>Recovery Assignment History</h3>";
+    html += "<div style='overflow-x:auto;'><table style='width:100%;border-collapse:collapse;font-size:13px;'>";
+    html += "<tr><th>Recovery Officer</th><th>Assigned Date</th><th>Unassigned Date</th><th>Status</th><th>Remarks</th></tr>";
+
+    history.forEach(item => {
+      html += `<tr>
+        <td>${safe(employeeMap[item.employee_id])}</td>
+        <td>${safe(item.assigned_at ? new Date(item.assigned_at).toLocaleString("en-PK") : "-")}</td>
+        <td>${safe(item.unassigned_at ? new Date(item.unassigned_at).toLocaleString("en-PK") : "-")}</td>
+        <td>${item.is_active ? "Current Assignment" : "Previous Assignment"}</td>
+        <td>${safe(item.remarks)}</td>
+      </tr>`;
+    });
+
+    html += "</table></div>";
+
+    const oldPanel = document.getElementById("recoveryHistoryPanel");
+    if (oldPanel) oldPanel.remove();
+
+    const panel = document.createElement("div");
+    panel.id = "recoveryHistoryPanel";
+    panel.className = "card";
+    panel.innerHTML = html +
+      "<button type='button' onclick='document.getElementById(\"recoveryHistoryPanel\").remove()'>CLOSE</button>";
+
+    document.getElementById("recoveryAssignmentResults").appendChild(panel);
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  } catch (error) {
+    console.error("Recovery History Error:", error);
+    alert("History Error: " + error.message);
+  }
+}
+
 </script>
 </body>
 </html>
