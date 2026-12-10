@@ -2232,6 +2232,49 @@ async function loadSaleEmployees() {
 
   saleMessage("Staff list loaded.");
 }
+  
+// LOAD RECOVERY OFFICERS FOR OUTSTANDING
+async function loadOutstandingOfficers() {
+  const select = document.getElementById("outstandingOfficer");
+  if (!select) return;
+
+  select.innerHTML =
+    '<option value="">All Recovery Officers</option>';
+
+  const { data: roles, error: roleError } = await db
+    .from("star_employee_roles")
+    .select("employee_id")
+    .eq("role", "recovery");
+
+  if (roleError) {
+    console.error("Recovery role error:", roleError.message);
+    return;
+  }
+
+  const ids = [...new Set((roles || []).map(r => r.employee_id))];
+
+  if (!ids.length) return;
+
+  const { data: employees, error } = await db
+    .from("star_employees")
+    .select("id,employee_name,branch_id")
+    .in("id", ids)
+    .eq("is_active", true)
+    .order("employee_name");
+
+  if (error) {
+    console.error("Recovery officers error:", error.message);
+    return;
+  }
+
+  (employees || []).forEach(employee => {
+    const option = document.createElement("option");
+    option.value = employee.id;
+    option.textContent = employee.employee_name;
+    select.appendChild(option);
+  });
+}
+
 
 // Load options when New Sale is opened
 document.querySelectorAll(".tile").forEach(tile => {
