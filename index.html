@@ -837,6 +837,9 @@ function openModule(name){
   name === "VPN Search" ? "block" : "none";
   document.getElementById("outstandingModule").style.display =
   name === "Outstanding" ? "block" : "none";
+if (name === "Outstanding") {
+  loadOutstandingOfficers();
+}
   if(!moduleHistoryActive){
     history.pushState({starModule:true}, "", "#module");
     moduleHistoryActive = true;
