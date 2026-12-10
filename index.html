@@ -766,6 +766,8 @@ function openModule(name){
     name === "Employees" ? "block" : "none";
   document.getElementById("recoveryModule").style.display =
     name === "Installment Collection" ? "block" : "none";
+  document.getElementById("vpnModule").style.display =
+  name === "VPN Search" ? "block" : "none";
   if(!moduleHistoryActive){
     history.pushState({starModule:true}, "", "#module");
     moduleHistoryActive = true;
