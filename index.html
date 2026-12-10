@@ -1121,61 +1121,6 @@ async function searchVPN(){
         .in("id", guaranteeLinks.map(x => x.sale_id));
 
       if(error){
-        msg.textContent = "Guarantor account error: " + error.message;
-        return;
-      }
-
-      guaranteeSales = data || [];
-    }
-
-    guarantors.forEach(g => {
-      const heading = document.createElement("h4");
-      heading.textContent =
-        g.full_name + " | Guarantor CNIC: " + (g.cnic || "-");
-      guarantorBox.appendChild(heading);
-
-      const details = document.createElement("p");
-      details.textContent =
-        "Father: " + (g.father_name || "-") +
-        " | Mobile: " + (g.mobile_1 || "-") +
-        " | Address: " + (g.home_address || "-");
-      guarantorBox.appendChild(details);
-
-      const ownLinks = guaranteeLinks.filter(x => x.guarantor_id === g.id);
-
-      if(!ownLinks.length){
-        const empty = document.createElement("p");
-        empty.textContent = "No guarantee account found.";
-        guarantorBox.appendChild(empty);
-      }
-
-      ownLinks.forEach(link => {
-        const sale = guaranteeSales.find(s => s.id === link.sale_id);
-        if(!sale) return;
-
-        const card = document.createElement("div");
-        card.className = "card";
-
-        const title = document.createElement("h4");
-        title.textContent =
-          "Guaranteed Account: " + (sale.account_number || "-");
-
-        const info = document.createElement("p");
-        info.textContent =
-          "Customer: " + (sale.customer_name_snapshot || "-") +
-          " | CNIC: " + (sale.customer_cnic_snapshot || "-") +
-          " | Mobile: " + (sale.customer_mobile_snapshot || "-") +
-          " | Account: " + (sale.sale_status === "Active" ? "Open" : "Closed") +
-          " | Balance: " + (sale.remaining_balance ?? "-") +
-          " | Branch: " + (sale.branch_name || "-");
-
-        const printBtn = document.createElement("button");
-        printBtn.type = "button";
-        printBtn.textContent = "PRINT LEDGER";
-        printBtn.onclick = () => printVPNLedger(sale.id);
-
-        card.appendChild(title);
-        card.appendChild(info);
 
 async function searchVPN(){
   const q = document.getElementById("vpnSearchInput").value.trim();
