@@ -1167,6 +1167,35 @@ function resetPlanForm() {
   document.getElementById("planAmount").value = "";
 }
 
+async function deleteInstallmentPlan(planId) {
+  const { data: role, error: roleError } =
+    await db.rpc("current_user_role");
+
+  if (roleError || role !== "super_admin") {
+    alert("Only Super Admin can delete plans.");
+    return;
+  }
+
+  if (!confirm("Are you sure you want to delete this installment plan?")) {
+    return;
+  }
+
+  const { error } = await db
+    .from("star_rate_lists")
+    .delete()
+    .eq("id", planId);
+
+  if (error) {
+    alert("Delete Error: " + error.message);
+    return;
+  }
+
+  document.getElementById("planMessage").textContent =
+    "Installment plan deleted successfully.";
+
+  await loadProductsAndRates();
+}
+
 function editInstallmentPlan(planId) {
   const plan = (window.starRatePlans || [])
     .find(p => p.id === planId);
