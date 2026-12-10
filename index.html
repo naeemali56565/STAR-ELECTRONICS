@@ -855,6 +855,126 @@ async function saveCustomer(){
     .forEach(id => document.getElementById(id).value = "");
 }
 
+  async function searchVPN(){
+  const q = document.getElementById("vpnSearchInput").value.trim();
+  const msg = document.getElementById("vpnSearchMessage");
+  const customerBox = document.getElementById("vpnCustomerResults");
+  const guarantorBox = document.getElementById("vpnGuarantorResults");
+  const customerCount = document.getElementById("vpnCustomerCount");
+
+  customerBox.innerHTML = "";
+  guarantorBox.innerHTML = "";
+  customerCount.textContent = "Total Customer Accounts: 0";
+
+  if(!q){
+    msg.textContent = "Please enter CNIC, Mobile, Name or Address.";
+    return;
+  }
+
+  msg.textContent = "Searching customer history...";
+
+  const columns = [
+    "full_name",
+    "cnic",
+    "mobile_1",
+    "mobile_2",
+    "official_mobile",
+    "home_address",
+    "official_address"
+  ];
+
+  const searches = await Promise.all(
+    columns.map(column =>
+      db.from("star_customers")
+        .select("id,customer_code,full_name,father_name,cnic,mobile_1,home_address")
+        .ilike(column, "%" + q + "%")
+        .limit(20)
+    )
+  );
+
+  const failed = searches.find(x => x.error);
+  if(failed){
+    msg.textContent = "Search failed: " + failed.error.message;
+    return;
+  }
+
+  const customers = [];
+  const seen = new Set();
+
+  searches.forEach(result => {
+    (result.data || []).forEach(c => {
+      if(!seen.has(c.id)){
+        seen.add(c.id);
+        customers.push(c);
+      }
+    });
+  });
+
+  if(!customers.length){
+    msg.textContent = "No customer record found.";
+    customerBox.textContent = "No customer history found.";
+    return;
+  }
+
+  const {data: sales, error: salesError} = await db
+    .from("star_sales")
+    .select("id,customer_id,account_number,sale_status,remaining_balance,total_amount,sale_date,branch_name")
+    .in("customer_id", customers.map(c => c.id));
+
+  if(salesError){
+    msg.textContent = "Account search failed: " + salesError.message;
+    return;
+  }
+
+  const accounts = sales || [];
+  customerCount.textContent =
+    "Total Customer Accounts: " + accounts.length;
+
+  customers.forEach(c => {
+    const customerSales = accounts.filter(s => s.customer_id === c.id);
+
+    const heading = document.createElement("h4");
+    heading.textContent =
+      c.full_name + " | Customer Code: " + (c.customer_code || "-");
+    customerBox.appendChild(heading);
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Father: " + (c.father_name || "-") +
+      " | CNIC: " + (c.cnic || "-") +
+      " | Mobile: " + (c.mobile_1 || "-");
+    customerBox.appendChild(details);
+
+    if(!customerSales.length){
+      const empty = document.createElement("p");
+      empty.textContent = "No sale account found.";
+      customerBox.appendChild(empty);
+    }
+
+    customerSales.forEach(s => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const title = document.createElement("h4");
+      title.textContent = "Account: " + (s.account_number || "-");
+
+      const info = document.createElement("p");
+      info.textContent =
+        "Status: " + (s.sale_status || "Unknown") +
+        " | Remaining Balance: " + (s.remaining_balance ?? "-") +
+        " | Branch: " + (s.branch_name || "-") +
+        " | Date: " + (s.sale_date || "-");
+
+      card.appendChild(title);
+      card.appendChild(info);
+      customerBox.appendChild(card);
+    });
+  });
+
+  msg.textContent = "Customer history search completed.";
+  guarantorBox.textContent =
+    "Guarantor history will be connected in the next step.";
+}
 async function searchCustomers(){
   const q = document.getElementById("customerSearch").value.trim();
   const results = document.getElementById("customerResults");
