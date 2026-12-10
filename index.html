@@ -261,7 +261,7 @@ FORGOT PASSWORD?
     <p id="recoveryMessage"></p>
 
     <button type="button" onclick="saveRecoveryPayment()">
-      SAVE PAYMENT
+      SAVE INSTALLMENT
     </button>
 
   </div>
@@ -1276,9 +1276,21 @@ async function saveRecoveryPayment() {
       );
     }
 
-    msg.textContent =
-      "ادائیگی کامیابی سے محفوظ ہوگئی۔ رسید نمبر: " +
-      (receiptNumber - 1);
+    const firstReceipt = receiptNumber - paymentRows.length;
+const lastReceipt = receiptNumber - 1;
+
+msg.textContent =
+  "ادائیگی کامیابی سے محفوظ ہوگئی!\n" +
+  "رسید نمبر: " +
+  (firstReceipt === lastReceipt
+    ? firstReceipt
+    : firstReceipt + " تا " + lastReceipt) +
+  "\nاکاؤنٹ نمبر: " + account.account_number +
+  "\nجمع شدہ رقم: Rs " + amount.toLocaleString("en-PK") +
+  "\nقسط میں جمع: Rs " + installmentPart.toLocaleString("en-PK") +
+  "\nایڈوانس: Rs " + advancePart.toLocaleString("en-PK") +
+  "\nادائیگی کا طریقہ: " + method +
+  "\nتاریخ: " + date;
 
     document.getElementById("recoveryAmount").value = "";
     document.getElementById("recoveryRemarks").value = "";
@@ -1289,7 +1301,7 @@ async function saveRecoveryPayment() {
     msg.textContent = "Error: " + error.message;
   } finally {
     button.disabled = false;
-    button.textContent = "SAVE PAYMENT";
+button.textContent = "SAVE INSTALLMENT";
   }
 }
 
