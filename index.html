@@ -3076,6 +3076,7 @@ async function searchOutstandingReports(mode) {
         <th>Paid / Total</th>
         <th>Remaining Balance</th>
         <th>Status</th>
+        <th>Details</th>
       </tr>`;
 
     rows.forEach(({ sale, last }) => {
@@ -3102,6 +3103,7 @@ async function searchOutstandingReports(mode) {
           <td>${Number(sale.paid_installments || 0)} / ${Number(sale.total_installments || 0)}</td>
           <td>Rs ${money(sale.remaining_balance)}</td>
           <td>${status}</td>
+          <td><button type="button" onclick="showOutstandingCustomerDetails('${safe(sale.id)}')">CUSTOMER DETAILS</button></td>
         </tr>`;
     });
 
