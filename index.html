@@ -997,7 +997,128 @@ document.getElementById("userRole").textContent="LOGIN";
 }
 
 let moduleHistoryActive = false;
+async function loadProductsAndRates() {
+  const message = document.getElementById("rateProductMessage");
+  const planMessage = document.getElementById("planMessage");
 
+  message.textContent = "Loading products...";
+  planMessage.textContent = "";
+
+  if (!db) {
+    message.textContent = "Database connection unavailable.";
+    return;
+  }
+
+  const { data: role, error: roleError } =
+    await db.rpc("current_user_role");
+
+  if (roleError || !role) {
+    message.textContent = "Unable to verify user permission.";
+    return;
+  }
+
+  const isAdmin = role === "super_admin";
+
+  document.querySelector("#productsModule .card").style.display =
+    isAdmin ? "block" : "none";
+
+  document.querySelectorAll("#productsModule .card")[2].style.display =
+    isAdmin ? "block" : "none";
+
+  document.getElementById("productAdminNotice").textContent =
+    isAdmin
+      ? "Super Admin: You can manage products and prices."
+      : "View Only: Only Super Admin can change products and prices.";
+
+  const [productsResult, plansResult] = await Promise.all([
+    db.from("star_products")
+      .select("id,product_name,model_number,product_cost,cash_price,installment_price")
+      .order("product_name"),
+
+    db.from("star_rate_lists")
+      .select("id,product_id,rate_type,duration_months,rate_amount")
+      .order("duration_months")
+  ]);
+
+  if (productsResult.error) {
+    message.textContent = "Product Error: " + productsResult.error.message;
+    return;
+  }
+
+  if (plansResult.error) {
+    planMessage.textContent = "Plan Error: " + plansResult.error.message;
+    return;
+  }
+
+  const products = productsResult.data || [];
+  const plans = plansResult.data || [];
+
+  window.starRateProducts = products;
+  window.starRatePlans = plans;
+
+  const productList = document.getElementById("rateProductsList");
+  const planList = document.getElementById("savedPlansList");
+  const planSelect = document.getElementById("planProductId");
+
+  productList.replaceChildren();
+  planList.replaceChildren();
+
+  planSelect.innerHTML = '<option value="">Select Product</option>';
+
+  products.forEach(product => {
+    const option = document.createElement("option");
+    option.value = product.id;
+    option.textContent = product.product_name;
+    planSelect.appendChild(option);
+
+    const item = document.createElement("div");
+    item.style.padding = "12px";
+    item.style.borderBottom = "1px solid #ddd";
+
+    const name = document.createElement("b");
+    name.textContent = product.product_name +
+      (product.model_number ? " - " + product.model_number : "");
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Cost: Rs " + Number(product.product_cost || 0).toLocaleString("en-PK") +
+      " | Cash: Rs " + Number(product.cash_price || 0).toLocaleString("en-PK") +
+      " | Installment: Rs " + Number(product.installment_price || 0).toLocaleString("en-PK");
+
+    item.append(name, details);
+    productList.appendChild(item);
+  });
+
+  plans.forEach(plan => {
+    const product = products.find(p => p.id === plan.product_id);
+
+    const item = document.createElement("div");
+    item.style.padding = "12px";
+    item.style.borderBottom = "1px solid #ddd";
+
+    const name = document.createElement("b");
+    name.textContent = product
+      ? product.product_name
+      : "Unknown Product";
+
+    const details = document.createElement("p");
+    details.textContent =
+      (plan.duration_months || "—") + " Months | " +
+      plan.rate_type + " | Rs " +
+      Number(plan.rate_amount).toLocaleString("en-PK");
+
+    item.append(name, details);
+    planList.appendChild(item);
+  });
+
+  message.textContent = products.length
+    ? products.length + " products loaded."
+    : "No products added yet.";
+
+  planMessage.textContent = plans.length
+    ? plans.length + " plans loaded."
+    : "No installment plans added yet.";
+}
 function openModule(name){
   if (name === "Employees") {
     checkEmployeeAdminAccess();
