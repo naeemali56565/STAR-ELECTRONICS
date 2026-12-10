@@ -1055,7 +1055,21 @@ async function searchVPN(){
 
   const customers = data?.customers || [];
   const guarantors = data?.guarantors || [];
+  const { data: blockedRows, error: blockedError } = await db
+    .from("star_blocked_cnics")
+    .select("cnic")
+    .eq("is_blocked", true);
 
+  if (blockedError) {
+    msg.textContent = "Block Status Error: " + blockedError.message;
+    return;
+  }
+
+  const blockedCnicSet = new Set(
+    (blockedRows || []).map(row =>
+      String(row.cnic || "").replace(/\D/g, "")
+    )
+  );
   window.vpnLastCustomerData = customers;
   window.vpnLastGuarantorData = guarantors;
 
