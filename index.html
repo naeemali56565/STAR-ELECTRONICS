@@ -1143,7 +1143,8 @@ async function saveInstallmentPlan() {
     rate_type: "installment",
     duration_months: duration,
     rate_amount: amount
-  };
+    advance_amount: advance,
+  };    
 
   message.textContent = "Saving installment plan...";
 
