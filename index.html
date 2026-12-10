@@ -3130,7 +3130,21 @@ async function saveNewSale() {
           throw new Error("Selected product was not found. Reopen New Sale.");
         }
 
-        totalAmount
+        
+        const selectedPlan = (window.starSalePlans || []).find(
+          plan =>
+            plan.product_id === productId &&
+            Number(plan.duration_months) === duration
+        );
+
+        if (!selectedPlan) {
+          throw new Error(
+            "No saved installment plan for this product and duration."
+          );
+        }
+
+        totalAmount += Number(selectedPlan.rate_amount || 0) * quantity;
+
 
         items.push({
           product_id: productId,
