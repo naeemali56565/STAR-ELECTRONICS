@@ -1163,7 +1163,15 @@ async function searchVPN(){
   guarantors.forEach(g => {
     const card = document.createElement("div");
     card.className = "card";
+    const guarantorIsBlocked = blockedCnicSet.has(
+      String(g.cnic || "").replace(/\D/g, "")
+    );
 
+    if (guarantorIsBlocked) {
+      card.style.background = "#fee2e2";
+      card.style.border = "2px solid #b42318";
+      card.style.color = "#991b1b";
+    }
     const heading = document.createElement("h4");
     heading.textContent =
       (g.full_name || "-") +
