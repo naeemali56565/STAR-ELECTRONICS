@@ -315,7 +315,56 @@ FORGOT PASSWORD?
 
 </div>
 <!-- END VPN SEARCH MODULE -->
+<!-- BLOCK UNBLOCK CNIC MODULE -->
+<div id="blockCnicModule" style="display:none;">
 
+  <div class="card">
+    <h3>🛡️ BLOCK / UNBLOCK CUSTOMER & GUARANTOR</h3>
+
+    <label>CNIC Number</label>
+    <input id="blockCnicInput"
+      placeholder="3520212345671"
+      maxlength="13">
+
+    <button type="button" onclick="searchBlockedCnic()">
+      SEARCH CNIC
+    </button>
+
+    <div id="blockCnicSearchResult"></div>
+
+    <hr>
+
+    <label>Person Name</label>
+    <input id="blockPersonName"
+      placeholder="Customer / Guarantor Name">
+
+    <label>Block Reason</label>
+    <textarea id="blockReason"
+      placeholder="Enter reason for blocking"></textarea>
+
+    <button type="button"
+      style="background:#b42318;color:white;"
+      onclick="blockCnicRecord()">
+      🔴 BLOCK CNIC
+    </button>
+
+    <hr>
+
+    <label>Unblock Reason</label>
+    <textarea id="unblockReason"
+      placeholder="Enter reason for unblocking"></textarea>
+
+    <button type="button"
+      style="background:#198754;color:white;"
+      onclick="unblockCnicRecord()">
+      🟢 UNBLOCK CNIC
+    </button>
+
+    <p id="blockCnicMessage"></p>
+  </div>
+
+</div>
+<!-- END BLOCK UNBLOCK MODULE -->
   <!-- EMPLOYEE MANAGEMENT MODULE -->
 <div id="employeesModule" style="display:none;">
 
