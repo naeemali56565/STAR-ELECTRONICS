@@ -3130,7 +3130,7 @@ async function saveNewSale() {
           throw new Error("Selected product was not found. Reopen New Sale.");
         }
 
-        totalAmount += Number(product.installment_price || 0) * quantity;
+        totalAmount
 
         items.push({
           product_id: productId,
