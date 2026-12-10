@@ -939,7 +939,10 @@ function openModule(name){
   name === "Outstanding" ? "block" : "none";
     document.getElementById("blockCnicModule").style.display =
     name === "Block / Unblock CNIC" ? "block" : "none";
-if (name === "Outstanding") {
+if (name === "Block / Unblock CNIC") {
+  setupBlockedCnicPermissions();
+}
+  if (name === "Outstanding") {
   loadOutstandingOfficers();
 }
   if(!moduleHistoryActive){
