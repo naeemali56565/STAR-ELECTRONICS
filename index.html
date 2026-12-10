@@ -1188,35 +1188,6 @@ async function searchVPN(){
     customerBox.appendChild(card);
   });
 
-  if(!customers.length){
-    customerBox.textContent = "No customer history found.";
-  }
-
-  guarantors.forEach(g => {
-    const card = document.createElement("div");
-    card.className = "card";
-
-    const heading = document.createElement("h4");
-    heading.textContent =
-      (g.full_name || "-") +
-      " | Guarantor CNIC: " + (g.cnic || "-");
-
-    const details = document.createElement("p");
-    details.textContent =
-      "Father: " + (g.father_name || "-") +
-      " | Mobile: " + (g.mobile_1 || "-") +
-      " | Other Mobile: " + (g.mobile_2 || "-") +
-      " | Official Mobile: " + (g.official_mobile || "-") +
-      " | Address: " + (g.home_address || "-");
-
-    card.appendChild(heading);
-    card.appendChild(details);
-
-    (g.accounts || []).forEach(s => {
-      const account = document.createElement("p");
-      account.textContent =
-        "Account: " + (s.account_number || "-") +
-        " | Customer: " + (s.customer_name || "-") +
 
 async function searchVPN(){
   const q = document.getElementById("vpnSearchInput").value.trim();
