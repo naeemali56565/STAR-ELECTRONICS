@@ -997,6 +997,82 @@ document.getElementById("userRole").textContent="LOGIN";
 }
 
 let moduleHistoryActive = false;
+  
+async function saveRateProduct() {
+  const message = document.getElementById("rateProductMessage");
+
+  const { data: role, error: roleError } =
+    await db.rpc("current_user_role");
+
+  if (roleError || role !== "super_admin") {
+    message.textContent = "Only Super Admin can save products.";
+    return;
+  }
+
+  const productId = document.getElementById("rateProductId").value;
+  const productName = document.getElementById("rateProductName").value.trim();
+  const modelNumber = document.getElementById("rateModelNumber").value.trim();
+
+  const cost = Number(document.getElementById("rateProductCost").value || 0);
+  const cash = Number(document.getElementById("rateCashPrice").value || 0);
+  const installment = Number(document.getElementById("rateInstallmentPrice").value || 0);
+
+  if (!productName) {
+    message.textContent = "Please enter Product Name.";
+    return;
+  }
+
+  if (cost < 0 || cash < 0 || installment < 0) {
+    message.textContent = "Prices cannot be negative.";
+    return;
+  }
+
+  if (cash === 0 || installment === 0) {
+    message.textContent = "Cash and Installment prices must be greater than zero.";
+    return;
+  }
+
+  const productData = {
+    product_name: productName,
+    model_number: modelNumber || null,
+    product_cost: cost,
+    cash_price: cash,
+    installment_price: installment
+  };
+
+  message.textContent = "Saving product...";
+
+  let result;
+
+  if (productId) {
+    result = await db.from("star_products")
+      .update(productData)
+      .eq("id", productId);
+  } else {
+    result = await db.from("star_products")
+      .insert(productData);
+  }
+
+  if (result.error) {
+    message.textContent = "Save Error: " + result.error.message;
+    return;
+  }
+
+  message.textContent = "Product saved successfully.";
+
+  resetRateProductForm();
+  await loadProductsAndRates();
+}
+
+function resetRateProductForm() {
+  document.getElementById("rateProductId").value = "";
+  document.getElementById("rateProductName").value = "";
+  document.getElementById("rateModelNumber").value = "";
+  document.getElementById("rateProductCost").value = "";
+  document.getElementById("rateCashPrice").value = "";
+  document.getElementById("rateInstallmentPrice").value = "";
+}
+
 async function loadProductsAndRates() {
   const message = document.getElementById("rateProductMessage");
   const planMessage = document.getElementById("planMessage");
