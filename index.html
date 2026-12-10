@@ -2789,7 +2789,7 @@ function calculateSaleMonthly() {
     return;
   }
 
-  monthlyField.value = Math.ceil((total - advance) / duration);
+  monthlyField.value = Math.floor((total - advance) / duration);
 }
 
 function saleField(id) {
