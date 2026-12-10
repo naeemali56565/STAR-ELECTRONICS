@@ -2923,6 +2923,12 @@ async function loadNewSaleOptions() {
     }
   });
 
+  productSelects.forEach(select => {
+    select.onchange = updateSaleDurations;
+  });
+
+  updateSaleDurations();
+
   const branchSelect = document.getElementById("saleBranch");
 
   if (branchSelect) {
