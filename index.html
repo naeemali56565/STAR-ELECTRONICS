@@ -1186,8 +1186,21 @@ async function loadProductsAndRates() {
       " | Cash: Rs " + Number(product.cash_price || 0).toLocaleString("en-PK") +
       " | Installment: Rs " + Number(product.installment_price || 0).toLocaleString("en-PK");
 
+    
     item.append(name, details);
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "EDIT PRODUCT";
+    editButton.style.marginTop = "8px";
+    editButton.onclick = () => editRateProduct(product.id);
+
+    if (isAdmin) {
+      item.appendChild(editButton);
+    }
+
     productList.appendChild(item);
+
   });
 
   plans.forEach(plan => {
