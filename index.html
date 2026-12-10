@@ -3116,6 +3116,105 @@ async function searchOutstandingReports(mode) {
     message.textContent = "Search Error: " + error.message;
   }
 }
+  // OUTSTANDING CUSTOMER & GUARANTOR DETAILS
+async function showOutstandingCustomerDetails(saleId) {
+  const box = document.getElementById("outstandingCustomerDetails");
+  const content = document.getElementById("outstandingCustomerDetailsContent");
+
+  box.style.display = "block";
+  content.innerHTML = "Loading customer details...";
+
+  const safe = value =>
+    String(value || "-").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[ch]));
+
+  try {
+    const { data: sale, error: saleError } = await db
+      .from("star_sales")
+      .select("id,customer_id,account_number,remaining_balance,sale_date")
+      .eq("id", saleId)
+      .single();
+
+    if (saleError) throw saleError;
+
+    const { data: customer, error: customerError } = await db
+      .from("star_customers")
+      .select("full_name,father_name,cnic,mobile_1,home_address,photo_url")
+      .eq("id", sale.customer_id)
+      .single();
+
+    if (customerError) throw customerError;
+
+    const { data: links, error: linkError } = await db
+      .from("star_sale_guarantors")
+      .select("guarantor_id")
+      .eq("sale_id", saleId);
+
+    if (linkError) throw linkError;
+
+    let guarantors = [];
+
+    if (links && links.length) {
+      const { data, error } = await db
+        .from("star_guarantors")
+        .select("full_name,father_name,cnic,mobile_1,home_address,photo_url")
+        .in("id", links.map(x => x.guarantor_id));
+
+      if (error) throw error;
+      guarantors = data || [];
+    }
+
+    const photo = url => url
+      ? `<img src="${safe(url)}" style="width:75px;height:75px;object-fit:cover;border-radius:8px;">`
+      : "<p>Photo not available</p>";
+
+    let html = `
+      <h4>Customer Details</h4>
+      ${photo(customer.photo_url)}
+      <p><b>Name:</b> ${safe(customer.full_name)}</p>
+      <p><b>Father:</b> ${safe(customer.father_name)}</p>
+      <p><b>CNIC:</b> ${safe(customer.cnic)}</p>
+      <p><b>Mobile:</b> ${safe(customer.mobile_1)}</p>
+      <p><b>Address:</b> ${safe(customer.home_address)}</p>
+
+      <hr>
+      <h4>Account Details</h4>
+      <p><b>Account:</b> ${safe(sale.account_number)}</p>
+      <p><b>Sale Date:</b> ${safe(sale.sale_date)}</p>
+      <p><b>Remaining Balance:</b> Rs ${Number(sale.remaining_balance || 0).toLocaleString("en-PK")}</p>
+
+      <hr>
+      <h4>Guarantor Details</h4>`;
+
+    if (!guarantors.length) {
+      html += "<p>No guarantor record found.</p>";
+    } else {
+      guarantors.forEach((g, index) => {
+        html += `
+          <div style="border:1px solid #ddd;padding:10px;margin:8px 0;border-radius:8px;">
+            <b>Guarantor ${index + 1}</b>
+            ${photo(g.photo_url)}
+            <p><b>Name:</b> ${safe(g.full_name)}</p>
+            <p><b>Father:</b> ${safe(g.father_name)}</p>
+            <p><b>CNIC:</b> ${safe(g.cnic)}</p>
+            <p><b>Mobile:</b> ${safe(g.mobile_1)}</p>
+            <p><b>Address:</b> ${safe(g.home_address)}</p>
+          </div>`;
+      });
+    }
+
+    content.innerHTML = html;
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  } catch (error) {
+    content.textContent = "Details Error: " + error.message;
+  }
+}
 </script>
 </body>
 </html>
