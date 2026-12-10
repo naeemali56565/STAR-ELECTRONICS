@@ -975,6 +975,97 @@ async function saveCustomer(){
   guarantorBox.textContent =
     "Guarantor history will be connected in the next step.";
 }
+  async function printVPNLedger(saleId){
+  const {data:sale,error:saleError} = await db
+    .from("star_sales")
+    .select("id,account_number,total_amount,advance_amount,remaining_balance,sale_date,sale_status,branch_name,customer_name_snapshot")
+    .eq("id",saleId)
+    .single();
+
+  if(saleError || !sale){
+    alert("Account details not found.");
+    return;
+  }
+
+  const {data:payments,error:paymentError} = await db
+    .from("star_payments")
+    .select("received_amount,payment_date,payment_method,receipt_number,remarks,payment_type")
+    .eq("sale_id",saleId)
+    .order("payment_date",{ascending:true});
+
+  if(paymentError){
+    alert("Payment history error: " + paymentError.message);
+    return;
+  }
+
+  const rows = (payments || []).map(p => `
+    <tr>
+      <td>${p.payment_date || "-"}</td>
+      <td>${p.receipt_number || "-"}</td>
+      <td>${p.payment_type || "Installment"}</td>
+      <td>${p.payment_method || "-"}</td>
+      <td>${Number(p.received_amount || 0).toLocaleString()}</td>
+      <td>${p.remarks || "-"}</td>
+    </tr>
+  `).join("");
+
+  const w = window.open("", "_blank");
+
+  if(!w){
+    alert("Please allow pop-ups to print ledger.");
+    return;
+  }
+
+  w.document.write(`
+    <html>
+    <head>
+      <title>Star Electronics Ledger</title>
+      <style>
+        body{font-family:Arial;padding:20px;color:#111}
+        h2{text-align:center}
+        table{width:100%;border-collapse:collapse;margin-top:20px}
+        th,td{border:1px solid #555;padding:8px;text-align:left}
+        th{background:#eee}
+        .info{line-height:1.8}
+      </style>
+    </head>
+    <body>
+      <h2>STAR ELECTRONICS</h2>
+      <h3 style="text-align:center">CUSTOMER ACCOUNT LEDGER</h3>
+      <div class="info">
+        Account Number: ${sale.account_number || "-"}<br>
+        Customer: ${sale.customer_name_snapshot || "-"}<br>
+        Branch: ${sale.branch_name || "-"}<br>
+        Sale Date: ${sale.sale_date || "-"}<br>
+        Status: ${sale.sale_status || "-"}<br>
+        Total Amount: ${Number(sale.total_amount || 0).toLocaleString()}<br>
+        Advance: ${Number(sale.advance_amount || 0).toLocaleString()}<br>
+        Remaining Balance: ${Number(sale.remaining_balance || 0).toLocaleString()}
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Receipt No.</th>
+            <th>Type</th>
+            <th>Method</th>
+            <th>Received</th>
+            <th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows || '<tr><td colspan="6">No payment records found.</td></tr>'}
+        </tbody>
+      </table>
+      <script>
+        window.onload=function(){window.print();}
+      <\/script>
+    </body>
+    </html>
+  `);
+
+  w.document.close();
+}
 async function searchCustomers(){
   const q = document.getElementById("customerSearch").value.trim();
   const results = document.getElementById("customerResults");
