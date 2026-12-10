@@ -931,6 +931,8 @@ function openModule(name){
   name === "VPN Search" ? "block" : "none";
   document.getElementById("outstandingModule").style.display =
   name === "Outstanding" ? "block" : "none";
+    document.getElementById("blockCnicModule").style.display =
+    name === "Block / Unblock CNIC" ? "block" : "none";
 if (name === "Outstanding") {
   loadOutstandingOfficers();
 }
