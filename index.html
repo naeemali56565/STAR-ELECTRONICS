@@ -1313,8 +1313,21 @@ async function loadProductsAndRates() {
       plan.rate_type + " | Rs " +
       Number(plan.rate_amount).toLocaleString("en-PK");
 
+    
     item.append(name, details);
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "EDIT PLAN";
+    editButton.style.marginTop = "8px";
+    editButton.onclick = () => editInstallmentPlan(plan.id);
+
+    if (isAdmin) {
+      item.appendChild(editButton);
+    }
+
     planList.appendChild(item);
+
   });
 
   message.textContent = products.length
