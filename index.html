@@ -2258,14 +2258,19 @@ function saleMessage(message, isError = false) {
   }
 }
 
+
 async function checkLiveBlockedCnic(input) {
   const value = input.value.replace(/\D/g, "");
+
   const isCustomer = input.id === "saleCnic";
+  const isEmployee = input.id === "empCnic";
 
   const status = isCustomer
     ? document.getElementById("saleCnicBlockStatus")
-    : input.closest(".guarantor-row")
-        ?.querySelector(".g-cnic-block-status");
+    : isEmployee
+      ? document.getElementById("empCnicBlockStatus")
+      : input.closest(".guarantor-row")
+          ?.querySelector(".g-cnic-block-status");
 
   if (!status) return;
 
@@ -2295,7 +2300,7 @@ async function checkLiveBlockedCnic(input) {
     status.textContent =
       "⛔ BLOCKED PERSON: " +
       (blocked.person_name || "This CNIC") +
-      " — Sale not allowed.";
+      " — Employee / Sale not allowed.";
 
     status.style.display = "block";
     status.style.color = "#b42318";
@@ -2308,11 +2313,13 @@ document.addEventListener("input", function(event) {
 
   if (
     input.id === "saleCnic" ||
+    input.id === "empCnic" ||
     input.classList.contains("g-cnic")
   ) {
     checkLiveBlockedCnic(input);
   }
 });
+
 
 function fillSaleSelect(id, rows, labelFunction) {
   const select = document.getElementById(id);
