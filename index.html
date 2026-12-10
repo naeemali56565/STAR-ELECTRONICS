@@ -1300,6 +1300,29 @@ msg.textContent =
   "\nایڈوانس: Rs " + advancePart.toLocaleString("en-PK") +
   "\nادائیگی کا طریقہ: " + method +
   "\nتاریخ: " + date;
+    
+ 
+    window.lastInstallmentReceipt = {
+      receiptNumber: firstReceipt === lastReceipt
+        ? firstReceipt
+        : firstReceipt + " تا " + lastReceipt,
+      customerName: window.recoverySelectedCustomer?.full_name || "-",
+      fatherName: window.recoverySelectedCustomer?.father_name || "-",
+      cnic: window.recoverySelectedCustomer?.cnic || "-",
+      accountNumber: account.account_number || "-",
+      branchName: account.branch_name || "-",
+      amount: amount,
+      installmentPart: installmentPart,
+      advancePart: advancePart,
+      remainingBalance: newBalance,
+      method: method,
+      date: date,
+      recoveryPerson: document.getElementById("recoveryEmployee")
+        .selectedOptions[0]?.textContent || "-"
+    };
+
+    document.getElementById("printRecoveryReceipt").style.display = "block";
+
 
     document.getElementById("recoveryAmount").value = "";
     document.getElementById("recoveryRemarks").value = "";
