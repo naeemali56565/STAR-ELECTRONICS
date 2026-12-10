@@ -853,7 +853,14 @@ SAVE NEW SALE
 </div>
 
 <footer>STAR ELECTRONICS © 2026</footer>
-
+<script>
+window.addEventListener("error", function(e){
+  const m = document.getElementById("message");
+  if(m){
+    m.textContent = "JAVASCRIPT ERROR: " + e.message + " | Line: " + e.lineno;
+  }
+});
+</script>
 <script>
   // Automatically remove dashes, spaces and other non-digits
 document.addEventListener("input", function(event) {
