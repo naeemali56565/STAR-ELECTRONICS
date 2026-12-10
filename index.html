@@ -3310,6 +3310,173 @@ async function openRecoveryAssignment(saleId) {
   await searchOutstandingReports("sale");
 }
 
+  
+async function loadRecoveryPerformance() {
+  const target = document.getElementById("recoveryPerformanceResults");
+  target.innerHTML = "Loading Recovery Performance...";
+
+  if (!db) {
+    target.textContent = "Database connection is not available.";
+    return;
+  }
+
+  try {
+    const { data: sales, error: salesError } = await db
+      .from("star_sales")
+      .select("id,recovery_person_id,recovery_person_name,account_number")
+      .not("recovery_person_id", "is", null);
+
+    if (salesError) throw salesError;
+
+    if (!sales || !sales.length) {
+      target.textContent = "No assigned accounts found yet.";
+      return;
+    }
+
+    const saleIds = sales.map(s => s.id);
+
+    const { data: installments, error: installmentError } = await db
+      .from("star_installments")
+      .select("sale_id,installment_number,due_date,installment_amount,paid_amount,installment_status")
+      .in("sale_id", saleIds);
+
+    if (installmentError) throw installmentError;
+
+    const todayDate = new Date();
+    const today = new Date(
+      todayDate.getFullYear(),
+      todayDate.getMonth(),
+      todayDate.getDate()
+    );
+
+    const officers = {};
+
+    sales.forEach(sale => {
+      const id = sale.recovery_person_id;
+
+      if (!officers[id]) {
+        officers[id] = {
+          name: sale.recovery_person_name || "Recovery Officer",
+          issued: 0,
+          issuedAmount: 0,
+          cleared: 0,
+          clearedAmount: 0,
+          partial: 0,
+          partialAmount: 0,
+          pending: 0,
+          pendingAmount: 0,
+          day1to9: 0,
+          day1to9Amount: 0,
+          day10to12: 0,
+          day10to12Amount: 0
+        };
+      }
+    });
+
+    (installments || []).forEach(item => {
+      const sale = sales.find(s => s.id === item.sale_id);
+      if (!sale) return;
+
+      const officer = officers[sale.recovery_person_id];
+      const amount = Number(item.installment_amount || 0);
+      const paid = Number(item.paid_amount || 0);
+      const balance = Math.max(0, amount - paid);
+
+      officer.issued++;
+      officer.issuedAmount += amount;
+
+      if (balance <= 0) {
+        officer.cleared++;
+        officer.clearedAmount += amount;
+      } else if (paid > 0) {
+        officer.partial++;
+        officer.partialAmount += paid;
+      } else {
+        officer.pending++;
+        officer.pendingAmount += balance;
+      }
+
+      if (balance > 0 && item.due_date) {
+        const due = new Date(item.due_date + "T00:00:00");
+        const daysLate = Math.floor(
+          (today - due) / 86400000
+        );
+
+        if (daysLate >= 1 && daysLate <= 9) {
+          officer.day1to9++;
+          officer.day1to9Amount += balance;
+        }
+
+        if (daysLate >= 10 && daysLate <= 12) {
+          officer.day10to12++;
+          officer.day10to12Amount += balance;
+        }
+      }
+    });
+
+    const money = value =>
+      "Rs " + Number(value || 0).toLocaleString("en-PK");
+
+    let totals = {
+      issued: 0, issuedAmount: 0,
+      cleared: 0, clearedAmount: 0,
+      partial: 0, partialAmount: 0,
+      pending: 0, pendingAmount: 0,
+      day1to9: 0, day1to9Amount: 0,
+      day10to12: 0, day10to12Amount: 0
+    };
+
+    let html = `
+      <h3>Recovery Performance Officer Wise</h3>
+      <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <tr style="background:#e8f5ef;">
+        <th>Recovery Officer</th>
+        <th>Issued</th>
+        <th>Cleared</th>
+        <th>Partial</th>
+        <th>Pending</th>
+        <th>Day 1-9</th>
+        <th>Day 10-12</th>
+      </tr>`;
+
+    Object.values(officers).forEach(o => {
+      Object.keys(totals).forEach(key => {
+        totals[key] += o[key] || 0;
+      });
+
+      html += `
+        <tr>
+          <td>${o.name}</td>
+          <td>${o.issued}<br>${money(o.issuedAmount)}</td>
+          <td>${o.cleared}<br>${money(o.clearedAmount)}</td>
+          <td>${o.partial}<br>${money(o.partialAmount)}</td>
+          <td>${o.pending}<br>${money(o.pendingAmount)}</td>
+          <td>${o.day1to9}<br>${money(o.day1to9Amount)}</td>
+          <td>${o.day10to12}<br>${money(o.day10to12Amount)}</td>
+        </tr>`;
+    });
+
+    html += `
+      <tr style="background:#f1f5f9;font-weight:bold;">
+        <td>GRAND TOTAL</td>
+        <td>${totals.issued}<br>${money(totals.issuedAmount)}</td>
+        <td>${totals.cleared}<br>${money(totals.clearedAmount)}</td>
+        <td>${totals.partial}<br>${money(totals.partialAmount)}</td>
+        <td>${totals.pending}<br>${money(totals.pendingAmount)}</td>
+        <td>${totals.day1to9}<br>${money(totals.day1to9Amount)}</td>
+        <td>${totals.day10to12}<br>${money(totals.day10to12Amount)}</td>
+      </tr>
+      </table></div>`;
+
+    target.innerHTML = html;
+
+  } catch (error) {
+    console.error("Recovery Performance Error:", error);
+    target.textContent = "Report Error: " + error.message;
+  }
+}
+
 </script>
 </body>
 </html>
