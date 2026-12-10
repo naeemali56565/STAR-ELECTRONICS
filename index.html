@@ -769,7 +769,79 @@ SAVE NEW SALE
 </div>
 <!-- END OUTSTANDING MODULE -->
 
+<!-- PRODUCTS & RATES MODULE -->
+<div id="productsModule" style="display:none;">
 
+  <div class="card">
+    <h3>📦 Product Management</h3>
+
+    <div id="productAdminNotice"></div>
+
+    <label>Product Name</label>
+    <input id="rateProductName" placeholder="Product name">
+
+    <label>Model Number</label>
+    <input id="rateModelNumber" placeholder="Model number">
+
+    <label>Purchase Cost</label>
+    <input id="rateProductCost" type="number" min="0" placeholder="Purchase cost">
+
+    <label>Cash Price</label>
+    <input id="rateCashPrice" type="number" min="0" placeholder="Cash price">
+
+    <label>Installment Price</label>
+    <input id="rateInstallmentPrice" type="number" min="0" placeholder="Installment price">
+
+    <button type="button" onclick="saveRateProduct()">
+      SAVE PRODUCT
+    </button>
+
+    <button type="button" onclick="resetRateProductForm()" style="background:#64748b;">
+      CLEAR FORM
+    </button>
+
+    <input type="hidden" id="rateProductId">
+    <div id="rateProductMessage"></div>
+  </div>
+
+  <div class="card">
+    <h3>📋 Products List</h3>
+    <div id="rateProductsList"></div>
+  </div>
+
+  <div class="card">
+    <h3>💳 Installment Plans</h3>
+
+    <label>Select Product</label>
+    <select id="planProductId">
+      <option value="">Select Product</option>
+    </select>
+
+    <label>Plan Duration (Months)</label>
+    <input id="planDuration" type="number" min="1" placeholder="e.g. 12">
+
+    <label>Plan Total Amount</label>
+    <input id="planAmount" type="number" min="0" placeholder="Total installment amount">
+
+    <button type="button" onclick="saveInstallmentPlan()">
+      SAVE PLAN
+    </button>
+
+    <button type="button" onclick="resetPlanForm()" style="background:#64748b;">
+      CLEAR PLAN
+    </button>
+
+    <input type="hidden" id="planId">
+    <div id="planMessage"></div>
+  </div>
+
+  <div class="card">
+    <h3>📑 Saved Installment Plans</h3>
+    <div id="savedPlansList"></div>
+  </div>
+
+</div>
+<!-- END PRODUCTS & RATES MODULE -->
 </section>
 
 </div>
