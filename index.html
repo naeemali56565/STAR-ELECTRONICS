@@ -3489,6 +3489,93 @@ async function loadRecoveryPerformance() {
   }
 }
 
+  
+// RECOVERY ACCOUNT ASSIGNMENT LIST
+async function loadRecoveryAssignments() {
+  const target = document.getElementById("recoveryAssignmentResults");
+
+  if (!db) {
+    target.textContent = "Database connection is not available.";
+    return;
+  }
+
+  target.textContent = "Loading account assignments...";
+
+  try {
+    const { data: role, error: roleError } =
+      await db.rpc("current_user_role");
+
+    if (roleError || role !== "super_admin") {
+      target.textContent = "Only Super Admin can manage assignments.";
+      return;
+    }
+
+    const { data: sales, error } = await db
+      .from("star_sales")
+      .select("id,account_number,customer_name_snapshot,recovery_person_id,recovery_person_name,remaining_balance,sale_date,sale_status")
+      .order("sale_date", { ascending: false });
+
+    if (error) throw error;
+
+    if (!sales || !sales.length) {
+      target.textContent = "ابھی کوئی اکاؤنٹ موجود نہیں ہے۔";
+      return;
+    }
+
+    const money = value =>
+      Number(value || 0).toLocaleString("en-PK");
+
+    const safe = value =>
+      String(value || "-").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+
+    let html = `
+      <h4>Account Assignment List</h4>
+      <p>Total Accounts: ${sales.length}</p>
+      <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <tr style="background:#e8f5ef;">
+          <th>Account</th>
+          <th>Customer</th>
+          <th>Sale Date</th>
+          <th>Recovery Officer</th>
+          <th>Remaining Balance</th>
+          <th>Assignment</th>
+        </tr>`;
+
+    sales.forEach(sale => {
+      const assigned = !!sale.recovery_person_id;
+
+      html += `
+        <tr>
+          <td>${safe(sale.account_number)}</td>
+          <td>${safe(sale.customer_name_snapshot)}</td>
+          <td>${safe(sale.sale_date)}</td>
+          <td>${assigned ? safe(sale.recovery_person_name) : "Not Assigned"}</td>
+          <td>Rs ${money(sale.remaining_balance)}</td>
+          <td>
+            <button type="button"
+              onclick="openRecoveryAssignment('${safe(sale.id)}')">
+              ${assigned ? "REASSIGN" : "ASSIGN"}
+            </button>
+          </td>
+        </tr>`;
+    });
+
+    html += "</table></div>";
+    target.innerHTML = html;
+
+  } catch (error) {
+    console.error("Assignment List Error:", error);
+    target.textContent = "Assignment Error: " + error.message;
+  }
+}
+
 </script>
 </body>
 </html>
