@@ -713,6 +713,13 @@ SAVE NEW SALE
   // Automatically remove dashes, spaces and other non-digits
 document.addEventListener("input", function(event) {
   const field = event.target;
+    if (
+    field.id === "vpnSearchInput" &&
+    /^[0-9\s-]+$/.test(field.value)
+  ) {
+    field.value = field.value.replace(/\D/g, "");
+    return;
+  }
 
   if (
     field.matches(
