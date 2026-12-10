@@ -924,13 +924,7 @@ async function saveCustomer(){
   if(salesError){
     msg.textContent = "Account search failed: " + salesError.message;
     return;
-  }
 
-  const accounts = sales || [];
-  customerCount.textContent =
-    "Total Customer Accounts: " + accounts.length;
-
-  customers.forEach(c => {
 async function searchVPN(){
   const q = document.getElementById("vpnSearchInput").value.trim();
   const msg = document.getElementById("vpnSearchMessage");
