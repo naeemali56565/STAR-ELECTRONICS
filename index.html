@@ -1043,6 +1043,7 @@ if (name === "Block / Unblock CNIC") {
 
 document.getElementById("productsModule").style.display =
   name === "Products & Rates" ? "block" : "none";
+ if (name === "Products & Rates") loadProductsAndRates();
   if(!moduleHistoryActive){
     history.pushState({starModule:true}, "", "#module");
     moduleHistoryActive = true;
