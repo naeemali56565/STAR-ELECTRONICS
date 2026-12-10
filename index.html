@@ -637,9 +637,15 @@ SAVE NEW SALE
 
     <label>To Date</label>
     <input type="date" id="outstandingToDate">
-<button type="button" onclick="searchOutstandingReports()">
-  🔎 SEARCH
+<button type="button" onclick="searchOutstandingReports('sale')">
+  🔎 SEARCH BY ACCOUNT CREATION DATE
 </button>
+
+<button type="button" onclick="searchOutstandingReports('payment')">
+  🔎 SEARCH BY INSTALLMENT PAYMENT DATE
+</button>
+
+<div id="outstandingSearchMessage"></div>
     <hr style="margin:15px 0;">
 
     <h3>1. Recovery Performance</h3>
