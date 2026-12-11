@@ -1499,7 +1499,173 @@ document.getElementById("productsModule").style.display =
     moduleHistoryActive = true;
   }
 }
-  
+  function collectionReportDateToday() {
+  const d = new Date();
+  return d.getFullYear() + "-" +
+    String(d.getMonth() + 1).padStart(2, "0") + "-" +
+    String(d.getDate()).padStart(2, "0");
+}
+
+async function loadTodayCollectionReport() {
+  const today = collectionReportDateToday();
+  document.getElementById("collectionFromDate").value = today;
+  document.getElementById("collectionToDate").value = today;
+  await searchCollectionReport();
+}
+
+async function searchCollectionReport() {
+  const msg = document.getElementById("collectionReportMessage");
+  const summary = document.getElementById("collectionReportSummary");
+  const results = document.getElementById("collectionReportResults");
+
+  const fromDate = document.getElementById("collectionFromDate").value;
+  const toDate = document.getElementById("collectionToDate").value;
+
+  if (!fromDate || !toDate) {
+    msg.textContent = "براہ کرم دونوں تاریخیں منتخب کریں۔";
+    return;
+  }
+
+  if (fromDate > toDate) {
+    msg.textContent = "From Date، To Date سے بڑی نہیں ہو سکتی۔";
+    return;
+  }
+
+  msg.textContent = "Collection report loading...";
+  summary.style.display = "none";
+  results.innerHTML = "";
+
+  try {
+    const { data: payments, error: paymentError } = await db
+      .from("star_payments")
+      .select("id,sale_id,received_amount,payment_date,payment_method,receipt_number,payment_type,is_reversed,reversal_reason,received_by")
+      .gte("payment_date", fromDate)
+      .lte("payment_date", toDate)
+      .order("payment_date", { ascending: false })
+      .order("receipt_number", { ascending: false });
+
+    if (paymentError) throw paymentError;
+
+    const paymentRows = payments || [];
+    const saleIds = [...new Set(paymentRows.map(p => p.sale_id).filter(Boolean))];
+    const employeeIds = [...new Set(paymentRows.map(p => p.received_by).filter(Boolean))];
+
+    let sales = [];
+    let employees = [];
+
+    if (saleIds.length) {
+      const { data, error } = await db
+        .from("star_sales")
+        .select("id,account_number,customer_name_snapshot")
+        .in("id", saleIds);
+
+      if (error) throw error;
+      sales = data || [];
+    }
+
+    if (employeeIds.length) {
+      const { data, error } = await db
+        .from("star_employees")
+        .select("id,employee_name")
+        .in("id", employeeIds);
+
+      if (error) throw error;
+      employees = data || [];
+    }
+
+    const saleMap = {};
+    sales.forEach(s => saleMap[s.id] = s);
+
+    const employeeMap = {};
+    employees.forEach(e => employeeMap[e.id] = e.employee_name);
+
+    const activePayments = paymentRows.filter(p => !p.is_reversed);
+    const reversedPayments = paymentRows.filter(p => p.is_reversed);
+
+    const totalCollection = activePayments.reduce(
+      (sum, p) => sum + Number(p.received_amount || 0), 0
+    );
+
+    const installmentTotal = activePayments
+      .filter(p => p.payment_type === "Installment")
+      .reduce((sum, p) => sum + Number(p.received_amount || 0), 0);
+
+    const advanceTotal = activePayments
+      .filter(p => p.payment_type === "Advance")
+      .reduce((sum, p) => sum + Number(p.received_amount || 0), 0);
+
+    const reversedTotal = reversedPayments.reduce(
+      (sum, p) => sum + Number(p.received_amount || 0), 0
+    );
+
+    summary.style.display = "block";
+    summary.innerHTML = `
+      <h3>COLLECTION SUMMARY</h3>
+      <p>Period: ${fromDate} to ${toDate}</p>
+      <p><b>Total Active Collection:</b> Rs. ${totalCollection.toLocaleString()}</p>
+      <p>Installment Collection: Rs. ${installmentTotal.toLocaleString()}</p>
+      <p>Advance Collection: Rs. ${advanceTotal.toLocaleString()}</p>
+      <p>Active Receipts: ${activePayments.length}</p>
+      <p>Reversed Receipts: ${reversedPayments.length}</p>
+      <p>Reversed Amount (Excluded): Rs. ${reversedTotal.toLocaleString()}</p>
+    `;
+
+    if (!paymentRows.length) {
+      results.textContent = "اس تاریخ میں کوئی Collection ریکارڈ نہیں ملا۔";
+      msg.textContent = "Report loaded.";
+      return;
+    }
+
+    let html = `
+      <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Receipt</th>
+            <th>Account</th>
+            <th>Customer</th>
+            <th>Type</th>
+            <th>Amount</th>
+            <th>Method</th>
+            <th>Received By</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    paymentRows.forEach(p => {
+      const sale = saleMap[p.sale_id] || {};
+      const status = p.is_reversed ? "REVERSED" : "ACTIVE";
+      const amount = Number(p.received_amount || 0).toLocaleString();
+
+      html += `
+        <tr>
+          <td>${p.payment_date || "-"}</td>
+          <td>${p.receipt_number || "-"}</td>
+          <td>${sale.account_number || "-"}</td>
+          <td>${sale.customer_name_snapshot || "-"}</td>
+          <td>${p.payment_type || "-"}</td>
+          <td>Rs. ${amount}</td>
+          <td>${p.payment_method || "-"}</td>
+          <td>${employeeMap[p.received_by] || "-"}</td>
+          <td style="color:${p.is_reversed ? "red" : "green"};font-weight:bold;">
+            ${status}
+            ${p.is_reversed ? "<br>" + (p.reversal_reason || "") : ""}
+          </td>
+        </tr>
+      `;
+    });
+
+    html += "</tbody></table></div>";
+    results.innerHTML = html;
+    msg.textContent = "Collection report loaded successfully.";
+
+  } catch (error) {
+    msg.textContent = "Report Error: " + error.message;
+  }
+  }
 function closeModule(){
   if(moduleHistoryActive){
     history.back();
