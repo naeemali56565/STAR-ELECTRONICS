@@ -2498,27 +2498,6 @@ async function saveRecoveryPayment() {
   button.textContent = "SAVING...";
 
   try {
-    const { data: oldPayments, error: oldError } = await db
-      .from("star_payments")
-      .select("received_amount")
-      .eq("sale_id", account.id)
-      .eq("payment_type", "Installment");
-
-    if (oldError) throw oldError;
-
-    const previousPaid = (oldPayments || []).reduce(
-      (sum, p) => sum + Number(p.received_amount || 0), 0
-    );
-
-    const monthly = Number(account.monthly_installment || 0);
-    const total = Number(account.total_installments || 0);
-    const newBalance = Math.max(0, balance - installmentPart);
-
-    const paidInstallments = monthly > 0
-      ? Math.min(total, Math.floor(
-          (previousPaid + installmentPart) / monthly
-        ))
-      : Number(account.paid_installments || 0);
 
     const { data: lastReceipt, error: receiptError } = await db
       .from("star_payments")
@@ -2565,28 +2544,34 @@ async function saveRecoveryPayment() {
 
     if (paymentError) throw paymentError;
 
-    const updateData = {
-      remaining_balance: newBalance,
-      paid_installments: paidInstallments,
-      current_installment: Math.min(total + 1, paidInstallments + 1)
-    };
-
     if (advancePart > 0) {
-      updateData.advance_amount =
-        Number(account.advance_amount || 0) + advancePart;
+      const { error: advanceError } = await db
+        .from("star_sales")
+        .update({
+          advance_amount:
+            Number(account.advance_amount || 0) + advancePart
+        })
+        .eq("id", account.id);
+
+      if (advanceError) throw advanceError;
     }
 
-    const { error: updateError } = await db
+    const { error: summaryError } = await db.rpc(
+      "update_star_sale_payment_summary",
+      { p_sale_id: account.id }
+    );
+
+    if (summaryError) throw summaryError;
+
+    const { data: updatedSale, error: balanceError } = await db
       .from("star_sales")
-      .update(updateData)
-      .eq("id", account.id);
+      .select("remaining_balance")
+      .eq("id", account.id)
+      .single();
 
-    if (updateError) {
-      throw new Error(
-        "Payment محفوظ ہوگئی لیکن اکاؤنٹ اپڈیٹ نہیں ہوا: " +
-        updateError.message
-      );
-    }
+    if (balanceError) throw balanceError;
+
+    const newBalance = Number(updatedSale.remaining_balance || 0);
 
     const firstReceipt = receiptNumber - paymentRows.length;
 const lastReceiptNumber = receiptNumber - 1;
