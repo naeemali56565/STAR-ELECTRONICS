@@ -2158,6 +2158,7 @@ const remaining = Math.max(0, total - paid);
       ["Remaining Balance", "Rs " + balance.toLocaleString("en-PK")],
       ["Account Status", account.sale_status || "-"]
     ];
+    async function loadRecoveryAccounts(customer) {
 𝐚𝐬𝐲𝐧𝐜 𝐟𝐮𝐧𝐜𝐭𝐢𝐨𝐧 𝐨𝐩𝐞𝐧𝐄𝐝𝐢𝐭𝐒𝐭𝐚𝐫𝐀𝐜𝐜𝐨𝐮𝐧𝐭(𝐚𝐜𝐜𝐨𝐮𝐧𝐭) {
   𝐜𝐨𝐧𝐬𝐭 𝐚𝐬𝐤 = (𝐥𝐚𝐛𝐞𝐥, 𝐯𝐚𝐥𝐮𝐞) =>
     𝐩𝐫𝐨𝐦𝐩𝐭(𝐥𝐚𝐛𝐞𝐥 + "\𝐧(تبدیلی نہ کرنی ہو تو موجودہ ویلیو رہنے دیں)", 𝐯𝐚𝐥𝐮𝐞 || "");
