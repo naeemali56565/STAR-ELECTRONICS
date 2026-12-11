@@ -816,17 +816,14 @@ SAVE NEW SALE
 
     <label>Plan Duration (Months)</label>
     <input id="planDuration" type="number" min="1" placeholder="e.g. 12">
+<label>Purchase Cost (Your Buying Cost)</label>
+<input id="rateProductCost" type="number" min="0" placeholder="Your purchase cost">
 
-    <label>Plan Total Amount</label>
-    <input id="planAmount" type="number" min="0" placeholder="Total installment amount">
-<label>Advance Amount</label>
-<input
-  id="planAdvance"
-  type="number"
-  min="0"
-  value="0"
-  placeholder="Plan advance amount"
->
+<label>Cash Sale Price</label>
+<input id="rateCashPrice" type="number" min="0" placeholder="Customer cash price">
+
+<label>Installment Sale Price (Total)</label>
+<input id="rateInstallmentPrice" type="number" min="0" placeholder="Customer installment sale price">
     <button type="button" onclick="saveInstallmentPlan()">
       SAVE PLAN
     </button>
