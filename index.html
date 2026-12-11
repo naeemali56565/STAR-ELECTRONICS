@@ -1663,6 +1663,26 @@ async function searchCollectionReport() {
           <td>${data.receipts}</td>
         </tr>`
       ).join("");
+       const methodTotals = {};
+
+    activePayments.forEach(p => {
+      const method = p.payment_method || "Other";
+      if (!methodTotals[method]) {
+        methodTotals[method] = { amount: 0, receipts: 0 };
+      }
+      methodTotals[method].amount += Number(p.received_amount || 0);
+      methodTotals[method].receipts += 1;
+    });
+
+    const methodSummaryHTML = Object.entries(methodTotals)
+      .sort((a, b) => b[1].amount - a[1].amount)
+      .map(([method, data]) =>
+        `<tr>
+          <td>${method}</td>
+          <td>Rs. ${data.amount.toLocaleString()}</td>
+          <td>${data.receipts}</td>
+        </tr>`
+      ).join("");
     const officerTotals = {};
 
     activePayments.forEach(p => {
