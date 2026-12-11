@@ -2169,7 +2169,22 @@ const { data: currentRole } = await db.rpc("current_user_role");
     list.textContent = "Payment history loading failed: " + paymentRecordsError.message;
     return;
   }
+  let paymentEditLogs = [];
 
+  if (currentRole === "super_admin" && paymentRecords?.length) {
+    const { data: logs, error: logsError } = await db
+      .from("star_payment_edit_log")
+      .select("payment_id,action_type,old_data,new_data,reason,performed_at")
+      .in("payment_id", paymentRecords.map(payment => payment.id))
+      .order("performed_at", { ascending: false });
+
+    if (logsError) {
+      list.textContent = "Payment audit history failed: " + logsError.message;
+      return;
+    }
+
+    paymentEditLogs = logs || [];
+  }
   const paidAmountBySale = {};
 
   (paymentRecords || []).forEach(payment => {
