@@ -1643,6 +1643,27 @@ async function searchCollectionReport() {
     const reversedTotal = reversedPayments.reduce(
       (sum, p) => sum + Number(p.received_amount || 0), 0
     );
+        const typeTotals = {};
+
+    activePayments.forEach(p => {
+      const type = p.payment_type || "Other";
+
+      if (!typeTotals[type]) {
+        typeTotals[type] = { amount: 0, receipts: 0 };
+      }
+
+      typeTotals[type].amount += Number(p.received_amount || 0);
+      typeTotals[type].receipts += 1;
+    });
+
+    const typeSummaryHTML = Object.entries(typeTotals)
+      .map(([type, data]) => `
+        <tr>
+          <td>${type}</td>
+          <td>Rs. ${data.amount.toLocaleString()}</td>
+          <td>${data.receipts}</td>
+        </tr>
+      `).join("");
         const customerTotals = {};
 
     activePayments.forEach(p => {
