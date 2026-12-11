@@ -199,35 +199,27 @@ FORGOT PASSWORD?
     </div>
   <!-- COLLECTION REPORT MODULE -->
 <div id="collectionReportModule" style="display:none;">
-
-  <div class="report-module-layout">
-    <aside class="report-module-menu">
-      <h3>COLLECTION REPORTS</h3>
-      <button type="button" class="report-menu-button active" onclick="loadCollectionReportView('payment-history', this)">📜 PAYMENT HISTORY</button>
-      <button type="button" class="report-menu-button" onclick="loadTodayCollectionReport(this)">📅 TODAY COLLECTION</button>
-      <button type="button" class="report-menu-button" onclick="showCollectionReportView('date-wise', this)">🗓 DATE-WISE COLLECTION</button>
-      <button type="button" class="report-menu-button" onclick="loadCollectionReportView('summary', this)">📊 COLLECTION SUMMARY</button>
-      <button type="button" class="report-menu-button" onclick="loadCollectionReportView('officer-wise', this)">👤 OFFICER-WISE COLLECTION</button>
-    </aside>
-
-    <div class="report-module-content" id="collectionReportPanel">
-      <div class="card">
-        <h3>💰 COLLECTION REPORT</h3>
-        <div id="collectionDateControls" class="card">
-          <h3>DATE RANGE</h3>
-          <label>From Date</label>
-          <input type="date" id="collectionFromDate">
-          <label>To Date</label>
-          <input type="date" id="collectionToDate">
-          <button type="button" onclick="searchCollectionReport()">SEARCH COLLECTION</button>
-        </div>
-        <div id="collectionReportMessage"></div>
-        <button type="button" id="collectionPrintButton" onclick="printCollectionReport()">🖨 PRINT / SAVE PDF</button>
-        <div id="collectionReportSummary" class="card" style="display:none;"></div>
-        <div id="collectionOfficerSummary" class="card" style="display:none;"></div>
-        <div id="collectionReportResults"></div>
-      </div>
+  <div class="card">
+    <h3>💰 COLLECTION REPORT</h3>
+    <label for="collectionReportFilter"><b>SELECT REPORT FILTER</b></label>
+    <select id="collectionReportFilter" onchange="onCollectionReportFilterChange()" style="width:100%;padding:13px;border:1px solid #ccd5df;border-radius:8px;margin:7px 0 13px;">
+      <option value="payment-history">Payment History</option>
+      <option value="today">Today Collection</option>
+      <option value="date-wise">Date-wise Collection</option>
+      <option value="summary">Collection Summary</option>
+      <option value="officer-wise">Officer-wise Collection</option>
+    </select>
+    <div id="collectionDateControls" class="card">
+      <h3>DATE RANGE</h3>
+      <label for="collectionFromDate">From Date</label>
+      <input type="date" id="collectionFromDate">
+      <label for="collectionToDate">To Date</label>
+      <input type="date" id="collectionToDate">
+      <button type="button" onclick="searchCollectionReport()">SEARCH COLLECTION</button>
     </div>
+    <div id="collectionReportMessage"></div>
+    <button type="button" id="collectionPrintButton" onclick="printCollectionReport()">🖨 PRINT / SAVE PDF</button>
+    <div id="collectionReportResults"></div>
   </div>
 </div>
 <!-- END COLLECTION REPORT MODULE -->
@@ -1581,478 +1573,164 @@ document.getElementById("productsModule").style.display =
   if (panel) panel.style.display = "block";
 }
 
-function showCollectionReportView(view, button) {
-  window.collectionReportView = view;
-  const summary = document.getElementById("collectionReportSummary");
-  const results = document.getElementById("collectionReportResults");
-  const officer = document.getElementById("collectionOfficerSummary");
-  const controls = document.getElementById("collectionDateControls");
-  const show = (el, visible) => {
-    if (!el) return;
-    el.classList.toggle("collection-report-view-hidden", !visible);
-  };
-  show(summary, view === "summary" || view === "date-wise" || view === "today");
-  show(results, view === "payment-history" || view === "date-wise" || view === "today");
-  show(officer, view === "officer-wise");
-  show(controls, view === "date-wise" || view === "payment-history");
-  document.querySelectorAll(".report-menu-button").forEach(btn => btn.classList.remove("active"));
-  if (button) button.classList.add("active");
-  else {
-    const buttons = Array.from(document.querySelectorAll(".report-menu-button"));
-    const active = buttons.find(btn => btn.getAttribute("onclick")?.includes("'" + view + "'"));
-    if (active) active.classList.add("active");
-  }
-}
-
-async function loadCollectionReportView(view, button) {
-  const from = document.getElementById("collectionFromDate");
-  const to = document.getElementById("collectionToDate");
-  if (!from.value || !to.value) {
-    const today = collectionReportDateToday();
-    from.value = today;
-    to.value = today;
-  }
-  showCollectionReportView(view, button);
-  await searchCollectionReport();
-}
-
 function collectionReportDateToday() {
   const d = new Date();
-  return d.getFullYear() + "-" +
-    String(d.getMonth() + 1).padStart(2, "0") + "-" +
-    String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 
-async function loadTodayCollectionReport(button) {
-  const today = collectionReportDateToday();
-  document.getElementById("collectionFromDate").value = today;
-  document.getElementById("collectionToDate").value = today;
-  showCollectionReportView("today", button);
-  await searchCollectionReport();
+function onCollectionReportFilterChange() {
+  const filter = document.getElementById("collectionReportFilter").value;
+  if (filter === "today") {
+    const today = collectionReportDateToday();
+    document.getElementById("collectionFromDate").value = today;
+    document.getElementById("collectionToDate").value = today;
+    searchCollectionReport();
+    return;
+  }
+  document.getElementById("collectionReportResults").innerHTML = "";
+  document.getElementById("collectionReportMessage").textContent = "تاریخ منتخب کریں، پھر Search Collection دبائیں۔";
 }
 
 async function searchCollectionReport() {
   const msg = document.getElementById("collectionReportMessage");
-  const summary = document.getElementById("collectionReportSummary");
   const results = document.getElementById("collectionReportResults");
-
+  const filter = document.getElementById("collectionReportFilter").value;
   const fromDate = document.getElementById("collectionFromDate").value;
   const toDate = document.getElementById("collectionToDate").value;
 
   if (!fromDate || !toDate) {
-    msg.textContent = "براہ کرم دونوں تاریخیں منتخب کریں۔";
+    msg.textContent = "براہ کرم From Date اور To Date دونوں منتخب کریں۔";
     return;
   }
-
   if (fromDate > toDate) {
     msg.textContent = "From Date، To Date سے بڑی نہیں ہو سکتی۔";
     return;
   }
 
   msg.textContent = "Collection report loading...";
-  summary.style.display = "none";
   results.innerHTML = "";
 
   try {
     const { data: payments, error: paymentError } = await db
       .from("star_payments")
-      .select("id,sale_id,received_amount,payment_date,payment_method,receipt_number,payment_type,is_reversed,reversal_reason,received_by")
+      .select("id,sale_id,received_amount,payment_date,payment_method,receipt_number,payment_type,is_reversed,received_by")
+      .eq("payment_type", "Installment")
+      .eq("is_reversed", false)
       .gte("payment_date", fromDate)
       .lte("payment_date", toDate)
       .order("payment_date", { ascending: false })
       .order("receipt_number", { ascending: false });
-
     if (paymentError) throw paymentError;
 
     const paymentRows = payments || [];
     const saleIds = [...new Set(paymentRows.map(p => p.sale_id).filter(Boolean))];
     const employeeIds = [...new Set(paymentRows.map(p => p.received_by).filter(Boolean))];
-
-    let sales = [];
-    let employees = [];
+    const receiptNumbers = paymentRows.map(p => p.receipt_number).filter(Boolean);
+    let sales = [], employees = [], allocations = [], installments = [];
 
     if (saleIds.length) {
-      const { data, error } = await db
-        .from("star_sales")
-        .select("id,account_number,customer_name_snapshot,branch_name")
+      const { data, error } = await db.from("star_sales")
+        .select("id,account_number,customer_name_snapshot,customer_cnic_snapshot")
         .in("id", saleIds);
-
       if (error) throw error;
       sales = data || [];
     }
-
     if (employeeIds.length) {
-      const { data, error } = await db
-        .from("star_employees")
-        .select("id,employee_name")
-        .in("id", employeeIds);
-
+      const { data, error } = await db.from("star_employees")
+        .select("id,employee_name").in("id", employeeIds);
       if (error) throw error;
       employees = data || [];
     }
-
-    const saleMap = {};
-    sales.forEach(s => saleMap[s.id] = s);
-
-    const employeeMap = {};
-    employees.forEach(e => employeeMap[e.id] = e.employee_name);
-    const receiptNumbers = paymentRows
-      .map(p => p.receipt_number)
-      .filter(Boolean);
-
-    let allocations = [];
-    let installments = [];
-
     if (receiptNumbers.length) {
-      const { data, error } = await db
-        .from("star_payment_allocations")
-        .select("payment_id,installment_id,allocated_amount")
-        .in("payment_id", receiptNumbers);
-
+      const { data, error } = await db.from("star_payment_allocations")
+        .select("payment_id,installment_id,allocated_amount").in("payment_id", receiptNumbers);
       if (error) throw error;
       allocations = data || [];
     }
 
-    const installmentIds = [
-      ...new Set(allocations.map(a => a.installment_id).filter(Boolean))
-    ];
-
+    const installmentIds = [...new Set(allocations.map(a => a.installment_id).filter(Boolean))];
     if (installmentIds.length) {
-      const { data, error } = await db
-        .from("star_installments")
-        .select("id,installment_number")
-        .in("id", installmentIds);
-
+      const { data, error } = await db.from("star_installments")
+        .select("id,installment_number").in("id", installmentIds);
       if (error) throw error;
       installments = data || [];
     }
 
+    const saleMap = {};
+    sales.forEach(x => saleMap[x.id] = x);
+    const employeeMap = {};
+    employees.forEach(x => employeeMap[x.id] = x.employee_name);
     const installmentMap = {};
-    installments.forEach(i => {
-      installmentMap[i.id] = i.installment_number;
-    });
-
+    installments.forEach(x => installmentMap[x.id] = x.installment_number);
     const receiptInstallmentMap = {};
-    allocations.forEach(a => {
-      const number = installmentMap[a.installment_id];
-      if (number) {
-        if (!receiptInstallmentMap[a.payment_id]) {
-          receiptInstallmentMap[a.payment_id] = [];
-        }
-        receiptInstallmentMap[a.payment_id].push(number);
+    allocations.forEach(x => {
+      const n = installmentMap[x.installment_id];
+      if (n !== undefined) {
+        if (!receiptInstallmentMap[x.payment_id]) receiptInstallmentMap[x.payment_id] = [];
+        receiptInstallmentMap[x.payment_id].push(n);
       }
     });
-    const activePayments = paymentRows.filter(p => !p.is_reversed);
-    const reversedPayments = paymentRows.filter(p => p.is_reversed);
 
-    const totalCollection = activePayments.reduce(
-      (sum, p) => sum + Number(p.received_amount || 0), 0
-    );
-
-    const installmentTotal = activePayments
-      .filter(p => p.payment_type === "Installment")
-      .reduce((sum, p) => sum + Number(p.received_amount || 0), 0);
-
-    const advanceTotal = activePayments
-      .filter(p => p.payment_type === "Advance")
-      .reduce((sum, p) => sum + Number(p.received_amount || 0), 0);
-
-    const reversedTotal = reversedPayments.reduce(
-      (sum, p) => sum + Number(p.received_amount || 0), 0
-    );
-        const typeTotals = {};
-
-    activePayments.forEach(p => {
-      const type = p.payment_type || "Other";
-
-      if (!typeTotals[type]) {
-        typeTotals[type] = { amount: 0, receipts: 0 };
-      }
-
-      typeTotals[type].amount += Number(p.received_amount || 0);
-      typeTotals[type].receipts += 1;
-    });
-
-    const typeSummaryHTML = Object.entries(typeTotals)
-      .map(([type, data]) => `
-        <tr>
-          <td>${type}</td>
-          <td>Rs. ${data.amount.toLocaleString()}</td>
-          <td>${data.receipts}</td>
-        </tr>
-      `).join("");
-        const customerTotals = {};
-
-    activePayments.forEach(p => {
+    const safe = value => String(value ?? "-").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+    const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK");
+    const total = paymentRows.reduce((sum, x) => sum + Number(x.received_amount || 0), 0);
+    const rows = paymentRows.map(p => {
       const sale = saleMap[p.sale_id] || {};
-      const key = p.sale_id || "Unknown";
-
-      if (!customerTotals[key]) {
-        customerTotals[key] = {
-          account: sale.account_number || "-",
-          name: sale.customer_name_snapshot || "-",
-          amount: 0,
-          receipts: 0
-        };
-      }
-
-      customerTotals[key].amount += Number(p.received_amount || 0);
-      customerTotals[key].receipts += 1;
+      return {
+        date: p.payment_date || "-",
+        account: sale.account_number || "-",
+        customer: sale.customer_name_snapshot || "-",
+        cnic: sale.customer_cnic_snapshot || "-",
+        installment: (receiptInstallmentMap[p.receipt_number] || []).join(", ") || "-",
+        amount: Number(p.received_amount || 0),
+        method: p.payment_method || "-",
+        officer: employeeMap[p.received_by] || "-"
+      };
     });
 
-    const customerSummaryHTML = Object.values(customerTotals)
-      .sort((a, b) => b.amount - a.amount)
-      .map(c => `<tr>
-        <td>${c.account}</td>
-        <td>${c.name}</td>
-        <td>Rs. ${c.amount.toLocaleString()}</td>
-        <td>${c.receipts}</td>
-      </tr>`).join("");
-          const branchTotals = {};
+    const table = list => {
+      if (!list.length) return "<p>اس مدت میں کوئی Installment Collection ریکارڈ نہیں ملا۔</p>";
+      return '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;">' +
+        '<thead><tr><th>Date</th><th>Account</th><th>Customer Name</th><th>CNIC</th><th>Installment</th><th>Payment</th><th>Method</th><th>Officer</th></tr></thead><tbody>' +
+        list.map(x => '<tr><td>' + safe(x.date) + '</td><td>' + safe(x.account) + '</td><td>' + safe(x.customer) + '</td><td>' + safe(x.cnic) + '</td><td>' + safe(x.installment) + '</td><td>' + money(x.amount) + '</td><td>' + safe(x.method) + '</td><td>' + safe(x.officer) + '</td></tr>').join("") +
+        '</tbody></table></div>';
+    };
 
-    activePayments.forEach(p => {
-      const sale = saleMap[p.sale_id] || {};
-      const branch = sale.branch_name || "Unknown";
+    const filterLabel = document.getElementById("collectionReportFilter").selectedOptions[0].textContent;
+    let html = '<h3>' + safe(filterLabel) + '</h3><p><b>Period:</b> ' + safe(fromDate) + ' to ' + safe(toDate) + '</p>' +
+      '<p><b>Total Installment Collection:</b> ' + money(total) + ' | <b>Entries:</b> ' + paymentRows.length + '</p>';
 
-      if (!branchTotals[branch]) {
-        branchTotals[branch] = { amount: 0, receipts: 0 };
-      }
-
-      branchTotals[branch].amount += Number(p.received_amount || 0);
-      branchTotals[branch].receipts += 1;
-    });
-
-    const branchSummaryHTML = Object.entries(branchTotals)
-      .sort((a, b) => b[1].amount - a[1].amount)
-      .map(([branch, data]) =>
-        `<tr>
-          <td>${branch}</td>
-          <td>Rs. ${data.amount.toLocaleString()}</td>
-          <td>${data.receipts}</td>
-        </tr>`
-      ).join("");
-    const dailyTotals = {};
-
-    activePayments.forEach(p => {
-      const date = p.payment_date || "Unknown";
-      if (!dailyTotals[date]) {
-        dailyTotals[date] = { amount: 0, receipts: 0 };
-      }
-      dailyTotals[date].amount += Number(p.received_amount || 0);
-      dailyTotals[date].receipts += 1;
-    });
-
-    const dailySummaryHTML = Object.entries(dailyTotals)
-      .sort((a, b) => b[0].localeCompare(a[0]))
-      .map(([date, data]) =>
-        `<tr>
-          <td>${date}</td>
-          <td>Rs. ${data.amount.toLocaleString()}</td>
-          <td>${data.receipts}</td>
-        </tr>`
-      ).join("");
-       const methodTotals = {};
-
-    activePayments.forEach(p => {
-      const method = p.payment_method || "Other";
-      if (!methodTotals[method]) {
-        methodTotals[method] = { amount: 0, receipts: 0 };
-      }
-      methodTotals[method].amount += Number(p.received_amount || 0);
-      methodTotals[method].receipts += 1;
-    });
-
-    const methodSummaryHTML = Object.entries(methodTotals)
-      .sort((a, b) => b[1].amount - a[1].amount)
-      .map(([method, data]) =>
-        `<tr>
-          <td>${method}</td>
-          <td>Rs. ${data.amount.toLocaleString()}</td>
-          <td>${data.receipts}</td>
-        </tr>`
-      ).join("");
-    const officerTotals = {};
-
-    activePayments.forEach(p => {
-      const officerName = employeeMap[p.received_by] || "Unknown";
-      if (!officerTotals[officerName]) {
-        officerTotals[officerName] = { amount: 0, receipts: 0, installments: 0 };
-      }
-      officerTotals[officerName].amount += Number(p.received_amount || 0);
-      officerTotals[officerName].receipts += 1;
-      if (p.payment_type === "Installment") officerTotals[officerName].installments += 1;
-    });
-
-    const officerSummaryHTML = Object.entries(officerTotals)
-      .sort((a, b) => b[1].amount - a[1].amount)
-      .map(([name, data]) =>
-        `<tr>
-          <td>${name}</td>
-          <td>${data.installments}</td>
-          <td>${data.receipts}</td>
-          <td>Rs. ${data.amount.toLocaleString()}</td>
-        </tr>`
-      ).join("");
-    summary.style.display = "block";
-    summary.innerHTML = `
-      <h3>COLLECTION SUMMARY</h3>
-      <p>Period: ${fromDate} to ${toDate}</p>
-      <p><b>Total Active Collection:</b> Rs. ${totalCollection.toLocaleString()}</p>
-      <p>Installment Collection: Rs. ${installmentTotal.toLocaleString()}</p>
-      <p>Advance Collection: Rs. ${advanceTotal.toLocaleString()}</p>
-      <p>Active Receipts: ${activePayments.length}</p>
-      <p>Reversed Receipts: ${reversedPayments.length}</p>
-      <p>Reversed Amount (Excluded): Rs. ${reversedTotal.toLocaleString()}</p>
-  <h4>DATE WISE DAILY COLLECTION</h4>
-<div style="overflow-x:auto;">
-  <table style="width:100%;border-collapse:collapse;">
-    <thead>
-      <tr>
-        <th>Date</th>
-        <th>Total Collection</th>
-        <th>Receipts</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${dailySummaryHTML || '<tr><td colspan="3">No collection</td></tr>'}
-    </tbody>
-  </table>
-</div>
-           <h4>PAYMENT METHOD WISE COLLECTION</h4>
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;">
-          <thead>
-            <tr>
-              <th>Payment Method</th>
-              <th>Total Amount</th>
-              <th>Receipts</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${methodSummaryHTML || '<tr><td colspan="3">No collection</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-            <h4>BRANCH WISE COLLECTION</h4>
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;">
-          <thead>
-            <tr>
-              <th>Branch</th>
-              <th>Total Collection</th>
-              <th>Receipts</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${branchSummaryHTML || '<tr><td colspan="3">No collection</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-            <h4>CUSTOMER WISE COLLECTION</h4>
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;">
-          <thead>
-            <tr>
-              <th>Account</th>
-              <th>Customer</th>
-              <th>Total Received</th>
-              <th>Receipts</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${customerSummaryHTML || '<tr><td colspan="4">No collection</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-            <h4>PAYMENT TYPE WISE COLLECTION</h4>
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;">
-          <thead>
-            <tr>
-              <th>Payment Type</th>
-              <th>Total Amount</th>
-              <th>Receipts</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${typeSummaryHTML || '<tr><td colspan="3">No collection</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-
-    `;
-    const officerPanel = document.getElementById("collectionOfficerSummary");
-    officerPanel.innerHTML = `
-      <h3>OFFICER-WISE COLLECTION</h3>
-      <p>Period: ${fromDate} to ${toDate}</p>
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;">
-          <thead><tr><th>Recovery Officer</th><th>Installment Entries</th><th>Total Receipts</th><th>Total Collection</th></tr></thead>
-          <tbody>${officerSummaryHTML || '<tr><td colspan="4">No collection</td></tr>'}</tbody>
-        </table>
-      </div>`;
-    officerPanel.style.display = "block";
-
-    if (!paymentRows.length) {
-      results.textContent = "اس تاریخ میں کوئی Collection ریکارڈ نہیں ملا۔";
-      msg.textContent = "Report loaded.";
-      return;
+    if (filter === "summary") {
+      const methods = {};
+      paymentRows.forEach(p => {
+        const method = p.payment_method || "Other";
+        methods[method] = (methods[method] || 0) + Number(p.received_amount || 0);
+      });
+      html += '<h4>Payment Method Summary</h4><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;"><thead><tr><th>Payment Method</th><th>Total Collection</th></tr></thead><tbody>' +
+        (Object.entries(methods).map(([name, amount]) => '<tr><td>' + safe(name) + '</td><td>' + money(amount) + '</td></tr>').join("") || '<tr><td colspan="2">No collection</td></tr>') +
+        '</tbody></table></div>';
+    } else if (filter === "officer-wise") {
+      const groups = {};
+      rows.forEach(x => {
+        if (!groups[x.officer]) groups[x.officer] = { total: 0, rows: [] };
+        groups[x.officer].total += x.amount;
+        groups[x.officer].rows.push(x);
+      });
+      html += Object.entries(groups).sort((a,b) => b[1].total - a[1].total).map(([name, group]) =>
+        '<section style="margin:14px 0;"><h4>' + safe(name) + ' — ' + money(group.total) + ' (' + group.rows.length + ' entries)</h4>' + table(group.rows) + '</section>'
+      ).join("") || "<p>اس مدت میں کوئی Collection نہیں ہوئی۔</p>";
+    } else {
+      html += table(rows);
     }
 
-    let html = `
-      <div style="overflow-x:auto;">
-      <table style="width:100%;border-collapse:collapse;">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Receipt</th>
-            <th>Account</th>
-            <th>Customer</th>
-            <th>Installment No.</th>
-            <th>Type</th>
-            <th>Amount</th>
-            <th>Method</th>
-            <th>Received By</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-    `;
-
-    paymentRows.forEach(p => {
-      const sale = saleMap[p.sale_id] || {};
-      const status = p.is_reversed ? "REVERSED" : "ACTIVE";
-      const amount = Number(p.received_amount || 0).toLocaleString();
-
-      html += `
-        <tr>
-          <td>${p.payment_date || "-"}</td>
-          <td>${p.receipt_number || "-"}</td>
-          <td>${sale.account_number || "-"}</td>
-          <td>${sale.customer_name_snapshot || "-"}</td>
-          <td>${(receiptInstallmentMap[p.receipt_number] || []).join(", ") || "-"}</td>
-          <td>${p.payment_type || "-"}</td>
-          <td>Rs. ${amount}</td>
-          <td>${p.payment_method || "-"}</td>
-          <td>${employeeMap[p.received_by] || "-"}</td>
-          <td style="color:${p.is_reversed ? "red" : "green"};font-weight:bold;">
-            ${status}
-            ${p.is_reversed ? "<br>" + (p.reversal_reason || "") : ""}
-          </td>
-        </tr>
-      `;
-    });
-
-    html += "</tbody></table></div>";
     results.innerHTML = html;
     msg.textContent = "Collection report loaded successfully.";
-    showCollectionReportView(window.collectionReportView || "date-wise");
-
   } catch (error) {
     msg.textContent = "Report Error: " + error.message;
   }
-  }
-  
+}
 function universalPrintReport(sectionIds, reportTitle) {
   const sections = sectionIds
     .map(id => document.getElementById(id))
@@ -2106,10 +1784,7 @@ function universalPrintReport(sectionIds, reportTitle) {
 }
 
 function printCollectionReport() {
-  universalPrintReport(
-    ["collectionReportSummary", "collectionOfficerSummary", "collectionReportResults"],
-    "COLLECTION REPORT"
-  );
+  universalPrintReport(["collectionReportResults"], "COLLECTION REPORT");
 }
 
 function closeModule(){
