@@ -1712,7 +1712,7 @@ async function searchCollectionReport() {
     const rows = paymentRows.map(p => {
       const sale = saleMap[p.sale_id] || {};
       return {
-        date: p.payment_date || "-",
+        date: p.payment_date ? p.payment_date.split("-").reverse().join("/") : "-",
         account: sale.account_number || "-",
         customer: sale.customer_name_snapshot || "-",
         cnic: sale.customer_cnic_snapshot || "-",
@@ -1802,7 +1802,7 @@ function universalPrintReport(sectionIds, reportTitle) {
     <body>
       <h1>STAR ELECTRONICS</h1>
       <h2>${reportTitle}</h2>
-      <p>Print Date: ${new Date().toLocaleString()}</p>
+      <p>Print Date: ${new Date().toLocaleString("en-GB")}</p>
       ${reportHTML}
       <script>
         window.onload = function() {
@@ -1823,8 +1823,9 @@ function printCollectionReport() {
     return;
   }
   const reportHTML = results.innerHTML;
-  const fromDate = document.getElementById("collectionFromDate").value || "-";
-  const toDate = document.getElementById("collectionToDate").value || "-";
+  const formatReportDate = value => value && value.includes("-") ? value.split("-").reverse().join("/") : (value || "-");
+  const fromDate = formatReportDate(document.getElementById("collectionFromDate").value);
+  const toDate = formatReportDate(document.getElementById("collectionToDate").value);
   const w = window.open("", "_blank");
   if (!w) {
     alert("Please allow pop-ups to print or save PDF.");
