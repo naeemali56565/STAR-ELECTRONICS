@@ -1557,7 +1557,7 @@ async function searchCollectionReport() {
     if (saleIds.length) {
       const { data, error } = await db
         .from("star_sales")
-        .select("id,account_number,customer_name_snapshot")
+        .select("id,account_number,customer_name_snapshot,branch_name")
         .in("id", saleIds);
 
       if (error) throw error;
