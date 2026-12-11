@@ -1690,6 +1690,21 @@ async function searchCollectionReport() {
       <p>Active Receipts: ${activePayments.length}</p>
       <p>Reversed Receipts: ${reversedPayments.length}</p>
       <p>Reversed Amount (Excluded): Rs. ${reversedTotal.toLocaleString()}</p>
+  <h4>DATE WISE DAILY COLLECTION</h4>
+<div style="overflow-x:auto;">
+  <table style="width:100%;border-collapse:collapse;">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Total Collection</th>
+        <th>Receipts</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${dailySummaryHTML || '<tr><td colspan="3">No collection</td></tr>'}
+    </tbody>
+  </table>
+</div>
       <h4>OFFICER WISE COLLECTION</h4>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;">
