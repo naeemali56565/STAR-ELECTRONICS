@@ -2160,12 +2160,10 @@ const { data: currentRole } = await db.rpc("current_user_role");
     return;
   }
 
-  const { data: paymentRecords, error: paymentRecordsError } = await db
+    const { data: paymentRecords, error: paymentRecordsError } = await db
     .from("star_payments")
     .select("id,sale_id,received_amount,is_reversed,receipt_number,payment_date,payment_method,remarks,payment_type,reversal_reason")
-    .in("sale_id", accounts.map(account => account.id))
-    .eq("payment_type", "Installment")
-.eq("is_reversed", false);
+    .in("sale_id", accounts.map(account => account.id));
 
   if (paymentRecordsError) {
     list.textContent = "Payment history loading failed: " + paymentRecordsError.message;
@@ -2175,6 +2173,11 @@ const { data: currentRole } = await db.rpc("current_user_role");
   const paidAmountBySale = {};
 
   (paymentRecords || []).forEach(payment => {
+    if (
+      payment.payment_type !== "Installment" ||
+      payment.is_reversed
+    ) return;
+
     paidAmountBySale[payment.sale_id] =
       (paidAmountBySale[payment.sale_id] || 0) +
       Number(payment.received_amount || 0);
