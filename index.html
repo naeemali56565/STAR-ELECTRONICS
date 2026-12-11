@@ -175,6 +175,40 @@ FORGOT PASSWORD?
 
   <p id="customerMessage"></p>
     </div>
+  <!-- COLLECTION REPORT MODULE -->
+<div id="collectionReportModule" style="display:none;">
+
+  <div class="card">
+    <h3>💰 COLLECTION REPORT</h3>
+
+    <button type="button" onclick="loadTodayCollectionReport()">
+      TODAY COLLECTION
+    </button>
+
+    <hr>
+
+    <h3>DATE-WISE COLLECTION</h3>
+
+    <label>From Date</label>
+    <input type="date" id="collectionFromDate">
+
+    <label>To Date</label>
+    <input type="date" id="collectionToDate">
+
+    <button type="button" onclick="searchCollectionReport()">
+      SEARCH COLLECTION
+    </button>
+
+    <div id="collectionReportMessage"></div>
+
+    <div id="collectionReportSummary" class="card"
+         style="display:none;"></div>
+
+    <div id="collectionReportResults"></div>
+  </div>
+
+</div>
+<!-- END COLLECTION REPORT MODULE -->
   <!-- INSTALLMENT RECOVERY MODULE -->
 <div id="recoveryModule" style="display:none;">
 
