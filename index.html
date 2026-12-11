@@ -1643,6 +1643,33 @@ async function searchCollectionReport() {
     const reversedTotal = reversedPayments.reduce(
       (sum, p) => sum + Number(p.received_amount || 0), 0
     );
+        const customerTotals = {};
+
+    activePayments.forEach(p => {
+      const sale = saleMap[p.sale_id] || {};
+      const key = p.sale_id || "Unknown";
+
+      if (!customerTotals[key]) {
+        customerTotals[key] = {
+          account: sale.account_number || "-",
+          name: sale.customer_name_snapshot || "-",
+          amount: 0,
+          receipts: 0
+        };
+      }
+
+      customerTotals[key].amount += Number(p.received_amount || 0);
+      customerTotals[key].receipts += 1;
+    });
+
+    const customerSummaryHTML = Object.values(customerTotals)
+      .sort((a, b) => b.amount - a.amount)
+      .map(c => `<tr>
+        <td>${c.account}</td>
+        <td>${c.name}</td>
+        <td>Rs. ${c.amount.toLocaleString()}</td>
+        <td>${c.receipts}</td>
+      </tr>`).join("");
           const branchTotals = {};
 
     activePayments.forEach(p => {
