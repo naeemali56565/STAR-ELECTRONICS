@@ -31,6 +31,15 @@ button{border:0;background:#147a55;color:white;font-weight:bold;cursor:pointer}
 #moduleArea{display:none}
 .back{background:#475569;margin-bottom:12px}
 footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
+
+.report-module-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
+.report-module-menu{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px}
+.report-module-menu h3{font-size:15px;margin-bottom:12px}
+.report-menu-button{width:100%;text-align:left;background:#e2eee8;color:#123b32;border:1px solid #cbded3;margin-bottom:8px;padding:12px}
+.report-menu-button.active{background:#147a55;color:#fff}
+.report-module-content{min-width:0}
+@media(max-width:649px){.report-module-layout{grid-template-columns:1fr}.report-module-menu{width:100%}}
+
 @media(min-width:650px){
 .grid{grid-template-columns:repeat(4,1fr)}
 .stats{grid-template-columns:repeat(4,1fr)}
@@ -188,37 +197,31 @@ FORGOT PASSWORD?
   <!-- COLLECTION REPORT MODULE -->
 <div id="collectionReportModule" style="display:none;">
 
-  <div class="card">
-    <h3>💰 COLLECTION REPORT</h3>
+  <div class="report-module-layout">
+    <aside class="report-module-menu">
+      <h3>REPORT MENU</h3>
+      <button type="button" class="report-menu-button active"
+        onclick="showCollectionReportPanel()">💰 COLLECTION REPORT</button>
+    </aside>
 
-    <button type="button" onclick="loadTodayCollectionReport()">
-      TODAY COLLECTION
-    </button>
-
-    <hr>
-
-    <h3>DATE-WISE COLLECTION</h3>
-
-    <label>From Date</label>
-    <input type="date" id="collectionFromDate">
-
-    <label>To Date</label>
-    <input type="date" id="collectionToDate">
-
-    <button type="button" onclick="searchCollectionReport()">
-      SEARCH COLLECTION
-    </button>
-
-    <div id="collectionReportMessage"></div>
-    <button type="button" onclick="printCollectionReport()">
-      🖨 PRINT / SAVE PDF
-    </button>
-    <div id="collectionReportSummary" class="card"
-         style="display:none;"></div>
-
-    <div id="collectionReportResults"></div>
+    <div class="report-module-content" id="collectionReportPanel">
+      <div class="card">
+        <h3>💰 COLLECTION REPORT</h3>
+        <button type="button" onclick="loadTodayCollectionReport()">TODAY COLLECTION</button>
+        <hr>
+        <h3>DATE-WISE COLLECTION</h3>
+        <label>From Date</label>
+        <input type="date" id="collectionFromDate">
+        <label>To Date</label>
+        <input type="date" id="collectionToDate">
+        <button type="button" onclick="searchCollectionReport()">SEARCH COLLECTION</button>
+        <div id="collectionReportMessage"></div>
+        <button type="button" onclick="printCollectionReport()">🖨 PRINT / SAVE PDF</button>
+        <div id="collectionReportSummary" class="card" style="display:none;"></div>
+        <div id="collectionReportResults"></div>
+      </div>
+    </div>
   </div>
-
 </div>
 <!-- END COLLECTION REPORT MODULE -->
   <!-- INSTALLMENT RECOVERY MODULE -->
@@ -1566,7 +1569,12 @@ document.getElementById("productsModule").style.display =
     moduleHistoryActive = true;
   }
 }
-  function collectionReportDateToday() {
+  function showCollectionReportPanel() {
+  const panel = document.getElementById("collectionReportPanel");
+  if (panel) panel.style.display = "block";
+}
+
+function collectionReportDateToday() {
   const d = new Date();
   return d.getFullYear() + "-" +
     String(d.getMonth() + 1).padStart(2, "0") + "-" +
