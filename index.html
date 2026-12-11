@@ -1671,6 +1671,7 @@ async function searchCollectionReport() {
             <th>Receipt</th>
             <th>Account</th>
             <th>Customer</th>
+            <th>Installment No.</th>
             <th>Type</th>
             <th>Amount</th>
             <th>Method</th>
@@ -1692,6 +1693,7 @@ async function searchCollectionReport() {
           <td>${p.receipt_number || "-"}</td>
           <td>${sale.account_number || "-"}</td>
           <td>${sale.customer_name_snapshot || "-"}</td>
+          <td>${(receiptInstallmentMap[p.receipt_number] || []).join(", ") || "-"}</td>
           <td>${p.payment_type || "-"}</td>
           <td>Rs. ${amount}</td>
           <td>${p.payment_method || "-"}</td>
