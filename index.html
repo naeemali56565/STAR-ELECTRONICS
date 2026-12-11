@@ -2162,9 +2162,10 @@ const { data: currentRole } = await db.rpc("current_user_role");
 
   const { data: paymentRecords, error: paymentRecordsError } = await db
     .from("star_payments")
-    .select("sale_id,received_amount")
+    .select("sale_id,received_amount,is_reversed")
     .in("sale_id", accounts.map(account => account.id))
-    .eq("payment_type", "Installment");
+    .eq("payment_type", "Installment")
+.eq("is_reversed", false);
 
   if (paymentRecordsError) {
     list.textContent = "Payment history loading failed: " + paymentRecordsError.message;
