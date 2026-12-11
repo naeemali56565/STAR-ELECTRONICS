@@ -32,6 +32,8 @@ button{border:0;background:#147a55;color:white;font-weight:bold;cursor:pointer}
 .back{background:#475569;margin-bottom:12px}
 footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 
+.collection-report-print-note{font-size:10px;color:#475569;text-align:center;margin:2px 0 8px}
+@media print{#collectionReportResults table{font-size:10px}}
 .report-module-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
 .report-module-menu{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px}
 .report-module-menu h3{font-size:15px;margin-bottom:12px}
@@ -199,18 +201,22 @@ FORGOT PASSWORD?
     </div>
   <!-- COLLECTION REPORT MODULE -->
 <div id="collectionReportModule" style="display:none;">
-  <div class="card">
-    <h3>💰 COLLECTION REPORT</h3>
+  <button type="button" id="openCollectionReportButton" onclick="showCollectionReportPanel()"
+    style="max-width:320px;background:#147a55;margin:8px 0 14px;">
+    💰 COLLECTION REPORT
+  </button>
+  <div id="collectionReportPanel" class="card" style="display:none;">
+    <h3 style="margin-bottom:8px;">COLLECTION REPORT</h3>
     <label for="collectionReportFilter"><b>SELECT REPORT FILTER</b></label>
-    <select id="collectionReportFilter" onchange="onCollectionReportFilterChange()" style="width:100%;padding:13px;border:1px solid #ccd5df;border-radius:8px;margin:7px 0 13px;">
+    <select id="collectionReportFilter" onchange="onCollectionReportFilterChange()" style="width:100%;padding:11px;border:1px solid #ccd5df;border-radius:8px;margin:6px 0 10px;">
       <option value="payment-history">Payment History</option>
       <option value="today">Today Collection</option>
       <option value="date-wise">Date-wise Collection</option>
       <option value="summary">Collection Summary</option>
       <option value="officer-wise">Officer-wise Collection</option>
     </select>
-    <div id="collectionDateControls" class="card">
-      <h3>DATE RANGE</h3>
+    <div id="collectionDateControls" class="card" style="padding:12px;margin-bottom:10px;">
+      <h3 style="font-size:15px;margin-bottom:7px;">DATE RANGE</h3>
       <label for="collectionFromDate">From Date</label>
       <input type="date" id="collectionFromDate">
       <label for="collectionToDate">To Date</label>
@@ -218,7 +224,7 @@ FORGOT PASSWORD?
       <button type="button" onclick="searchCollectionReport()">SEARCH COLLECTION</button>
     </div>
     <div id="collectionReportMessage"></div>
-    <button type="button" id="collectionPrintButton" onclick="printCollectionReport()">🖨 PRINT / SAVE PDF</button>
+    <button type="button" id="collectionPrintButton" onclick="printCollectionReport()" style="margin:8px 0;">🖨 PRINT / SAVE PDF</button>
     <div id="collectionReportResults"></div>
   </div>
 </div>
@@ -1557,6 +1563,12 @@ if (blockHeading) {
     name === "Block / Unblock CNIC" ? "block" : "none";
   document.getElementById("collectionReportModule").style.display =
   name === "Reports" ? "block" : "none";
+if (name === "Reports") {
+  const reportPanel = document.getElementById("collectionReportPanel");
+  const reportButton = document.getElementById("openCollectionReportButton");
+  if (reportPanel) reportPanel.style.display = "none";
+  if (reportButton) reportButton.style.display = "block";
+}
 if (name === "Block / Unblock CNIC") {
   setupBlockedCnicPermissions();
   }
@@ -1570,7 +1582,9 @@ document.getElementById("productsModule").style.display =
 }
   function showCollectionReportPanel() {
   const panel = document.getElementById("collectionReportPanel");
+  const button = document.getElementById("openCollectionReportButton");
   if (panel) panel.style.display = "block";
+  if (button) button.style.display = "none";
 }
 
 function collectionReportDateToday() {
@@ -1784,7 +1798,42 @@ function universalPrintReport(sectionIds, reportTitle) {
 }
 
 function printCollectionReport() {
-  universalPrintReport(["collectionReportResults"], "COLLECTION REPORT");
+  const results = document.getElementById("collectionReportResults");
+  if (!results || !results.innerHTML.trim()) {
+    alert("Please load the report first.");
+    return;
+  }
+  const reportHTML = results.innerHTML;
+  const fromDate = document.getElementById("collectionFromDate").value || "-";
+  const toDate = document.getElementById("collectionToDate").value || "-";
+  const w = window.open("", "_blank");
+  if (!w) {
+    alert("Please allow pop-ups to print or save PDF.");
+    return;
+  }
+  const page = '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
+    '<title>Star Electronics - Collection Report</title><style>' +
+    '@page{size:A4;margin:10mm}*{box-sizing:border-box}' +
+    'body{font-family:Arial,sans-serif;padding:0;margin:0;color:#172033;font-size:10px}' +
+    '.brand{text-align:center;color:#123b32;font-size:18px;font-weight:700;letter-spacing:.5px;margin:0 0 2px}' +
+    '.report-title{text-align:center;font-size:13px;font-weight:700;margin:0 0 5px;color:#334155}' +
+    '.period{text-align:center;font-size:9px;margin:0 0 8px;color:#475569}' +
+    'h3{font-size:12px;margin:5px 0 4px}h4{font-size:10px;margin:5px 0 3px}' +
+    'p{margin:3px 0 5px;font-size:9px}section{margin:6px 0!important}' +
+    'table{width:100%;border-collapse:collapse;margin:5px 0;font-size:8px;table-layout:auto}' +
+    'th,td{border:1px solid #aab4bf;padding:3px 4px;text-align:left;line-height:1.25;overflow-wrap:anywhere}' +
+    'th{background:#e8f5ef!important;color:#123b32}' +
+    '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}button{display:none!important}}' +
+    '</style></head><body>' +
+    '<div class="brand">STAR ELECTRONICS</div>' +
+    '<div class="report-title">COLLECTION REPORT</div>' +
+    '<div class="period">Period: ' + fromDate + ' to ' + toDate +
+    ' &nbsp; | &nbsp; Printed: ' + new Date().toLocaleString() + '</div>' +
+    reportHTML +
+    '<script>window.onload=function(){window.print();};<\/script>' +
+    '</body></html>';
+  w.document.write(page);
+  w.document.close();
 }
 
 function closeModule(){
