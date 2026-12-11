@@ -2058,70 +2058,71 @@ async function searchCustomers(){
     : "No customer found.";
 }
 
-𝐚𝐬𝐲𝐧𝐜 𝐟𝐮𝐧𝐜𝐭𝐢𝐨𝐧 𝐨𝐩𝐞𝐧𝐄𝐝𝐢𝐭𝐒𝐭𝐚𝐫𝐀𝐜𝐜𝐨𝐮𝐧𝐭(𝐚𝐜𝐜𝐨𝐮𝐧𝐭) {
-  𝐜𝐨𝐧𝐬𝐭 𝐚𝐬𝐤 = (𝐥𝐚𝐛𝐞𝐥, 𝐯𝐚𝐥𝐮𝐞) => 𝐩𝐫𝐨𝐦𝐩𝐭(𝐥𝐚𝐛𝐞𝐥, 𝐯𝐚𝐥𝐮𝐞 || "");
 
-  𝐜𝐨𝐧𝐬𝐭 𝐜𝐮𝐬𝐭𝐨𝐦𝐞𝐫𝐍𝐚𝐦𝐞 = 𝐚𝐬𝐤("𝐂𝐮𝐬𝐭𝐨𝐦𝐞𝐫 𝐍𝐚𝐦𝐞:", 𝐚𝐜𝐜𝐨𝐮𝐧𝐭.𝐜𝐮𝐬𝐭𝐨𝐦𝐞𝐫_𝐧𝐚𝐦𝐞_𝐬𝐧𝐚𝐩𝐬𝐡𝐨𝐭);
-  𝐢𝐟 (𝐜𝐮𝐬𝐭𝐨𝐦𝐞𝐫𝐍𝐚𝐦𝐞 === 𝐧𝐮𝐥𝐥) 𝐫𝐞𝐭𝐮𝐫𝐧;
+async function openEditStarAccount(account) {
+  const ask = (label, value) => prompt(label, value || "");
 
-  𝐜𝐨𝐧𝐬𝐭 𝐟𝐚𝐭𝐡𝐞𝐫𝐍𝐚𝐦𝐞 = 𝐚𝐬𝐤("𝐅𝐚𝐭𝐡𝐞𝐫 𝐍𝐚𝐦𝐞:", 𝐚𝐜𝐜𝐨𝐮𝐧𝐭.𝐜𝐮𝐬𝐭𝐨𝐦𝐞𝐫_𝐟𝐚𝐭𝐡𝐞𝐫_𝐧𝐚𝐦𝐞_𝐬𝐧𝐚𝐩𝐬𝐡𝐨𝐭);
-  𝐢𝐟 (𝐟𝐚𝐭𝐡𝐞𝐫𝐍𝐚𝐦𝐞 === 𝐧𝐮𝐥𝐥) 𝐫𝐞𝐭𝐮𝐫𝐧;
+  const customerName = ask("Customer Name:", account.customer_name_snapshot);
+  if (customerName === null) return;
 
-  𝐜𝐨𝐧𝐬𝐭 𝐜𝐧𝐢𝐜 = 𝐚𝐬𝐤("𝐂𝐍𝐈𝐂:", 𝐚𝐜𝐜𝐨𝐮𝐧𝐭.𝐜𝐮𝐬𝐭𝐨𝐦𝐞𝐫_𝐜𝐧𝐢𝐜_𝐬𝐧𝐚𝐩𝐬𝐡𝐨𝐭);
-  𝐢𝐟 (𝐜𝐧𝐢𝐜 === 𝐧𝐮𝐥𝐥) 𝐫𝐞𝐭𝐮𝐫𝐧;
+  const fatherName = ask("Father Name:", account.customer_father_name_snapshot);
+  if (fatherName === null) return;
 
-  𝐜𝐨𝐧𝐬𝐭 𝐦𝐨𝐛𝐢𝐥𝐞 = 𝐚𝐬𝐤("𝐌𝐨𝐛𝐢𝐥𝐞:", 𝐚𝐜𝐜𝐨𝐮𝐧𝐭.𝐜𝐮𝐬𝐭𝐨𝐦𝐞𝐫_𝐦𝐨𝐛𝐢𝐥𝐞_𝐬𝐧𝐚𝐩𝐬𝐡𝐨𝐭);
-  𝐢𝐟 (𝐦𝐨𝐛𝐢𝐥𝐞 === 𝐧𝐮𝐥𝐥) 𝐫𝐞𝐭𝐮𝐫𝐧;
+  const cnic = ask("CNIC:", account.customer_cnic_snapshot);
+  if (cnic === null) return;
 
-  𝐜𝐨𝐧𝐬𝐭 𝐚𝐝𝐝𝐫𝐞𝐬𝐬 = 𝐚𝐬𝐤("𝐇𝐨𝐦𝐞 𝐀𝐝𝐝𝐫𝐞𝐬𝐬:", 𝐚𝐜𝐜𝐨𝐮𝐧𝐭.𝐜𝐮𝐬𝐭𝐨𝐦𝐞𝐫_𝐚𝐝𝐝𝐫𝐞𝐬𝐬_𝐬𝐧𝐚𝐩𝐬𝐡𝐨𝐭);
-  𝐢𝐟 (𝐚𝐝𝐝𝐫𝐞𝐬𝐬 === 𝐧𝐮𝐥𝐥) 𝐫𝐞𝐭𝐮𝐫𝐧;
+  const mobile = ask("Mobile:", account.customer_mobile_snapshot);
+  if (mobile === null) return;
 
-  𝐜𝐨𝐧𝐬𝐭 𝐨𝐟𝐟𝐢𝐜𝐢𝐚𝐥𝐀𝐝𝐝𝐫𝐞𝐬𝐬 = 𝐚𝐬𝐤("𝐎𝐟𝐟𝐢𝐜𝐢𝐚𝐥 𝐀𝐝𝐝𝐫𝐞𝐬𝐬:", 𝐚𝐜𝐜𝐨𝐮𝐧𝐭.𝐜𝐮𝐬𝐭𝐨𝐦𝐞𝐫_𝐨𝐟𝐟𝐢𝐜𝐢𝐚𝐥_𝐚𝐝𝐝𝐫𝐞𝐬𝐬_𝐬𝐧𝐚𝐩𝐬𝐡𝐨𝐭);
-  𝐢𝐟 (𝐨𝐟𝐟𝐢𝐜𝐢𝐚𝐥𝐀𝐝𝐝𝐫𝐞𝐬𝐬 === 𝐧𝐮𝐥𝐥) 𝐫𝐞𝐭𝐮𝐫𝐧;
+  const address = ask("Home Address:", account.customer_address_snapshot);
+  if (address === null) return;
 
-  𝐜𝐨𝐧𝐬𝐭 𝐬𝐚𝐥𝐞𝐃𝐚𝐭𝐞 = 𝐚𝐬𝐤("𝐒𝐚𝐥𝐞 𝐃𝐚𝐭𝐞 (𝐘𝐘𝐘𝐘-𝐌𝐌-𝐃𝐃):", 𝐚𝐜𝐜𝐨𝐮𝐧𝐭.𝐬𝐚𝐥𝐞_𝐝𝐚𝐭𝐞);
-  𝐢𝐟 (𝐬𝐚𝐥𝐞𝐃𝐚𝐭𝐞 === 𝐧𝐮𝐥𝐥) 𝐫𝐞𝐭𝐮𝐫𝐧;
+  const officialAddress = ask("Official Address:", account.customer_official_address_snapshot);
+  if (officialAddress === null) return;
 
-  𝐜𝐨𝐧𝐬𝐭 𝐝𝐮𝐞𝐃𝐚𝐲 = 𝐚𝐬𝐤("𝐈𝐧𝐬𝐭𝐚𝐥𝐥𝐦𝐞𝐧𝐭 𝐃𝐮𝐞 𝐃𝐚𝐲 (𝟏-𝟐𝟓):", 𝐚𝐜𝐜𝐨𝐮𝐧𝐭.𝐢𝐧𝐬𝐭𝐚𝐥𝐥𝐦𝐞𝐧𝐭_𝐝𝐮𝐞_𝐝𝐚𝐲);
-  𝐢𝐟 (𝐝𝐮𝐞𝐃𝐚𝐲 === 𝐧𝐮𝐥𝐥) 𝐫𝐞𝐭𝐮𝐫𝐧;
+  const saleDate = ask("Sale Date (YYYY-MM-DD):", account.sale_date);
+  if (saleDate === null) return;
 
-  𝐜𝐨𝐧𝐬𝐭 𝐫𝐞𝐦𝐚𝐫𝐤𝐬 = 𝐚𝐬𝐤("𝐑𝐞𝐦𝐚𝐫𝐤𝐬:", 𝐚𝐜𝐜𝐨𝐮𝐧𝐭.𝐫𝐞𝐦𝐚𝐫𝐤𝐬);
-  𝐢𝐟 (𝐫𝐞𝐦𝐚𝐫𝐤𝐬 === 𝐧𝐮𝐥𝐥) 𝐫𝐞𝐭𝐮𝐫𝐧;
+  const dueDay = ask("Installment Due Day (1-25):", account.installment_due_day);
+  if (dueDay === null) return;
 
-  𝐢𝐟 (!𝐜𝐮𝐬𝐭𝐨𝐦𝐞𝐫𝐍𝐚𝐦𝐞.𝐭𝐫𝐢𝐦()) {
-    𝐚𝐥𝐞𝐫𝐭("𝐂𝐮𝐬𝐭𝐨𝐦𝐞𝐫 𝐧𝐚𝐦𝐞 𝐢𝐬 𝐫𝐞𝐪𝐮𝐢𝐫𝐞𝐝.");
-    𝐫𝐞𝐭𝐮𝐫𝐧;
+  const remarks = ask("Remarks:", account.remarks);
+  if (remarks === null) return;
+
+  if (!customerName.trim()) {
+    alert("Customer name is required.");
+    return;
   }
 
-  𝐢𝐟 (!/^\𝐝+$/.𝐭𝐞𝐬𝐭(𝐝𝐮𝐞𝐃𝐚𝐲) || 𝐍𝐮𝐦𝐛𝐞𝐫(𝐝𝐮𝐞𝐃𝐚𝐲) < 𝟏 || 𝐍𝐮𝐦𝐛𝐞𝐫(𝐝𝐮𝐞𝐃𝐚𝐲) > 𝟐𝟓) {
-    𝐚𝐥𝐞𝐫𝐭("𝐃𝐮𝐞 𝐝𝐚𝐲 𝐦𝐮𝐬𝐭 𝐛𝐞 𝐛𝐞𝐭𝐰𝐞𝐞𝐧 𝟏 𝐚𝐧𝐝 𝟐𝟓.");
-    𝐫𝐞𝐭𝐮𝐫𝐧;
+  if (!/^\d+$/.test(dueDay) || Number(dueDay) < 1 || Number(dueDay) > 25) {
+    alert("Due day must be between 1 and 25.");
+    return;
   }
 
-  𝐢𝐟 (!𝐜𝐨𝐧𝐟𝐢𝐫𝐦("𝐒𝐚𝐯𝐞 𝐭𝐡𝐞𝐬𝐞 𝐚𝐜𝐜𝐨𝐮𝐧𝐭 𝐜𝐡𝐚𝐧𝐠𝐞𝐬?")) 𝐫𝐞𝐭𝐮𝐫𝐧;
+  if (!confirm("Save these account changes?")) return;
 
-  𝐜𝐨𝐧𝐬𝐭 { 𝐞𝐫𝐫𝐨𝐫 } = 𝐚𝐰𝐚𝐢𝐭 𝐝𝐛.𝐫𝐩𝐜("𝐞𝐝𝐢𝐭_𝐬𝐭𝐚𝐫_𝐬𝐚𝐥𝐞_𝐛𝐚𝐬𝐢𝐜", {
-    𝐩_𝐬𝐚𝐥𝐞_𝐢𝐝: 𝐚𝐜𝐜𝐨𝐮𝐧𝐭.𝐢𝐝,
-    𝐩_𝐜𝐡𝐚𝐧𝐠𝐞𝐬: {
-      𝐜𝐮𝐬𝐭𝐨𝐦𝐞𝐫_𝐧𝐚𝐦𝐞: 𝐜𝐮𝐬𝐭𝐨𝐦𝐞𝐫𝐍𝐚𝐦𝐞.𝐭𝐫𝐢𝐦(),
-      𝐟𝐚𝐭𝐡𝐞𝐫_𝐧𝐚𝐦𝐞: 𝐟𝐚𝐭𝐡𝐞𝐫𝐍𝐚𝐦𝐞.𝐭𝐫𝐢𝐦(),
-      𝐜𝐧𝐢𝐜: 𝐜𝐧𝐢𝐜.𝐭𝐫𝐢𝐦(),
-      𝐦𝐨𝐛𝐢𝐥𝐞: 𝐦𝐨𝐛𝐢𝐥𝐞.𝐭𝐫𝐢𝐦(),
-      𝐚𝐝𝐝𝐫𝐞𝐬𝐬: 𝐚𝐝𝐝𝐫𝐞𝐬𝐬.𝐭𝐫𝐢𝐦(),
-      𝐨𝐟𝐟𝐢𝐜𝐢𝐚𝐥_𝐚𝐝𝐝𝐫𝐞𝐬𝐬: 𝐨𝐟𝐟𝐢𝐜𝐢𝐚𝐥𝐀𝐝𝐝𝐫𝐞𝐬𝐬.𝐭𝐫𝐢𝐦(),
-      𝐬𝐚𝐥𝐞_𝐝𝐚𝐭𝐞: 𝐬𝐚𝐥𝐞𝐃𝐚𝐭𝐞,
-      𝐝𝐮𝐞_𝐝𝐚𝐲: 𝐍𝐮𝐦𝐛𝐞𝐫(𝐝𝐮𝐞𝐃𝐚𝐲),
-      𝐫𝐞𝐦𝐚𝐫𝐤𝐬: 𝐫𝐞𝐦𝐚𝐫𝐤𝐬.𝐭𝐫𝐢𝐦()
+  const { error } = await db.rpc("edit_star_sale_basic", {
+    p_sale_id: account.id,
+    p_changes: {
+      customer_name: customerName.trim(),
+      father_name: fatherName.trim(),
+      cnic: cnic.trim(),
+      mobile: mobile.trim(),
+      address: address.trim(),
+      official_address: officialAddress.trim(),
+      sale_date: saleDate,
+      due_day: Number(dueDay),
+      remarks: remarks.trim()
     }
   });
 
-  𝐢𝐟 (𝐞𝐫𝐫𝐨𝐫) {
-    𝐚𝐥𝐞𝐫𝐭("𝐄𝐝𝐢𝐭 𝐟𝐚𝐢𝐥𝐞𝐝: " + 𝐞𝐫𝐫𝐨𝐫.𝐦𝐞𝐬𝐬𝐚𝐠𝐞);
-    𝐫𝐞𝐭𝐮𝐫𝐧;
+  if (error) {
+    alert("Edit failed: " + error.message);
+    return;
   }
 
-  𝐚𝐥𝐞𝐫𝐭("𝐀𝐜𝐜𝐨𝐮𝐧𝐭 𝐝𝐞𝐭𝐚𝐢𝐥𝐬 𝐮𝐩𝐝𝐚𝐭𝐞𝐝 𝐬𝐮𝐜𝐜𝐞𝐬𝐬𝐟𝐮𝐥𝐥𝐲.");
-  𝐥𝐨𝐜𝐚𝐭𝐢𝐨𝐧.𝐫𝐞𝐥𝐨𝐚𝐝();
+  alert("Account details updated successfully.");
+  location.reload();
 }
 
 async function loadRecoveryAccounts(customer) {
