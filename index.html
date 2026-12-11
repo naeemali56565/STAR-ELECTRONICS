@@ -1579,7 +1579,52 @@ async function searchCollectionReport() {
 
     const employeeMap = {};
     employees.forEach(e => employeeMap[e.id] = e.employee_name);
+    const receiptNumbers = paymentRows
+      .map(p => p.receipt_number)
+      .filter(Boolean);
 
+    let allocations = [];
+    let installments = [];
+
+    if (receiptNumbers.length) {
+      const { data, error } = await db
+        .from("star_payment_allocations")
+        .select("payment_id,installment_id,allocated_amount")
+        .in("payment_id", receiptNumbers);
+
+      if (error) throw error;
+      allocations = data || [];
+    }
+
+    const installmentIds = [
+      ...new Set(allocations.map(a => a.installment_id).filter(Boolean))
+    ];
+
+    if (installmentIds.length) {
+      const { data, error } = await db
+        .from("star_installments")
+        .select("id,installment_number")
+        .in("id", installmentIds);
+
+      if (error) throw error;
+      installments = data || [];
+    }
+
+    const installmentMap = {};
+    installments.forEach(i => {
+      installmentMap[i.id] = i.installment_number;
+    });
+
+    const receiptInstallmentMap = {};
+    allocations.forEach(a => {
+      const number = installmentMap[a.installment_id];
+      if (number) {
+        if (!receiptInstallmentMap[a.payment_id]) {
+          receiptInstallmentMap[a.payment_id] = [];
+        }
+        receiptInstallmentMap[a.payment_id].push(number);
+      }
+    });
     const activePayments = paymentRows.filter(p => !p.is_reversed);
     const reversedPayments = paymentRows.filter(p => p.is_reversed);
 
