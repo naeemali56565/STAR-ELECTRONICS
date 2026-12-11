@@ -3823,7 +3823,16 @@ async function loadNewSaleOptions() {
     return;
   }
 
-  saleMessage("Loading branches and products...");
+  saleMessage("Loading products...");
+
+const selectedBranchId = window.starSelectedBranchId;
+
+if (!selectedBranchId || selectedBranchId === "all") {
+  saleMessage("Please select a specific working branch from the dashboard before creating a sale.", true);
+  return;
+}
+
+document.getElementById("saleBranch").value = selectedBranchId;
 
   
   const [branchesResult, productsResult, plansResult] = await Promise.all([
