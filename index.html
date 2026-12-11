@@ -1763,6 +1763,21 @@ async function searchCollectionReport() {
           </tbody>
         </table>
       </div>
+            <h4>BRANCH WISE COLLECTION</h4>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr>
+              <th>Branch</th>
+              <th>Total Collection</th>
+              <th>Receipts</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${branchSummaryHTML || '<tr><td colspan="3">No collection</td></tr>'}
+          </tbody>
+        </table>
+      </div>
       <h4>OFFICER WISE COLLECTION</h4>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;">
