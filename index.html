@@ -3050,6 +3050,7 @@ document.getElementById("recoveryDate").value =
 
 
 async function saveRecoveryPayment() {
+  let receiptPrintWindow = null;
   const account = window.recoverySelectedAccount;
   const msg = document.getElementById("recoveryMessage");
 
@@ -3081,7 +3082,7 @@ async function saveRecoveryPayment() {
   button.textContent = "SAVING...";
 
   try {
-
+    receiptPrintWindow = window.open("", "_blank", "width=700,height=800");
     const { data: lastReceipt, error: receiptError } = await db
       .from("star_payments")
       .select("receipt_number")
@@ -3193,7 +3194,8 @@ msg.textContent =
     };
 
     document.getElementById("printRecoveryReceipt").style.display = "block";
-
+    printInstallmentReceipt(receiptPrintWindow);
+    receiptPrintWindow = null;
 
     document.getElementById("recoveryAmount").value = "";
     document.getElementById("recoveryRemarks").value = "";
@@ -3201,6 +3203,7 @@ msg.textContent =
     await loadRecoveryAccounts(window.recoverySelectedCustomer);
 
   } catch (error) {
+    if (receiptPrintWindow && !receiptPrintWindow.closed) receiptPrintWindow.close();
     msg.textContent = "Error: " + error.message;
   } finally {
     button.disabled = false;
@@ -3208,7 +3211,7 @@ button.textContent = "SAVE INSTALLMENT";
   }
 }
 
-  function printInstallmentReceipt() {
+  function printInstallmentReceipt(existingWindow) {
   const receipt = window.lastInstallmentReceipt;
 
   if (!receipt) {
@@ -3216,7 +3219,7 @@ button.textContent = "SAVE INSTALLMENT";
     return;
   }
 
-  const printWindow = window.open("", "_blank", "width=700,height=800");
+  const printWindow = existingWindow || window.open("", "_blank", "width=700,height=800");
 
   if (!printWindow) {
     alert("براہ کرم اس ویب سائٹ کے لیے Pop-ups کی اجازت دیں۔");
@@ -3276,9 +3279,13 @@ button.textContent = "SAVE INSTALLMENT";
           text-align: center;
           margin-top: 22px;
         }
+        .actions { text-align:center; margin-bottom:12px; }
+        .actions button { background:#123b32;color:#fff;border:0;padding:9px 16px;border-radius:4px;font-weight:bold; }
+        @media print { .actions { display:none; } }
       </style>
     </head>
     <body>
+      <div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div>
       <div class="receipt">
         <h1>★ STAR ELECTRONICS</h1>
         <div class="sub">INSTALLMENT COLLECTION RECEIPT</div>
@@ -3833,7 +3840,8 @@ document.querySelectorAll(".tile").forEach(tile => {
 // ========================================
 
 async function saveNewSale() {
-  if (!db) {
+  let deliveryPrintWindow = null;
+  if (!db) {}
     saleMessage("Database connection is not available.", true);
     return;
   }
@@ -3973,6 +3981,7 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
       ...guarantorCnics
     ].filter(cnic => cnic.length === 13);
 
+    deliveryPrintWindow = window.open("", "_blank", "width=800,height=900");
     const { data: blockedPeople, error: blockCheckError } = await db
       .from("star_blocked_cnics")
       .select("cnic, person_name")
@@ -4056,12 +4065,36 @@ p_recovery_person_id: saleField("saleRecovery") || null
       Number(data.remaining_balance || remaining).toLocaleString("en-PK")
     );
 
-    alert(
-      "Sale saved successfully!\nAccount Number: " +
-      (data.account_number || "-")
-    );
-
+    window.lastDeliverySlip = {
+      accountNumber: data.account_number || "-",
+      customerCode: data.customer_code || "-",
+      customerName: customer.full_name || "-",
+      fatherName: customer.father_name || "-",
+      cnic: customer.cnic || "-",
+      mobile: customer.mobile_1 || "-",
+      address: customer.home_address || "-",
+      branchName: document.getElementById("saleBranch")?.selectedOptions[0]?.textContent || "-",
+      saleDate: saleDate,
+      products: items.map(item => {
+        const product = (window.starSaleProducts || []).find(p => p.id === item.product_id);
+        return { name: product?.product_name || product?.name || product?.title || "Product", quantity: item.quantity };
+      }),
+      guarantors: guarantors,
+      advance: advance,
+      totalAmount: Number(data.total_amount || totalAmount),
+      monthlyInstallment: monthly,
+      duration: duration,
+      dueDay: dueDay,
+      remainingBalance: Number(data.remaining_balance ?? remaining),
+      marketingPerson: document.getElementById("saleMarketing")?.selectedOptions[0]?.textContent || "-",
+      inquiryPerson: document.getElementById("saleInquiry")?.selectedOptions[0]?.textContent || "-",
+      deliveryPerson: document.getElementById("saleDelivery")?.selectedOptions[0]?.textContent || "-",
+      recoveryPerson: document.getElementById("saleRecovery")?.selectedOptions[0]?.textContent || "-"
+    };
+    printDeliverySlip(deliveryPrintWindow);
+    deliveryPrintWindow = null;
   } catch (error) {
+    if (deliveryPrintWindow && !deliveryPrintWindow.closed) deliveryPrintWindow.close();
     saleMessage("SAVE FAILED: " + error.message, true);
     alert("Sale not saved:\n" + error.message);
   } finally {
@@ -4070,6 +4103,34 @@ p_recovery_person_id: saleField("saleRecovery") || null
       saveButton.textContent = "SAVE NEW SALE";
     }
   }
+}
+
+function printDeliverySlip(existingWindow) {
+  const slip = window.lastDeliverySlip;
+  if (!slip) { alert("پہلے سیل محفوظ کریں۔"); return; }
+  const w = existingWindow || window.open("", "_blank", "width=800,height=900");
+  if (!w) { alert("براہ کرم اس ویب سائٹ کے لیے Pop-ups کی اجازت دیں۔"); return; }
+  const safe = v => String(v ?? "-").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const money = v => Number(v || 0).toLocaleString("en-PK");
+  const products = (slip.products || []).map(x => "<tr><td>"+safe(x.name)+"</td><td>"+safe(x.quantity)+"</td></tr>").join("");
+  const guarantors = (slip.guarantors || []).map((g,i) => "<tr><td>"+(i+1)+"</td><td>"+safe(g.full_name)+"</td><td>"+safe(g.cnic)+"</td><td>"+safe(g.mobile_1)+"</td></tr>").join("");
+  let h = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Delivery Slip</title><style>';
+  h += 'body{font-family:Arial;color:#172033;padding:18px}.slip{max-width:760px;margin:auto;border:1px solid #123b32;padding:20px}';
+  h += 'h1{text-align:center;color:#123b32;font-size:23px;margin:0}h2{text-align:center;font-size:15px;margin:4px 0 16px}';
+  h += '.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;margin:12px 0}.field{border-bottom:1px dotted #bbb;padding:5px;font-size:12px}';
+  h += 'h3{font-size:13px;background:#eef3f1;padding:7px;color:#123b32}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:7px;text-align:left}';
+  h += '.totals{border:1px solid #aaa;padding:9px}.totals div{display:flex;justify-content:space-between;padding:4px;font-size:12px}.sign{display:flex;justify-content:space-between;margin-top:42px;font-size:12px}.sign span{border-top:1px solid #555;padding-top:6px;width:30%;text-align:center}';
+  h += '.actions{text-align:center;margin-bottom:14px}.actions button{background:#123b32;color:white;padding:9px 16px;border:0}@media print{.actions{display:none}body{padding:0}}</style></head><body>';
+  h += '<div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="slip"><h1>★ STAR ELECTRONICS</h1><h2>DELIVERY SLIP</h2>';
+  h += '<p><b>Account:</b> '+safe(slip.accountNumber)+' &nbsp; <b>Date:</b> '+safe(slip.saleDate)+'</p>';
+  h += '<div class="grid"><div class="field"><b>Customer:</b> '+safe(slip.customerName)+'</div><div class="field"><b>Customer Code:</b> '+safe(slip.customerCode)+'</div>';
+  h += '<div class="field"><b>Father Name:</b> '+safe(slip.fatherName)+'</div><div class="field"><b>CNIC:</b> '+safe(slip.cnic)+'</div><div class="field"><b>Mobile:</b> '+safe(slip.mobile)+'</div><div class="field"><b>Branch:</b> '+safe(slip.branchName)+'</div><div class="field" style="grid-column:1/-1"><b>Address:</b> '+safe(slip.address)+'</div></div>';
+  h += '<h3>PRODUCT DETAILS</h3><table><tr><th>Product</th><th>Quantity</th></tr>'+products+'</table>';
+  h += '<h3>PAYMENT / INSTALLMENT DETAILS</h3><div class="totals"><div><b>Total Amount</b><b>Rs '+money(slip.totalAmount)+'</b></div><div><span>Advance</span><span>Rs '+money(slip.advance)+'</span></div><div><span>Monthly Installment</span><span>Rs '+money(slip.monthlyInstallment)+'</span></div><div><span>Duration</span><span>'+safe(slip.duration)+' Months</span></div><div><span>Due Day</span><span>'+safe(slip.dueDay)+'</span></div><div><b>Remaining Balance</b><b>Rs '+money(slip.remainingBalance)+'</b></div></div>';
+  h += '<h3>GUARANTORS</h3><table><tr><th>#</th><th>Name</th><th>CNIC</th><th>Mobile</th></tr>'+(guarantors || '<tr><td colspan="4">No guarantor</td></tr>')+'</table>';
+  h += '<h3>STAFF DETAILS</h3><div class="grid"><div class="field">Marketing: '+safe(slip.marketingPerson)+'</div><div class="field">Inquiry: '+safe(slip.inquiryPerson)+'</div><div class="field">Delivery BM: '+safe(slip.deliveryPerson)+'</div><div class="field">Recovery: '+safe(slip.recoveryPerson)+'</div></div>';
+  h += '<div class="sign"><span>Customer Signature</span><span>Delivered By</span><span>Authorized Signature</span></div></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));</script></body></html>';
+  w.document.open();w.document.write(h);w.document.close();w.focus();
 }
 
   // ==================================
