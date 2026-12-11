@@ -2191,6 +2191,19 @@ const remaining = Math.max(0, total - paid);
       document.getElementById("recoveryMessage").textContent =
         "Account selected. Payment entry is the next step.";
     };
+        if (currentRole === "super_admin" && account.sale_status === "Active") {
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.textContent = "EDIT ACCOUNT";
+      editBtn.style.background = "#147a55";
+      editBtn.style.marginTop = "10px";
+
+      editBtn.onclick = function () {
+        openEditStarAccount(account);
+      };
+
+      card.appendChild(editBtn);
+    }
     if (currentRole === "super_admin" && account.sale_status === "Active") {
       const cancelBtn = document.createElement("button");
       cancelBtn.type = "button";
