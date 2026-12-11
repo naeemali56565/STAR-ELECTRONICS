@@ -3841,7 +3841,7 @@ document.querySelectorAll(".tile").forEach(tile => {
 
 async function saveNewSale() {
   let deliveryPrintWindow = null;
-  if (!db) {}
+  if (!db) {
     saleMessage("Database connection is not available.", true);
     return;
   }
@@ -4129,7 +4129,7 @@ function printDeliverySlip(existingWindow) {
   h += '<h3>PAYMENT / INSTALLMENT DETAILS</h3><div class="totals"><div><b>Total Amount</b><b>Rs '+money(slip.totalAmount)+'</b></div><div><span>Advance</span><span>Rs '+money(slip.advance)+'</span></div><div><span>Monthly Installment</span><span>Rs '+money(slip.monthlyInstallment)+'</span></div><div><span>Duration</span><span>'+safe(slip.duration)+' Months</span></div><div><span>Due Day</span><span>'+safe(slip.dueDay)+'</span></div><div><b>Remaining Balance</b><b>Rs '+money(slip.remainingBalance)+'</b></div></div>';
   h += '<h3>GUARANTORS</h3><table><tr><th>#</th><th>Name</th><th>CNIC</th><th>Mobile</th></tr>'+(guarantors || '<tr><td colspan="4">No guarantor</td></tr>')+'</table>';
   h += '<h3>STAFF DETAILS</h3><div class="grid"><div class="field">Marketing: '+safe(slip.marketingPerson)+'</div><div class="field">Inquiry: '+safe(slip.inquiryPerson)+'</div><div class="field">Delivery BM: '+safe(slip.deliveryPerson)+'</div><div class="field">Recovery: '+safe(slip.recoveryPerson)+'</div></div>';
-  h += '<div class="sign"><span>Customer Signature</span><span>Delivered By</span><span>Authorized Signature</span></div></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));</script></body></html>';
+  h += '<div class="sign"><span>Customer Signature</span><span>Delivered By</span><span>Authorized Signature</span></div></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
   w.document.open();w.document.write(h);w.document.close();w.focus();
 }
 
