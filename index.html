@@ -1004,7 +1004,8 @@ await Promise.all([
   db.from("star_payments")
     .select("received_amount")
     .eq("payment_type", "Installment")
-    .eq("payment_date", today),
+.eq("payment_date", today)
+.eq("is_reversed", false),
   db.from("star_sales")
     .select("id", {count:"exact", head:true})
     .eq("sale_status", "Active")
