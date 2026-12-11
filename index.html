@@ -1805,6 +1805,22 @@ async function searchCollectionReport() {
           </tbody>
         </table>
       </div>
+            <h4>CUSTOMER WISE COLLECTION</h4>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr>
+              <th>Account</th>
+              <th>Customer</th>
+              <th>Total Received</th>
+              <th>Receipts</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${customerSummaryHTML || '<tr><td colspan="4">No collection</td></tr>'}
+          </tbody>
+        </table>
+      </div>
       <h4>OFFICER WISE COLLECTION</h4>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;">
