@@ -2309,6 +2309,76 @@ const remaining = Math.max(0, total - paid);
 
       card.appendChild(cancelBtn);
     }
+        const historyTitle = document.createElement("h4");
+    historyTitle.textContent = "PAYMENT HISTORY";
+    historyTitle.style.marginTop = "15px";
+    card.appendChild(historyTitle);
+
+    const accountPayments = (paymentRecords || [])
+      .filter(payment => payment.sale_id === account.id)
+      .sort((a, b) => Number(b.receipt_number) - Number(a.receipt_number));
+
+    if (accountPayments.length === 0) {
+      const noPayments = document.createElement("p");
+      noPayments.textContent = "No payment history found.";
+      card.appendChild(noPayments);
+    }
+
+    accountPayments.forEach(payment => {
+      const paymentRow = document.createElement("div");
+      paymentRow.style.borderTop = "1px solid #ddd";
+      paymentRow.style.padding = "9px 0";
+
+      const paymentInfo = document.createElement("p");
+      paymentInfo.textContent =
+        "Receipt: " + payment.receipt_number +
+        " | " + payment.payment_type +
+        " | Rs " + Number(payment.received_amount || 0).toLocaleString("en-PK") +
+        " | " + (payment.payment_date || "-") +
+        " | " + (payment.is_reversed ? "REVERSED" : "ACTIVE");
+
+      if (payment.is_reversed) {
+        paymentInfo.style.color = "#b42318";
+      }
+
+      paymentRow.appendChild(paymentInfo);
+
+      if (currentRole === "super_admin" && !payment.is_reversed) {
+        const reverseBtn = document.createElement("button");
+        reverseBtn.type = "button";
+        reverseBtn.textContent = "REVERSE PAYMENT";
+        reverseBtn.style.background = "#b42318";
+
+        reverseBtn.onclick = async function () {
+          const reason = prompt("Payment reverse karne ki wajah likhein:");
+          if (!reason || !reason.trim()) return;
+
+          if (!confirm("Kya aap waqai ye payment reverse karna chahte hain?")) return;
+
+          reverseBtn.disabled = true;
+          reverseBtn.textContent = "REVERSING...";
+
+          const { error } = await db.rpc("reverse_star_payment", {
+            p_payment_id: payment.id,
+            p_reason: reason.trim()
+          });
+
+          if (error) {
+            alert("Payment reverse failed: " + error.message);
+            reverseBtn.disabled = false;
+            reverseBtn.textContent = "REVERSE PAYMENT";
+            return;
+          }
+
+          alert("Payment successfully reversed.");
+          await loadRecoveryAccounts(customer);
+        };
+
+        paymentRow.appendChild(reverseBtn);
+      }
+
+      card.appendChild(paymentRow);
+    });
     card.appendChild(info);
     card.appendChild(select);
     list.appendChild(card);
