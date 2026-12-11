@@ -2387,8 +2387,15 @@ const remaining = Math.max(0, total - paid);
           auditBox.style.borderRadius = "6px";
 
           const auditTitle = document.createElement("strong");
-          auditTitle.textContent = "EDIT HISTORY";
+                    auditTitle.textContent =
+            log.action_type === "REVERSE"
+              ? "PAYMENT REVERSAL HISTORY"
+              : "PAYMENT EDIT HISTORY";
           auditBox.appendChild(auditTitle);
+
+          const reasonInfo = document.createElement("p");
+          reasonInfo.textContent = "Reason: " + (log.reason || "-");
+          auditBox.appendChild(reasonInfo);
 
           const oldInfo = document.createElement("p");
           oldInfo.textContent =
