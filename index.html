@@ -1110,7 +1110,29 @@ function editRateProduct(productId) {
     block: "start"
   });
 }
+function calculatePlanMonthlyPreview() {
+  const duration = Number(document.getElementById("planDuration").value);
+  const amount = Number(document.getElementById("planAmount").value);
+  const advance = Number(document.getElementById("planAdvance").value || 0);
+  const preview = document.getElementById("planMonthlyPreview");
 
+  if (
+    !Number.isInteger(duration) ||
+    duration < 1 ||
+    amount <= 0 ||
+    advance < 0 ||
+    advance >= amount
+  ) {
+    preview.value = "";
+    return;
+  }
+
+  const monthly = (amount - advance) / duration;
+
+  preview.value = "Rs " + monthly.toLocaleString("en-PK", {
+    maximumFractionDigits: 2
+  });
+}
 async function saveInstallmentPlan() {
   const message = document.getElementById("planMessage");
 
