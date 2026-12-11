@@ -2374,6 +2374,40 @@ const remaining = Math.max(0, total - paid);
         reverseReason.style.fontWeight = "bold";
         paymentRow.appendChild(reverseReason);
       }
+            if (currentRole === "super_admin") {
+        const paymentLogs = paymentEditLogs.filter(
+          log => log.payment_id === payment.id
+        );
+
+        paymentLogs.forEach(log => {
+          const auditBox = document.createElement("div");
+          auditBox.style.background = "#f1f1f1";
+          auditBox.style.padding = "8px";
+          auditBox.style.marginTop = "6px";
+          auditBox.style.borderRadius = "6px";
+
+          const auditTitle = document.createElement("strong");
+          auditTitle.textContent = "EDIT HISTORY";
+          auditBox.appendChild(auditTitle);
+
+          const oldInfo = document.createElement("p");
+          oldInfo.textContent =
+            "Old: " + JSON.stringify(log.old_data || {});
+          auditBox.appendChild(oldInfo);
+
+          const newInfo = document.createElement("p");
+          newInfo.textContent =
+            "New: " + JSON.stringify(log.new_data || {});
+          auditBox.appendChild(newInfo);
+
+          const auditDate = document.createElement("p");
+          auditDate.textContent =
+            "Edited: " + new Date(log.performed_at).toLocaleString();
+          auditBox.appendChild(auditDate);
+
+          paymentRow.appendChild(auditBox);
+        });
+      }
       if (currentRole === "super_admin" && !payment.is_reversed) {
             const editBtn = document.createElement("button");
         editBtn.type = "button";
