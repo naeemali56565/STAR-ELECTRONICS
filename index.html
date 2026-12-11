@@ -2158,7 +2158,6 @@ const remaining = Math.max(0, total - paid);
       ["Remaining Balance", "Rs " + balance.toLocaleString("en-PK")],
       ["Account Status", account.sale_status || "-"]
     ];
-    async function loadRecoveryAccounts(customer) {
 
     rows.forEach(([label, value]) => {
       const row = document.createElement("p");
