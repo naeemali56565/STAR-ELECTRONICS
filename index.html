@@ -1000,6 +1000,56 @@ showLogin();
 return;
 }
 
+// GLOBAL BRANCH ACCESS SETUP
+const branchSelector = document.getElementById("globalBranchSelector");
+const branchSelect = document.getElementById("globalBranchSelect");
+
+window.starSelectedBranchId = "all";
+window.starCurrentUserRole = roleData;
+
+if (roleData === "super_admin") {
+  const { data: branches, error: branchesError } = await db
+    .from("star_branches")
+    .select("id,branch_name")
+    .order("branch_name");
+
+  if (branchesError) {
+    document.getElementById("message").textContent =
+      "Branch loading error: " + branchesError.message;
+    return;
+  }
+
+  branchSelect.innerHTML =
+    '<option value="all">ALL BRANCHES</option>';
+
+  (branches || []).forEach(branch => {
+    const option = document.createElement("option");
+    option.value = branch.id;
+    option.textContent = branch.branch_name;
+    branchSelect.appendChild(option);
+  });
+
+  branchSelector.style.display = "block";
+
+  branchSelect.onchange = function () {
+    window.starSelectedBranchId = this.value;
+  };
+
+} else {
+  const { data: branchId, error: branchError } =
+    await db.rpc("current_user_branch_id");
+
+  if (branchError || !branchId) {
+    document.getElementById("message").textContent =
+      "Your branch could not be identified.";
+    return;
+  }
+
+  window.starSelectedBranchId = branchId;
+  branchSelector.style.display = "none";
+}
+// END GLOBAL BRANCH ACCESS SETUP
+
 document.getElementById("loginArea").style.display="none";
 document.getElementById("dashboard").style.display="block";
 document.getElementById("moduleArea").style.display="none";
