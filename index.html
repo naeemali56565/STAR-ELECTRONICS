@@ -1643,7 +1643,23 @@ async function searchCollectionReport() {
     const reversedTotal = reversedPayments.reduce(
       (sum, p) => sum + Number(p.received_amount || 0), 0
     );
+    const officerTotals = {};
 
+    activePayments.forEach(p => {
+      const officerName = employeeMap[p.received_by] || "Unknown";
+      officerTotals[officerName] =
+        (officerTotals[officerName] || 0) +
+        Number(p.received_amount || 0);
+    });
+
+    const officerSummaryHTML = Object.entries(officerTotals)
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, amount]) =>
+        `<tr>
+          <td>${name}</td>
+          <td>Rs. ${amount.toLocaleString()}</td>
+        </tr>`
+      ).join("");
     summary.style.display = "block";
     summary.innerHTML = `
       <h3>COLLECTION SUMMARY</h3>
