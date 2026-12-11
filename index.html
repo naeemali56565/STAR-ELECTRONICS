@@ -2064,7 +2064,7 @@ async function loadRecoveryAccounts(customer) {
   if (!list) return;
 
   list.textContent = "Loading customer accounts...";
-
+const { data: currentRole } = await db.rpc("current_user_role");
     const { data: accounts, error } = await db
     .from("star_sales")
     .select("*")
