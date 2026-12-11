@@ -1643,6 +1643,26 @@ async function searchCollectionReport() {
     const reversedTotal = reversedPayments.reduce(
       (sum, p) => sum + Number(p.received_amount || 0), 0
     );
+        const dailyTotals = {};
+
+    activePayments.forEach(p => {
+      const date = p.payment_date || "Unknown";
+      if (!dailyTotals[date]) {
+        dailyTotals[date] = { amount: 0, receipts: 0 };
+      }
+      dailyTotals[date].amount += Number(p.received_amount || 0);
+      dailyTotals[date].receipts += 1;
+    });
+
+    const dailySummaryHTML = Object.entries(dailyTotals)
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([date, data]) =>
+        `<tr>
+          <td>${date}</td>
+          <td>Rs. ${data.amount.toLocaleString()}</td>
+          <td>${data.receipts}</td>
+        </tr>`
+      ).join("");
     const officerTotals = {};
 
     activePayments.forEach(p => {
