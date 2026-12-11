@@ -2344,6 +2344,52 @@ const remaining = Math.max(0, total - paid);
       paymentRow.appendChild(paymentInfo);
 
       if (currentRole === "super_admin" && !payment.is_reversed) {
+            const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.textContent = "EDIT PAYMENT";
+        editBtn.style.background = "#147a55";
+
+        editBtn.onclick = async function () {
+          const newDate = prompt(
+            "Payment date (YYYY-MM-DD):",
+            payment.payment_date || ""
+          );
+          if (!newDate) return;
+
+          const newMethod = prompt(
+            "Payment method:",
+            payment.payment_method || ""
+          );
+          if (!newMethod || !newMethod.trim()) return;
+
+          const newRemarks = prompt(
+            "Remarks:",
+            payment.remarks || ""
+          );
+          if (newRemarks === null) return;
+
+          editBtn.disabled = true;
+          editBtn.textContent = "UPDATING...";
+
+          const { error } = await db.rpc("edit_star_payment_details", {
+            p_payment_id: payment.id,
+            p_payment_date: newDate,
+            p_payment_method: newMethod.trim(),
+            p_remarks: newRemarks.trim()
+          });
+
+          if (error) {
+            alert("Payment edit failed: " + error.message);
+            editBtn.disabled = false;
+            editBtn.textContent = "EDIT PAYMENT";
+            return;
+          }
+
+          alert("Payment details updated successfully.");
+          await loadRecoveryAccounts(customer);
+        };
+
+        paymentRow.appendChild(editBtn);
         const reverseBtn = document.createElement("button");
         reverseBtn.type = "button";
         reverseBtn.textContent = "REVERSE PAYMENT";
