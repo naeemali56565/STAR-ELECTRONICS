@@ -203,11 +203,11 @@ FORGOT PASSWORD?
   <div class="report-module-layout">
     <aside class="report-module-menu">
       <h3>COLLECTION REPORTS</h3>
-      <button type="button" class="report-menu-button active" onclick="showCollectionReportView('payment-history', this)">📜 PAYMENT HISTORY</button>
+      <button type="button" class="report-menu-button active" onclick="loadCollectionReportView('payment-history', this)">📜 PAYMENT HISTORY</button>
       <button type="button" class="report-menu-button" onclick="loadTodayCollectionReport(this)">📅 TODAY COLLECTION</button>
       <button type="button" class="report-menu-button" onclick="showCollectionReportView('date-wise', this)">🗓 DATE-WISE COLLECTION</button>
-      <button type="button" class="report-menu-button" onclick="showCollectionReportView('summary', this)">📊 COLLECTION SUMMARY</button>
-      <button type="button" class="report-menu-button" onclick="showCollectionReportView('officer-wise', this)">👤 OFFICER-WISE COLLECTION</button>
+      <button type="button" class="report-menu-button" onclick="loadCollectionReportView('summary', this)">📊 COLLECTION SUMMARY</button>
+      <button type="button" class="report-menu-button" onclick="loadCollectionReportView('officer-wise', this)">👤 OFFICER-WISE COLLECTION</button>
     </aside>
 
     <div class="report-module-content" id="collectionReportPanel">
@@ -1602,6 +1602,18 @@ function showCollectionReportView(view, button) {
     const active = buttons.find(btn => btn.getAttribute("onclick")?.includes("'" + view + "'"));
     if (active) active.classList.add("active");
   }
+}
+
+async function loadCollectionReportView(view, button) {
+  const from = document.getElementById("collectionFromDate");
+  const to = document.getElementById("collectionToDate");
+  if (!from.value || !to.value) {
+    const today = collectionReportDateToday();
+    from.value = today;
+    to.value = today;
+  }
+  showCollectionReportView(view, button);
+  await searchCollectionReport();
 }
 
 function collectionReportDateToday() {
