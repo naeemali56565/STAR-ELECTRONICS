@@ -442,6 +442,14 @@ FORGOT PASSWORD?
   🟢 UNBLOCK CNIC
 </button>
 
+    <hr>
+    <h3>📜 BLOCK / UNBLOCK HISTORY</h3>
+    <p>اوپر CNIC نمبر درج کریں، پھر نیچے SEARCH HISTORY دبائیں۔</p>
+    <button type="button" onclick="searchBlockedCnicHistory()">
+      🔎 SEARCH HISTORY
+    </button>
+    <div id="blockCnicHistoryResults" style="overflow-x:auto;margin-top:12px;"></div>
+
     <p id="blockCnicMessage"></p>
   </div>
 
@@ -5532,11 +5540,22 @@ function normalizeBlockedCnic(value) {
   return String(value || "").replace(/\D/g, "");
 }
 
+function formatBlockedDate(value) {
+  if (!value) return "-";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString("en-GB");
+}
+
+function escapeBlockedText(value) {
+  return String(value ?? "-").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[char]));
+}
+
 async function searchBlockedCnic() {
   const cnic = normalizeBlockedCnic(
     document.getElementById("blockCnicInput").value
   );
-
   const resultBox = document.getElementById("blockCnicSearchResult");
   const message = document.getElementById("blockCnicMessage");
 
@@ -5553,55 +5572,107 @@ async function searchBlockedCnic() {
       .from("star_blocked_cnics")
       .select("*")
       .eq("cnic", cnic)
-      .eq("is_blocked", true)
-      .order("block_date", { ascending: false })
-      .limit(1);
+      .order("block_date", { ascending: false });
 
     if (error) throw error;
 
-    let personName = "";
-
-    const customer = await db
-      .from("star_customers")
-      .select("full_name")
-      .eq("cnic", cnic)
-      .limit(1);
-
-    const guarantor = await db
-      .from("star_guarantors")
-      .select("full_name")
-      .eq("cnic", cnic)
-      .limit(1);
-
-    personName =
+    const customer = await db.from("star_customers")
+      .select("full_name").eq("cnic", cnic).limit(1);
+    const guarantor = await db.from("star_guarantors")
+      .select("full_name").eq("cnic", cnic).limit(1);
+    const personName =
+      data?.[0]?.person_name ||
       customer.data?.[0]?.full_name ||
-      guarantor.data?.[0]?.full_name ||
-      "";
+      guarantor.data?.[0]?.full_name || "";
 
-    if (data && data.length > 0) {
-      document.getElementById("blockPersonName").value =
-        data[0].person_name || personName;
+    document.getElementById("blockPersonName").value = personName;
+    const active = (data || []).find(row => row.is_blocked === true);
+    const latest = data?.[0];
 
+    if (active) {
       resultBox.innerHTML =
         '<div style="background:#b42318;color:white;padding:12px;border-radius:8px;">' +
         '<b>🔴 CNIC IS BLOCKED</b><br>' +
-        'Name: ' + safe(data[0].person_name || "-") + '<br>' +
-        'Reason: ' + safe(data[0].block_reason || "-") +
+        'Name: ' + escapeBlockedText(active.person_name || personName || "-") + '<br>' +
+        'Blocked Since: ' + escapeBlockedText(formatBlockedDate(active.block_date)) + '<br>' +
+        'Reason: ' + escapeBlockedText(active.block_reason || "-") +
         '</div>';
-
       message.textContent = "Blocked CNIC found.";
     } else {
-      document.getElementById("blockPersonName").value = personName;
-
       resultBox.innerHTML =
         '<div style="background:#198754;color:white;padding:12px;border-radius:8px;">' +
-        '<b>🟢 CNIC IS NOT BLOCKED</b></div>';
-
-      message.textContent = "CNIC is available for blocking.";
+        '<b>🟢 CNIC IS NOT BLOCKED</b><br>' +
+        'Name: ' + escapeBlockedText(personName || "-") + '<br>' +
+        (latest ? 'Last Blocked: ' + escapeBlockedText(formatBlockedDate(latest.block_date)) + '<br>' +
+          'Last Unblocked: ' + escapeBlockedText(formatBlockedDate(latest.unblock_date)) : 'No previous block record found.') +
+        '</div>';
+      message.textContent = latest
+        ? "CNIC is not blocked now. Previous block record is available."
+        : "CNIC is available for blocking.";
     }
-
   } catch (error) {
     message.textContent = "Search Error: " + error.message;
+  }
+}
+
+async function searchBlockedCnicHistory() {
+  const cnic = normalizeBlockedCnic(
+    document.getElementById("blockCnicInput").value
+  );
+  const historyBox = document.getElementById("blockCnicHistoryResults");
+  const message = document.getElementById("blockCnicMessage");
+
+  if (cnic.length !== 13) {
+    message.textContent = "Please enter valid 13 digit CNIC to search history.";
+    return;
+  }
+
+  historyBox.innerHTML = "Loading block / unblock history...";
+  try {
+    const { data, error } = await db
+      .from("star_blocked_cnics")
+      .select("*")
+      .eq("cnic", cnic)
+      .order("block_date", { ascending: false });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      historyBox.innerHTML = '<p style="padding:10px;">No block / unblock history found for this CNIC.</p>';
+      message.textContent = "No history found.";
+      return;
+    }
+
+    const rows = data.map((row, index) =>
+      '<tr>' +
+      '<td>' + (index + 1) + '</td>' +
+      '<td style="font-weight:bold;color:' + (row.is_blocked ? '#b42318' : '#198754') + ';">' +
+        (row.is_blocked ? 'BLOCKED' : 'UNBLOCKED') + '</td>' +
+      '<td>' + escapeBlockedText(formatBlockedDate(row.block_date)) + '</td>' +
+      '<td>' + escapeBlockedText(formatBlockedDate(row.unblock_date)) + '</td>' +
+      '<td>' + escapeBlockedText(row.block_reason || '-') + '</td>' +
+      '<td>' + escapeBlockedText(row.unblock_reason || '-') + '</td>' +
+      '<td>' + escapeBlockedText(row.blocked_by || '-') + '</td>' +
+      '</tr>'
+    ).join("");
+
+    historyBox.innerHTML =
+      '<div style="overflow-x:auto;">' +
+      '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
+      '<thead><tr style="background:#e8eef5;">' +
+      '<th style="border:1px solid #ccd5df;padding:8px;">#</th>' +
+      '<th style="border:1px solid #ccd5df;padding:8px;">Status</th>' +
+      '<th style="border:1px solid #ccd5df;padding:8px;">Blocked Date</th>' +
+      '<th style="border:1px solid #ccd5df;padding:8px;">Unblocked Date</th>' +
+      '<th style="border:1px solid #ccd5df;padding:8px;">Block Reason</th>' +
+      '<th style="border:1px solid #ccd5df;padding:8px;">Unblock Reason</th>' +
+      '<th style="border:1px solid #ccd5df;padding:8px;">Blocked By</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+
+    message.textContent = data.length + " block / unblock history record(s) found.";
+  } catch (error) {
+    historyBox.textContent = "History Search Error: " + error.message;
+    message.textContent = "History Search Error: " + error.message;
   }
 }
 
