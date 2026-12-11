@@ -2191,7 +2191,40 @@ const remaining = Math.max(0, total - paid);
       document.getElementById("recoveryMessage").textContent =
         "Account selected. Payment entry is the next step.";
     };
+    if (currentRole === "super_admin" && account.sale_status === "Active") {
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.textContent = "CANCEL ACCOUNT";
+      cancelBtn.style.background = "#b42318";
+      cancelBtn.style.marginTop = "10px";
 
+      cancelBtn.onclick = async function () {
+        const reason = prompt("Account cancel karne ki wajah likhein:");
+        if (!reason || !reason.trim()) return;
+
+        if (!confirm("Kya aap waqai ye account cancel karna chahte hain?")) return;
+
+        cancelBtn.disabled = true;
+        cancelBtn.textContent = "CANCELLING...";
+
+        const { data, error } = await db.rpc("cancel_star_sale", {
+          p_sale_id: account.id,
+          p_reason: reason.trim()
+        });
+
+        if (error) {
+          alert("Cancellation failed: " + error.message);
+          cancelBtn.disabled = false;
+          cancelBtn.textContent = "CANCEL ACCOUNT";
+          return;
+        }
+
+        alert("Account successfully cancelled.");
+        await loadRecoveryAccounts(customer);
+      };
+
+      card.appendChild(cancelBtn);
+    }
     card.appendChild(info);
     card.appendChild(select);
     list.appendChild(card);
