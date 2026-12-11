@@ -38,6 +38,9 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 .report-menu-button{width:100%;text-align:left;background:#e2eee8;color:#123b32;border:1px solid #cbded3;margin-bottom:8px;padding:12px}
 .report-menu-button.active{background:#147a55;color:#fff}
 .report-module-content{min-width:0}
+.collection-report-view-hidden{display:none!important}
+.report-module-menu .report-menu-button{font-size:13px}
+#collectionPrintButton{background:#123b32;color:#fff}
 @media(max-width:649px){.report-module-layout{grid-template-columns:1fr}.report-module-menu{width:100%}}
 
 @media(min-width:650px){
@@ -199,25 +202,29 @@ FORGOT PASSWORD?
 
   <div class="report-module-layout">
     <aside class="report-module-menu">
-      <h3>REPORT MENU</h3>
-      <button type="button" class="report-menu-button active"
-        onclick="showCollectionReportPanel()">💰 COLLECTION REPORT</button>
+      <h3>COLLECTION REPORTS</h3>
+      <button type="button" class="report-menu-button active" onclick="showCollectionReportView('payment-history', this)">📜 PAYMENT HISTORY</button>
+      <button type="button" class="report-menu-button" onclick="loadTodayCollectionReport(this)">📅 TODAY COLLECTION</button>
+      <button type="button" class="report-menu-button" onclick="showCollectionReportView('date-wise', this)">🗓 DATE-WISE COLLECTION</button>
+      <button type="button" class="report-menu-button" onclick="showCollectionReportView('summary', this)">📊 COLLECTION SUMMARY</button>
+      <button type="button" class="report-menu-button" onclick="showCollectionReportView('officer-wise', this)">👤 OFFICER-WISE COLLECTION</button>
     </aside>
 
     <div class="report-module-content" id="collectionReportPanel">
       <div class="card">
         <h3>💰 COLLECTION REPORT</h3>
-        <button type="button" onclick="loadTodayCollectionReport()">TODAY COLLECTION</button>
-        <hr>
-        <h3>DATE-WISE COLLECTION</h3>
-        <label>From Date</label>
-        <input type="date" id="collectionFromDate">
-        <label>To Date</label>
-        <input type="date" id="collectionToDate">
-        <button type="button" onclick="searchCollectionReport()">SEARCH COLLECTION</button>
+        <div id="collectionDateControls" class="card">
+          <h3>DATE RANGE</h3>
+          <label>From Date</label>
+          <input type="date" id="collectionFromDate">
+          <label>To Date</label>
+          <input type="date" id="collectionToDate">
+          <button type="button" onclick="searchCollectionReport()">SEARCH COLLECTION</button>
+        </div>
         <div id="collectionReportMessage"></div>
-        <button type="button" onclick="printCollectionReport()">🖨 PRINT / SAVE PDF</button>
+        <button type="button" id="collectionPrintButton" onclick="printCollectionReport()">🖨 PRINT / SAVE PDF</button>
         <div id="collectionReportSummary" class="card" style="display:none;"></div>
+        <div id="collectionOfficerSummary" class="card" style="display:none;"></div>
         <div id="collectionReportResults"></div>
       </div>
     </div>
@@ -1574,6 +1581,29 @@ document.getElementById("productsModule").style.display =
   if (panel) panel.style.display = "block";
 }
 
+function showCollectionReportView(view, button) {
+  window.collectionReportView = view;
+  const summary = document.getElementById("collectionReportSummary");
+  const results = document.getElementById("collectionReportResults");
+  const officer = document.getElementById("collectionOfficerSummary");
+  const controls = document.getElementById("collectionDateControls");
+  const show = (el, visible) => {
+    if (!el) return;
+    el.classList.toggle("collection-report-view-hidden", !visible);
+  };
+  show(summary, view === "summary" || view === "date-wise" || view === "today");
+  show(results, view === "payment-history" || view === "date-wise" || view === "today");
+  show(officer, view === "officer-wise");
+  show(controls, view === "date-wise" || view === "payment-history");
+  document.querySelectorAll(".report-menu-button").forEach(btn => btn.classList.remove("active"));
+  if (button) button.classList.add("active");
+  else {
+    const buttons = Array.from(document.querySelectorAll(".report-menu-button"));
+    const active = buttons.find(btn => btn.getAttribute("onclick")?.includes("'" + view + "'"));
+    if (active) active.classList.add("active");
+  }
+}
+
 function collectionReportDateToday() {
   const d = new Date();
   return d.getFullYear() + "-" +
@@ -1581,10 +1611,11 @@ function collectionReportDateToday() {
     String(d.getDate()).padStart(2, "0");
 }
 
-async function loadTodayCollectionReport() {
+async function loadTodayCollectionReport(button) {
   const today = collectionReportDateToday();
   document.getElementById("collectionFromDate").value = today;
   document.getElementById("collectionToDate").value = today;
+  showCollectionReportView("today", button);
   await searchCollectionReport();
 }
 
@@ -1832,17 +1863,22 @@ async function searchCollectionReport() {
 
     activePayments.forEach(p => {
       const officerName = employeeMap[p.received_by] || "Unknown";
-      officerTotals[officerName] =
-        (officerTotals[officerName] || 0) +
-        Number(p.received_amount || 0);
+      if (!officerTotals[officerName]) {
+        officerTotals[officerName] = { amount: 0, receipts: 0, installments: 0 };
+      }
+      officerTotals[officerName].amount += Number(p.received_amount || 0);
+      officerTotals[officerName].receipts += 1;
+      if (p.payment_type === "Installment") officerTotals[officerName].installments += 1;
     });
 
     const officerSummaryHTML = Object.entries(officerTotals)
-      .sort((a, b) => b[1] - a[1])
-      .map(([name, amount]) =>
+      .sort((a, b) => b[1].amount - a[1].amount)
+      .map(([name, data]) =>
         `<tr>
           <td>${name}</td>
-          <td>Rs. ${amount.toLocaleString()}</td>
+          <td>${data.installments}</td>
+          <td>${data.receipts}</td>
+          <td>Rs. ${data.amount.toLocaleString()}</td>
         </tr>`
       ).join("");
     summary.style.display = "block";
@@ -1937,15 +1973,28 @@ async function searchCollectionReport() {
           <thead>
             <tr>
               <th>Recovery Officer</th>
+              <th>Installment Entries</th>
+              <th>Total Receipts</th>
               <th>Total Collection</th>
             </tr>
           </thead>
           <tbody>
-            ${officerSummaryHTML || '<tr><td colspan="2">No collection</td></tr>'}
+            ${officerSummaryHTML || '<tr><td colspan="4">No collection</td></tr>'}
           </tbody>
         </table>
       </div>
     `;
+    const officerPanel = document.getElementById("collectionOfficerSummary");
+    officerPanel.innerHTML = `
+      <h3>OFFICER-WISE COLLECTION</h3>
+      <p>Period: ${fromDate} to ${toDate}</p>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead><tr><th>Recovery Officer</th><th>Installment Entries</th><th>Total Receipts</th><th>Total Collection</th></tr></thead>
+          <tbody>${officerSummaryHTML || '<tr><td colspan="4">No collection</td></tr>'}</tbody>
+        </table>
+      </div>`;
+    officerPanel.style.display = "block";
 
     if (!paymentRows.length) {
       results.textContent = "اس تاریخ میں کوئی Collection ریکارڈ نہیں ملا۔";
@@ -2000,6 +2049,7 @@ async function searchCollectionReport() {
     html += "</tbody></table></div>";
     results.innerHTML = html;
     msg.textContent = "Collection report loaded successfully.";
+    showCollectionReportView(window.collectionReportView || "date-wise");
 
   } catch (error) {
     msg.textContent = "Report Error: " + error.message;
@@ -2060,7 +2110,7 @@ function universalPrintReport(sectionIds, reportTitle) {
 
 function printCollectionReport() {
   universalPrintReport(
-    ["collectionReportSummary", "collectionReportResults"],
+    ["collectionReportSummary", "collectionOfficerSummary", "collectionReportResults"],
     "COLLECTION REPORT"
   );
 }
