@@ -2342,7 +2342,23 @@ const remaining = Math.max(0, total - paid);
       }
 
       paymentRow.appendChild(paymentInfo);
+      const paymentDetails = document.createElement("p");
+      paymentDetails.style.fontSize = "13px";
+      paymentDetails.style.margin = "5px 0";
+      paymentDetails.textContent =
+        "Method: " + (payment.payment_method || "-") +
+        " | Remarks: " + (payment.remarks || "-");
 
+      paymentRow.appendChild(paymentDetails);
+
+      if (payment.is_reversed && payment.reversal_reason) {
+        const reverseReason = document.createElement("p");
+        reverseReason.textContent =
+          "Reverse Reason: " + payment.reversal_reason;
+        reverseReason.style.color = "#b42318";
+        reverseReason.style.fontWeight = "bold";
+        paymentRow.appendChild(reverseReason);
+      }
       if (currentRole === "super_admin" && !payment.is_reversed) {
             const editBtn = document.createElement("button");
         editBtn.type = "button";
