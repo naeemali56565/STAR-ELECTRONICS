@@ -1979,22 +1979,7 @@ async function searchCollectionReport() {
           </tbody>
         </table>
       </div>
-      <h4>OFFICER WISE COLLECTION</h4>
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;">
-          <thead>
-            <tr>
-              <th>Recovery Officer</th>
-              <th>Installment Entries</th>
-              <th>Total Receipts</th>
-              <th>Total Collection</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${officerSummaryHTML || '<tr><td colspan="4">No collection</td></tr>'}
-          </tbody>
-        </table>
-      </div>
+
     `;
     const officerPanel = document.getElementById("collectionOfficerSummary");
     officerPanel.innerHTML = `
