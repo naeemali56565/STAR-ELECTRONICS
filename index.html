@@ -1670,6 +1670,20 @@ async function searchCollectionReport() {
       <p>Active Receipts: ${activePayments.length}</p>
       <p>Reversed Receipts: ${reversedPayments.length}</p>
       <p>Reversed Amount (Excluded): Rs. ${reversedTotal.toLocaleString()}</p>
+      <h4>OFFICER WISE COLLECTION</h4>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr>
+              <th>Recovery Officer</th>
+              <th>Total Collection</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${officerSummaryHTML || '<tr><td colspan="2">No collection</td></tr>'}
+          </tbody>
+        </table>
+      </div>
     `;
 
     if (!paymentRows.length) {
