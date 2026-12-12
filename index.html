@@ -573,6 +573,10 @@ FORGOT PASSWORD?
 <div id="newSaleModule" style="display:none;">
 
 <h2>NEW SALE</h2>
+<h3>Sale Type</h3>
+<label>Select Sale Type</label>
+<select id="saleType" onchange="toggleNewSaleType()"><option value="Installment">Installment Sale</option><option value="Cash">Cash Sale</option></select>
+<div id="cashSalePaymentFields" style="display:none;"><label>Cash Payment Method</label><select id="cashSalePaymentMethod"><option value="Cash">Cash</option><option value="JazzCash">JazzCash</option><option value="Easypaisa">Easypaisa</option><option value="Bank Transfer">Bank Transfer</option></select><p>Cash Sale میں مکمل رقم ایک ہی دفعہ وصول ہوگی۔</p></div>
 <h3>Sale Details</h3>
 <input type="hidden" id="saleBranch">
 
@@ -620,6 +624,7 @@ FORGOT PASSWORD?
 
 <hr>
 
+<div id="saleInstallmentOnly">
 <h3>Guarantor Details</h3>
 
 <div id="saleGuarantors">
@@ -700,6 +705,7 @@ FORGOT PASSWORD?
 <label>Security Remarks</label>
 <textarea id="saleSecurityRemarks" placeholder="Security Remarks"></textarea>
 
+</div>
 <hr>
 
 <h3>Products</h3>
@@ -725,6 +731,7 @@ FORGOT PASSWORD?
 
 <hr>
 
+<div id="salePlanOnly">
 <h3>Installment Plan</h3>
 
 <label>Advance Amount</label>
@@ -752,8 +759,9 @@ FORGOT PASSWORD?
 <hr>
 
 
+</div>
 <h3>Staff Details</h3>
-
+<label>Sales Person</label><select id="saleSeller"><option value="">Select Sales Person</option></select>
 <label>Marketing Person</label>
 <select id="saleMarketing">
   <option value="">Select Marketing Person</option>
@@ -1882,7 +1890,7 @@ async function searchSaleInquiryReport() {
       db.from("star_branches").select("id,branch_name").eq("id", branchId).single(),
       db.from("star_employees").select("*").eq("branch_id", branchId).order("employee_name"),
       db.from("star_sales")
-        .select("id,branch_id,sale_date,total_amount,marketing_officer_id,inquiry_person_id")
+        .select("id,branch_id,sale_date,total_amount,sale_type,marketing_officer_id,inquiry_person_id")
         .eq("branch_id", branchId)
         .gte("sale_date", fromDate)
         .lte("sale_date", toDate)
@@ -1915,7 +1923,8 @@ async function searchSaleInquiryReport() {
             marketing: 0, inquiry: 0, cashSale: 0
           };
         }
-        totalsByEmployee[marketingId].marketing += amount;
+        if (sale.sale_type === "Cash") totalsByEmployee[marketingId].cashSale += amount;
+        else totalsByEmployee[marketingId].marketing += amount;
       }
       if (inquiryId) {
         if (!totalsByEmployee[inquiryId]) {
@@ -1982,7 +1991,7 @@ async function searchSaleInquiryReport() {
       '<td>' + fmt(totals.inquiry) + '</td><td>' + fmt(totals.inquiryIncentive) + '</td>' +
       '<td>' + fmt(totals.cashSale) + '</td><td>' + fmt(totals.cashSaleIncentive) + '</td></tr>';
     html += '</tbody></table></div>';
-    html += '<p style="font-size:12px;color:#9a3412;margin-top:10px;">نوٹ: موجودہ New Sale فارم میں Cash Sale کی الگ انٹری موجود نہیں، اس لیے Cash Sale اور اس کا Incentive فی الحال صفر دکھایا گیا ہے۔</p>';
+    html += '<p style="font-size:12px;color:#475569;margin-top:10px;">Cash Sale کی رقم Marketing Person کے Cash Sale کالم میں شمار کی گئی ہے؛ Cash Sale Incentive ایک فیصد ہے۔</p>';
     target.innerHTML = html;
     message.textContent = "Branch: " + branch.branch_name + " | " + (sales || []).length + " sales records | رپورٹ تیار ہے۔";
   } catch (error) {
@@ -3927,6 +3936,7 @@ async function loadNewSaleOptions() {
   }
 
   await loadSaleEmployees();
+  toggleNewSaleType();
 
   saleMessage("Products loaded for selected branch.");
 }
@@ -3935,6 +3945,7 @@ async function loadSaleEmployees() {
   const branchId = saleField("saleBranch");
 
   const staffFields = [
+    "saleSeller",
     "saleMarketing",
     "saleInquiry",
     "saleDelivery",
@@ -3986,6 +3997,7 @@ async function loadSaleEmployees() {
     );
   }
 
+  fillSaleSelect("saleSeller", employees, employee => employee.employee_name + (employee.designation ? " - " + employee.designation : ""));
   staffList("saleMarketing", ["marketing"]);
   staffList("saleInquiry", ["inquiry", "enquiry"]);
   staffList("saleDelivery", ["delivery"]);
@@ -4046,11 +4058,19 @@ document.querySelectorAll(".tile").forEach(tile => {
   }
 });
 
+function toggleNewSaleType() {
+  const cash = saleField("saleType") === "Cash";
+  document.getElementById("saleInstallmentOnly").style.display = cash ? "none" : "block";
+  document.getElementById("salePlanOnly").style.display = cash ? "none" : "block";
+  document.getElementById("cashSalePaymentFields").style.display = cash ? "block" : "none";
+}
+
 // ========================================
 // SAVE NEW SALE
 // ========================================
 
 async function saveNewSale() {
+  if (saleField("saleType") === "Cash") { await saveNewCashSale(); return; }
   let deliveryPrintWindow = null;
   if (!db) {
     saleMessage("Database connection is not available.", true);
@@ -4316,6 +4336,55 @@ p_recovery_person_id: saleField("saleRecovery") || null
   }
 }
 
+async function saveNewCashSale() {
+  let w=null;
+  const btn=document.querySelector('#newSaleModule button[onclick="saveNewSale()"]');
+  if(!db){saleMessage("Database connection is not available.",true);return;}
+  if(btn){btn.disabled=true;btn.textContent="PLEASE WAIT...";}
+  try{
+    const branch=saleField("saleBranch"),name=saleField("saleCustomerName"),seller=saleField("saleSeller")||null;
+    const date=saleField("saleDate")||new Date().toISOString().slice(0,10);
+    const method=saleField("cashSalePaymentMethod")||"Cash";
+    if(!branch)throw Error("Please select a branch.");
+    if(!name)throw Error("Please enter customer name.");
+    if(!seller)throw Error("Please select Sales Person.");
+    const items=[];let total=0;
+    document.querySelectorAll(".product-row").forEach(row=>{
+      const id=row.querySelector(".p-product").value,q=Number(row.querySelector(".p-quantity").value||0);
+      if(!id&&q>0)throw Error("Please select a product in every product row.");
+      if(id){if(q<1)throw Error("Product quantity must be at least 1.");
+        const p=(window.starSaleProducts||[]).find(x=>x.id===id);
+        if(!p)throw Error("Selected product was not found. Reopen New Sale.");
+        const price=Number(p.cash_price||0);if(price<=0)throw Error("Cash price is missing for "+(p.product_name||"selected product"));
+        total+=price*q;items.push({product_id:id,quantity:q});}
+    });
+    if(!items.length||total<=0)throw Error("Add at least one product with a valid cash price.");
+    const cnic=saleField("saleCnic").replace(/\D/g,"");
+    if(cnic.length===13){const {data,error}=await db.from("star_blocked_cnics").select("cnic").eq("is_blocked",true).eq("cnic",cnic);if(error)throw error;if(data?.length)throw Error("BLOCKED CUSTOMER CNIC. Sale is not allowed.");}
+    const customer={full_name:name,father_name:saleField("saleFatherName"),cnic:saleField("saleCnic"),mobile_1:saleField("saleMobile1"),mobile_2:saleField("saleMobile2"),official_mobile:saleField("saleOfficialMobile"),home_address:saleField("saleHomeAddress"),official_address:saleField("saleOfficialAddress"),occupation:saleField("saleOccupation"),designation:saleField("saleDesignation"),monthly_income:Number(saleField("saleIncome")||0)};
+    w=window.open("","_blank","width=850,height=900");
+    saleMessage("Saving Cash Sale...");
+    const {data,error}=await db.rpc("create_star_cash_sale",{p_branch_id:branch,p_customer:customer,p_items:items,p_payment_method:method,p_sale_date:date,p_remarks:saleField("saleRemarks")||null,p_seller_id:seller,p_marketing_officer_id:saleField("saleMarketing")||null,p_delivery_person_id:saleField("saleDelivery")||null,p_inquiry_person_id:saleField("saleInquiry")||null,p_recovery_person_id:saleField("saleRecovery")||null});
+    if(error)throw Error(error.message);if(!data||data.success!==true)throw Error("Cash Sale could not be saved.");
+    const products=items.map(it=>{const p=window.starSaleProducts.find(x=>x.id===it.product_id);return{name:p?.product_name||p?.model_number||"Product",quantity:it.quantity,price:Number(p?.cash_price||0)};});
+    window.lastCashSaleReceipt={receipt:data.receipt_number,account:data.account_number,code:data.customer_code,name,father:customer.father_name,cnic:customer.cnic,mobile:customer.mobile_1,branch:document.getElementById("saleBranch")?.selectedOptions[0]?.textContent||"-",date,seller:document.getElementById("saleSeller")?.selectedOptions[0]?.textContent||"-",marketing:document.getElementById("saleMarketing")?.selectedOptions[0]?.textContent||"-",inquiry:document.getElementById("saleInquiry")?.selectedOptions[0]?.textContent||"-",delivery:document.getElementById("saleDelivery")?.selectedOptions[0]?.textContent||"-",method,products,total:Number(data.total_amount||total)};
+    printCashSaleReceipt(w);w=null;
+    saleMessage("CASH SALE SAVED! Account: "+data.account_number+" | Receipt: "+data.receipt_number+" | Total: Rs "+total.toLocaleString("en-PK")+" | Balance: Rs 0");
+  }catch(e){if(w&&!w.closed)w.close();saleMessage("CASH SALE FAILED: "+e.message,true);alert("Cash Sale not saved:\n"+e.message);}
+  finally{if(btn){btn.disabled=false;btn.textContent="SAVE NEW SALE";}}
+}
+function printCashSaleReceipt(existing){
+  const r=window.lastCashSaleReceipt;if(!r){alert("پہلے Cash Sale محفوظ کریں۔");return;}
+  const w=existing||window.open("","_blank","width=850,height=900");if(!w){alert("Pop-ups کی اجازت دیں۔");return;}
+  const esc=v=>String(v??"-").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const money=v=>Number(v||0).toLocaleString("en-PK");
+  const rows=r.products.map(p=>"<tr><td>"+esc(p.name)+"</td><td>"+p.quantity+"</td><td>Rs. "+money(p.price)+"</td><td>Rs. "+money(p.price*p.quantity)+"</td></tr>").join("");
+  let h='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Cash Sale Receipt</title><style>body{font-family:Arial;padding:18px;color:#172033}.paper{max-width:850px;margin:auto;border:1px solid #cbd5e1;padding:22px}h1,h2{text-align:center;color:#123b32}h1{margin:0}h2{font-size:16px}table{width:100%;border-collapse:collapse;margin-top:18px}td,th{border:1px solid #999;padding:9px;text-align:left}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{border:1px solid #d7e1dc;padding:8px;font-size:12px}.total{text-align:right;background:#d1fae5;padding:14px;font-size:20px;font-weight:bold;margin:15px 0}.sign{display:flex;justify-content:space-between;margin-top:55px}.sign span{width:28%;border-top:1px solid #555;text-align:center;padding-top:7px;font-size:12px}.actions{text-align:center;margin-bottom:12px}@media print{.actions{display:none}body{padding:0}.paper{border:0}}</style></head><body><div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="paper">';
+  h+='<h1>★ STAR ELECTRONICS</h1><h2>CASH SALE RECEIPT</h2><div class="grid">';
+  [["Receipt No",r.receipt],["Account No",r.account],["Date",r.date],["Branch",r.branch],["Sale Person",r.seller],["Customer Code",r.code],["Customer",r.name],["Father Name",r.father],["Mobile",r.mobile],["CNIC",r.cnic]].forEach(x=>h+='<div class="field"><b>'+x[0]+':</b> '+esc(x[1])+'</div>');
+  h+='</div><table><tr><th>PRODUCT</th><th>QTY</th><th>UNIT PRICE</th><th>TOTAL</th></tr>'+rows+'</table><div class="total">TOTAL RECEIVED<br>Rs. '+money(r.total)+'</div><p><b>Payment Method:</b> '+esc(r.method)+' &nbsp; <b>Balance:</b> Rs. 0</p><div class="grid"><div class="field">Marketing Person: '+esc(r.marketing)+'</div><div class="field">Inquiry Person: '+esc(r.inquiry)+'</div><div class="field">Delivery Person: '+esc(r.delivery)+'</div></div><div class="sign"><span>Prepared by</span><span>Checked by</span><span>Customer Signature</span></div><p><b>Terms & Policy:</b> Warranty and service according to Star Electronics policy.</p></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
+  w.document.open();w.document.write(h);w.document.close();w.focus();
+}
 function printDeliverySlip(existingWindow) {
   const slip = window.lastDeliverySlip;
   if (!slip) { alert("پہلے سیل محفوظ کریں۔"); return; }
