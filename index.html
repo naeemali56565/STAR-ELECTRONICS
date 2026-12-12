@@ -912,6 +912,9 @@ SAVE NEW SALE
 
     <div id="productAdminNotice"></div>
 
+    <label>Product Company / Brand</label>
+    <input id="rateProductCompany" placeholder="e.g. Samsung, Haier, Dawlance">
+
     <label>Product Name</label>
     <input id="rateProductName" placeholder="Product name">
 
@@ -1247,6 +1250,7 @@ async function saveRateProduct() {
   }
 
   const productData = {
+    company_name: document.getElementById("rateProductCompany").value.trim() || null,
     product_name: productName,
     model_number: modelNumber || null,
     product_cost: cost,
@@ -1280,6 +1284,7 @@ async function saveRateProduct() {
 
 function resetRateProductForm() {
   document.getElementById("rateProductId").value = "";
+  document.getElementById("rateProductCompany").value = "";
   document.getElementById("rateProductName").value = "";
   document.getElementById("rateModelNumber").value = "";
   document.getElementById("rateProductCost").value = "";
@@ -1297,6 +1302,7 @@ function editRateProduct(productId) {
   }
 
   document.getElementById("rateProductId").value = product.id;
+  document.getElementById("rateProductCompany").value = product.company_name || "";
   document.getElementById("rateProductName").value = product.product_name || "";
   document.getElementById("rateModelNumber").value = product.model_number || "";
   document.getElementById("rateProductCost").value = product.product_cost || 0;
@@ -1495,7 +1501,7 @@ async function loadProductsAndRates() {
 
   const [productsResult, plansResult, branchesResult] = await Promise.all([
     db.from("star_products")
-      .select("id,product_name,model_number,product_cost,cash_price,installment_price")
+      .select("id,company_name,product_name,model_number,product_cost,cash_price,installment_price")
       .order("product_name"),
 
     db.from("star_rate_lists")
@@ -3841,7 +3847,8 @@ async function updateSaleProductDetails(row) {
   }
   const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK");
   panel.innerHTML =
-    "<b>Product:</b> " + escapeHtml(product.product_name || "-") +
+    "<b>Company:</b> " + escapeHtml(product.company_name || "Not entered") +
+    " &nbsp; <b>Product:</b> " + escapeHtml(product.product_name || "-") +
     " &nbsp; <b>Model:</b> " + escapeHtml(product.model_number || "Not entered") +
     "<br><b>Cost:</b> " + money(product.product_cost) +
     " &nbsp; <b>Cash Price:</b> " + money(product.cash_price) +
@@ -4074,7 +4081,7 @@ async function loadNewSaleOptions() {
 
   const [productsResult, plansResult] = await Promise.all([
     db.from("star_products")
-      .select("id,product_name,model_number,product_cost,cash_price,installment_price")
+      .select("id,company_name,product_name,model_number,product_cost,cash_price,installment_price")
       .order("product_name"),
 
     db.from("star_rate_lists")
@@ -4550,7 +4557,7 @@ p_recovery_person_id: saleField("saleRecovery") || null
       saleDate: saleDate,
       products: items.map(item => {
         const product = (window.starSaleProducts || []).find(p => p.id === item.product_id);
-        return { name: product?.product_name || product?.name || product?.title || "Product", quantity: item.quantity };
+        return { company: product?.company_name || "-", name: product?.product_name || product?.name || product?.title || "Product", quantity: item.quantity };
       }),
       guarantors: guarantors,
       advance: advance,
@@ -4648,7 +4655,7 @@ async function saveNewCashSale() {
       const p = window.starSaleProducts.find(x => x.id === item.product_id);
       const enteredPrice = Number(item.entered_sale_price || 0);
       return {
-        name:p?.product_name || "Product", model:p?.model_number || "-",
+        company:p?.company_name || "-", name:p?.product_name || "Product", model:p?.model_number || "-",
         quantity:item.quantity, price:enteredPrice,
         discount:Number(item.line_discount || 0),
         lineTotal:item.quantity * item.unit_sale_price,
@@ -4681,11 +4688,11 @@ function printCashSaleReceipt(existing) {
   if (!w) { alert("Pop-ups کی اجازت دیں۔"); return; }
   const esc = v => String(v ?? "-").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money = v => Number(v || 0).toLocaleString("en-PK");
-  const rows = r.products.map((p,i) => "<tr><td>"+(i+1)+"</td><td>"+esc(p.name)+"</td><td>"+esc(p.model)+"</td><td>"+p.serials.map(esc).join("<br>")+"</td><td>"+p.quantity+"</td><td>Rs. "+money(p.price)+"</td><td>Rs. "+money(p.discount)+"</td><td>Rs. "+money(p.lineTotal)+"</td></tr>").join("");
+  const rows = r.products.map((p,i) => "<tr><td>"+(i+1)+"</td><td>"+esc(p.company)+"</td><td>"+esc(p.name)+"</td><td>"+esc(p.model)+"</td><td>"+p.serials.map(esc).join("<br>")+"</td><td>"+p.quantity+"</td><td>Rs. "+money(p.price)+"</td><td>Rs. "+money(p.discount)+"</td><td>Rs. "+money(p.lineTotal)+"</td></tr>").join("");
   let h = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Cash Sale Receipt</title><style>body{font-family:Arial;padding:18px;color:#172033}.paper{max-width:1000px;margin:auto;border:1px solid #cbd5e1;padding:22px}h1,h2{text-align:center;color:#123b32}h1{margin:0}h2{font-size:16px}table{width:100%;border-collapse:collapse;margin-top:18px;font-size:12px}td,th{border:1px solid #999;padding:7px;text-align:left}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{border:1px solid #d7e1dc;padding:8px;font-size:12px}.total{text-align:right;background:#d1fae5;padding:14px;font-size:20px;font-weight:bold;margin:15px 0}.sign{display:flex;justify-content:space-between;margin-top:55px}.sign span{width:28%;border-top:1px solid #555;text-align:center;padding-top:7px;font-size:12px}.actions{text-align:center;margin-bottom:12px}@media print{.actions{display:none}body{padding:0}.paper{border:0}}</style></head><body><div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="paper">';
   h += '<h1>★ STAR ELECTRONICS</h1><h2>CASH SALE RECEIPT</h2><div class="grid">';
   [["Receipt No",r.receipt],["Account No",r.account],["Date",r.date],["Branch",r.branch],["Marketing Person",r.marketing],["Customer Code",r.code],["Customer",r.name],["Father Name",r.father],["Mobile",r.mobile],["CNIC",r.cnic]].forEach(x => h += '<div class="field"><b>'+x[0]+':</b> '+esc(x[1])+'</div>');
-  h += '</div><table><tr><th>#</th><th>PRODUCT</th><th>MODEL</th><th>SERIAL NUMBER(S)</th><th>QTY</th><th>SALE PRICE / PC</th><th>LINE DISCOUNT</th><th>NET LINE TOTAL</th></tr>'+rows+'</table><div class="total">TOTAL RECEIVED<br>Rs. '+money(r.total)+'</div><p><b>Payment Method:</b> '+esc(r.method)+' &nbsp; <b>Balance:</b> Rs. 0</p><p><b>Remarks:</b> '+esc(r.remarks)+'</p><div class="sign"><span>Prepared by</span><span>Checked by</span><span>Customer Signature</span></div><p><b>Terms & Policy:</b> Warranty and service according to Star Electronics policy.</p></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
+  h += '</div><table><tr><th>#</th><th>COMPANY / BRAND</th><th>PRODUCT</th><th>MODEL</th><th>SERIAL NUMBER(S)</th><th>QTY</th><th>SALE PRICE / PC</th><th>LINE DISCOUNT</th><th>NET LINE TOTAL</th></tr>'+rows+'</table><div class="total">TOTAL RECEIVED<br>Rs. '+money(r.total)+'</div><p><b>Payment Method:</b> '+esc(r.method)+' &nbsp; <b>Balance:</b> Rs. 0</p><p><b>Remarks:</b> '+esc(r.remarks)+'</p><div class="sign"><span>Prepared by</span><span>Checked by</span><span>Customer Signature</span></div><p><b>Terms & Policy:</b> Warranty and service according to Star Electronics policy.</p></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
   w.document.open(); w.document.write(h); w.document.close(); w.focus();
 }
 
@@ -4696,7 +4703,7 @@ function printDeliverySlip(existingWindow) {
   if (!w) { alert("براہ کرم اس ویب سائٹ کے لیے Pop-ups کی اجازت دیں۔"); return; }
   const safe = v => String(v ?? "-").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money = v => Number(v || 0).toLocaleString("en-PK");
-  const products = (slip.products || []).map(x => "<tr><td>"+safe(x.name)+"</td><td>"+safe(x.quantity)+"</td></tr>").join("");
+  const products = (slip.products || []).map(x => "<tr><td>"+safe(x.company)+"</td><td>"+safe(x.name)+"</td><td>"+safe(x.quantity)+"</td></tr>").join("");
   const guarantors = (slip.guarantors || []).map((g,i) => "<tr><td>"+(i+1)+"</td><td>"+safe(g.full_name)+"</td><td>"+safe(g.cnic)+"</td><td>"+safe(g.mobile_1)+"</td></tr>").join("");
   let h = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Delivery Slip</title><style>';
   h += 'body{font-family:Arial;color:#172033;padding:18px}.slip{max-width:760px;margin:auto;border:1px solid #123b32;padding:20px}';
