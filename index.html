@@ -224,6 +224,22 @@ FORGOT PASSWORD?
     style="max-width:320px;background:#147a55;margin:8px 0 14px;">
     💰 COLLECTION REPORT
   </button>
+  <button type="button" id="openSaleInquiryReportButton" onclick="openSaleInquiryReportPanel()"
+    style="max-width:320px;background:#2563eb;margin:8px 0 14px;">
+    📊 SALE &amp; INQUIRY REPORT
+  </button>
+  <div id="saleInquiryReportPanel" class="card" style="display:none;">
+    <h3>SALE &amp; INQUIRY REPORT</h3>
+    <p style="margin-bottom:10px;">برانچ ڈیش بورڈ سے منتخب کریں، پھر رپورٹ کی تاریخ منتخب کریں۔</p>
+    <label for="saleInquiryFromDate"><b>FROM DATE</b></label>
+    <input type="date" id="saleInquiryFromDate">
+    <label for="saleInquiryToDate"><b>TO DATE</b></label>
+    <input type="date" id="saleInquiryToDate">
+    <button type="button" onclick="searchSaleInquiryReport()">SEARCH SALE &amp; INQUIRY</button>
+    <p id="saleInquiryReportMessage" style="margin:10px 0;"></p>
+    <button type="button" id="saleInquiryPrintButton" onclick="printSaleInquiryReport()" style="background:#123b32;margin:8px 0;">🖨 PRINT / SAVE PDF</button>
+    <div id="saleInquiryReportResults"></div>
+  </div>
   <div id="collectionReportPanel" class="card" style="display:none;">
     <h3 style="margin-bottom:8px;">COLLECTION REPORT</h3>
     <label for="collectionReportFilter"><b>SELECT REPORT FILTER</b></label>
@@ -1593,8 +1609,12 @@ if (blockHeading) {
 if (name === "Reports") {
   const reportPanel = document.getElementById("collectionReportPanel");
   const reportButton = document.getElementById("openCollectionReportButton");
+  const saleInquiryPanel = document.getElementById("saleInquiryReportPanel");
+  const saleInquiryButton = document.getElementById("openSaleInquiryReportButton");
   if (reportPanel) reportPanel.style.display = "none";
   if (reportButton) reportButton.style.display = "block";
+  if (saleInquiryPanel) saleInquiryPanel.style.display = "none";
+  if (saleInquiryButton) saleInquiryButton.style.display = "block";
 }
 if (name === "Block / Unblock CNIC") {
   setupBlockedCnicPermissions();
@@ -1821,6 +1841,189 @@ function universalPrintReport(sectionIds, reportTitle) {
     </html>
   `);
 
+  w.document.close();
+}
+
+
+function openSaleInquiryReportPanel() {
+  const panel = document.getElementById("saleInquiryReportPanel");
+  const button = document.getElementById("openSaleInquiryReportButton");
+  if (panel) panel.style.display = "block";
+  if (button) button.style.display = "none";
+}
+
+async function searchSaleInquiryReport() {
+  const message = document.getElementById("saleInquiryReportMessage");
+  const target = document.getElementById("saleInquiryReportResults");
+  const fromDate = document.getElementById("saleInquiryFromDate").value;
+  const toDate = document.getElementById("saleInquiryToDate").value;
+  const branchId = window.starSelectedBranchId;
+  const role = window.starCurrentUserRole;
+
+  if (!fromDate || !toDate) {
+    message.textContent = "براہ کرم From Date اور To Date منتخب کریں۔";
+    return;
+  }
+  if (fromDate > toDate) {
+    message.textContent = "From Date، To Date سے بڑی نہیں ہو سکتی۔";
+    return;
+  }
+  if (!branchId || branchId === "all") {
+    message.textContent = role === "super_admin"
+      ? "رپورٹ کے لیے پہلے Dashboard سے ایک مخصوص Branch منتخب کریں۔ ALL BRANCHES پر یہ رپورٹ نہیں نکلے گی۔"
+      : "آپ کی برانچ منتخب نہیں ہو سکی۔ دوبارہ لاگ اِن کریں۔";
+    return;
+  }
+
+  message.textContent = "رپورٹ تیار ہو رہی ہے...";
+  target.innerHTML = "";
+  try {
+    const [{ data: branch, error: branchError }, { data: employees, error: employeeError }, { data: sales, error: salesError }] = await Promise.all([
+      db.from("star_branches").select("id,branch_name").eq("id", branchId).single(),
+      db.from("star_employees").select("*").eq("branch_id", branchId).order("employee_name"),
+      db.from("star_sales")
+        .select("id,branch_id,sale_date,total_amount,marketing_officer_id,inquiry_person_id")
+        .eq("branch_id", branchId)
+        .gte("sale_date", fromDate)
+        .lte("sale_date", toDate)
+        .order("sale_date", { ascending: true })
+    ]);
+    if (branchError) throw branchError;
+    if (employeeError) throw employeeError;
+    if (salesError) throw salesError;
+
+    const employeeMap = {};
+    const totalsByEmployee = {};
+    (employees || []).forEach(emp => {
+      employeeMap[emp.id] = emp;
+      totalsByEmployee[emp.id] = {
+        employee: emp,
+        marketing: 0,
+        inquiry: 0,
+        cashSale: 0
+      };
+    });
+
+    (sales || []).forEach(sale => {
+      const amount = Number(sale.total_amount || 0);
+      const marketingId = sale.marketing_officer_id;
+      const inquiryId = sale.inquiry_person_id;
+      if (marketingId) {
+        if (!totalsByEmployee[marketingId]) {
+          totalsByEmployee[marketingId] = {
+            employee: employeeMap[marketingId] || { id: marketingId, employee_name: "Employee record unavailable" },
+            marketing: 0, inquiry: 0, cashSale: 0
+          };
+        }
+        totalsByEmployee[marketingId].marketing += amount;
+      }
+      if (inquiryId) {
+        if (!totalsByEmployee[inquiryId]) {
+          totalsByEmployee[inquiryId] = {
+            employee: employeeMap[inquiryId] || { id: inquiryId, employee_name: "Employee record unavailable" },
+            marketing: 0, inquiry: 0, cashSale: 0
+          };
+        }
+        totalsByEmployee[inquiryId].inquiry += amount;
+      }
+    });
+
+    const money = value => Number(value || 0).toLocaleString("en-PK");
+    const safe = value => String(value ?? "-").replace(/[&<>"']/g, ch => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    }[ch]));
+    const reportRows = Object.values(totalsByEmployee).map(item => {
+      const emp = item.employee || {};
+      return {
+        code: emp.employee_code || emp.emp_code || emp.employee_id || "-",
+        name: emp.employee_name || emp.full_name || "Employee",
+        designation: emp.designation || "-",
+        department: emp.department || emp.employee_type || "-",
+        marketing: item.marketing,
+        marketingIncentive: item.marketing * 0.01,
+        inquiry: item.inquiry,
+        inquiryIncentive: item.inquiry * 0.01,
+        cashSale: item.cashSale,
+        cashSaleIncentive: item.cashSale * 0.01
+      };
+    }).sort((a,b) => String(a.code).localeCompare(String(b.code)));
+
+    const totals = reportRows.reduce((sum, row) => {
+      sum.marketing += row.marketing;
+      sum.marketingIncentive += row.marketingIncentive;
+      sum.inquiry += row.inquiry;
+      sum.inquiryIncentive += row.inquiryIncentive;
+      sum.cashSale += row.cashSale;
+      sum.cashSaleIncentive += row.cashSaleIncentive;
+      return sum;
+    }, { marketing:0, marketingIncentive:0, inquiry:0, inquiryIncentive:0, cashSale:0, cashSaleIncentive:0 });
+
+    window.starSaleInquiryReport = {
+      branchName: branch.branch_name,
+      fromDate,
+      toDate,
+      rows: reportRows,
+      totals,
+      saleCount: (sales || []).length
+    };
+
+    const fmt = value => "Rs. " + money(value);
+    let html = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:900px;">';
+    html += '<thead><tr style="background:#e8f5ef;"><th>Employee Code</th><th>Employee Name</th><th>Designation</th><th>Department</th><th>Marketing</th><th>Marketing Incentive (1%)</th><th>Inquiry</th><th>Inquiry Incentive (1%)</th><th>Cash Sale</th><th>Cash Sale Incentive (1%)</th></tr></thead><tbody>';
+    reportRows.forEach(row => {
+      html += '<tr>' +
+        '<td>' + safe(row.code) + '</td><td>' + safe(row.name) + '</td><td>' + safe(row.designation) + '</td><td>' + safe(row.department) + '</td>' +
+        '<td>' + fmt(row.marketing) + '</td><td>' + fmt(row.marketingIncentive) + '</td>' +
+        '<td>' + fmt(row.inquiry) + '</td><td>' + fmt(row.inquiryIncentive) + '</td>' +
+        '<td>' + fmt(row.cashSale) + '</td><td>' + fmt(row.cashSaleIncentive) + '</td></tr>';
+    });
+    html += '<tr style="background:#d1e7dd;font-weight:bold;border-top:2px solid #198754;"><td colspan="4">BRANCH TOTAL</td>' +
+      '<td>' + fmt(totals.marketing) + '</td><td>' + fmt(totals.marketingIncentive) + '</td>' +
+      '<td>' + fmt(totals.inquiry) + '</td><td>' + fmt(totals.inquiryIncentive) + '</td>' +
+      '<td>' + fmt(totals.cashSale) + '</td><td>' + fmt(totals.cashSaleIncentive) + '</td></tr>';
+    html += '</tbody></table></div>';
+    html += '<p style="font-size:12px;color:#9a3412;margin-top:10px;">نوٹ: موجودہ New Sale فارم میں Cash Sale کی الگ انٹری موجود نہیں، اس لیے Cash Sale اور اس کا Incentive فی الحال صفر دکھایا گیا ہے۔</p>';
+    target.innerHTML = html;
+    message.textContent = "Branch: " + branch.branch_name + " | " + (sales || []).length + " sales records | رپورٹ تیار ہے۔";
+  } catch (error) {
+    console.error("Sale & Inquiry Report Error:", error);
+    message.textContent = "Report Error: " + error.message;
+  }
+}
+
+function printSaleInquiryReport() {
+  const report = window.starSaleInquiryReport;
+  if (!report) {
+    alert("پہلے Sale & Inquiry Report سرچ کریں۔");
+    return;
+  }
+  const w = window.open("", "_blank", "width=1100,height=850");
+  if (!w) {
+    alert("براہ کرم اس ویب سائٹ کے لیے Pop-ups کی اجازت دیں۔");
+    return;
+  }
+  const safe = value => String(value ?? "-").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[ch]));
+  const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK");
+  const date = value => value ? value.split("-").reverse().join("/") : "-";
+  const rows = report.rows.map(row => '<tr>' +
+    '<td>' + safe(row.code) + '</td><td>' + safe(row.name) + '</td><td>' + safe(row.designation) + '</td><td>' + safe(row.department) + '</td>' +
+    '<td>' + money(row.marketing) + '</td><td>' + money(row.marketingIncentive) + '</td>' +
+    '<td>' + money(row.inquiry) + '</td><td>' + money(row.inquiryIncentive) + '</td>' +
+    '<td>' + money(row.cashSale) + '</td><td>' + money(row.cashSaleIncentive) + '</td></tr>'
+  ).join("");
+  const t = report.totals;
+  const html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Sale & Inquiry Report</title><style>' +
+    '@page{size:A4 landscape;margin:9mm}body{font-family:Arial,sans-serif;color:#172033;font-size:9px}h1{text-align:center;color:#123b32;font-size:19px;margin:0 auto 2px;display:table;border-bottom:1px solid #123b32;padding-bottom:2px}h2{text-align:center;font-size:14px;margin:4px 0 7px}.meta{text-align:center;font-size:10px;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:8px}th,td{border:1px solid #8b9a93;padding:5px 3px;text-align:center}th{background:#e8f5ef}tfoot td{font-weight:bold;background:#d1e7dd}.note{margin-top:8px;font-size:9px;color:#9a3412}@media print{.actions{display:none}}' +
+    '</style></head><body><h1>STAR ELECTRONICS</h1><h2>SALE &amp; INQUIRY REPORT</h2>' +
+    '<div class="meta">Branch: ' + safe(report.branchName) + ' | Selected Date: ' + date(report.fromDate) + ' to ' + date(report.toDate) + ' | Printed: ' + new Date().toLocaleString("en-GB") + '</div>' +
+    '<table><thead><tr><th>Employee Code</th><th>Employee Name</th><th>Designation</th><th>Department</th><th>Marketing</th><th>Marketing Incentive (1%)</th><th>Inquiry</th><th>Inquiry Incentive (1%)</th><th>Cash Sale</th><th>Cash Sale Incentive (1%)</th></tr></thead><tbody>' + rows +
+    '</tbody><tfoot><tr><td colspan="4">BRANCH TOTAL</td><td>' + money(t.marketing) + '</td><td>' + money(t.marketingIncentive) + '</td><td>' + money(t.inquiry) + '</td><td>' + money(t.inquiryIncentive) + '</td><td>' + money(t.cashSale) + '</td><td>' + money(t.cashSaleIncentive) + '</td></tr></tfoot></table>' +
+    '<p class="note">Note: Cash Sale entry is not currently available in the New Sale form; Cash Sale and its incentive are shown as zero until a cash-sale source is added.</p>' +
+    '<script>window.onload=function(){window.print();};<\/script></body></html>';
+  w.document.open();
+  w.document.write(html);
   w.document.close();
 }
 
