@@ -724,6 +724,7 @@ FORGOT PASSWORD?
 
     <label>Quantity</label>
     <input class="p-quantity" type="number" min="1" value="1">
+    <div class="p-product-details" style="margin-top:10px;padding:10px;background:#f1f5f9;border-radius:8px;font-size:13px;">Select a product to view its details.</div>
   </div>
 </div>
 
@@ -3659,6 +3660,8 @@ function addSaleProductRow() {
 
   newRow.querySelector("select").selectedIndex = 0;
   newRow.querySelector(".p-quantity").value = 1;
+  const detail = newRow.querySelector(".p-product-details");
+  if (detail) detail.textContent = "Select a product to view its details.";
 
   container.appendChild(newRow);
 }
@@ -3669,6 +3672,25 @@ function addSaleProductRow() {
 // ========================================
 
 window.starSaleProducts = [];
+
+function updateSaleProductDetails(row) {
+  if (!row) return;
+  const select = row.querySelector(".p-product");
+  const panel = row.querySelector(".p-product-details");
+  if (!select || !panel) return;
+  const product = (window.starSaleProducts || []).find(p => p.id === select.value);
+  if (!product) {
+    panel.textContent = "Select a product to view its details.";
+    return;
+  }
+  const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK");
+  panel.innerHTML =
+    "<b>Product:</b> " + escapeHtml(product.product_name || "-") +
+    " &nbsp; <b>Model:</b> " + escapeHtml(product.model_number || "Not entered") +
+    "<br><b>Cost:</b> " + money(product.product_cost) +
+    " &nbsp; <b>Cash Price:</b> " + money(product.cash_price) +
+    " &nbsp; <b>Installment Price:</b> " + money(product.installment_price);
+}
 
 function updateSaleDurations() {
   const rows = [...document.querySelectorAll(".product-row")];
@@ -3919,6 +3941,7 @@ async function loadNewSaleOptions() {
 
   productsContainer.onchange = event => {
     if (event.target.classList.contains("p-product")) {
+      updateSaleProductDetails(event.target.closest(".product-row"));
       updateSaleDurations();
       calculateSaleMonthly();
     }
@@ -3933,6 +3956,7 @@ async function loadNewSaleOptions() {
   document.getElementById("saleDuration").onchange =
     calculateSaleMonthly;
 
+  document.querySelectorAll(".product-row").forEach(updateSaleProductDetails);
   updateSaleDurations();
   calculateSaleMonthly();
 
@@ -3985,13 +4009,30 @@ async function loadSaleEmployees() {
   }
 
   const employees = data || [];
+  const employeeIds = employees.map(employee => employee.id);
+  let roleRows = [];
+  if (employeeIds.length) {
+    const { data: roles, error: rolesError } = await db
+      .from("star_employee_roles")
+      .select("employee_id,role")
+      .in("employee_id", employeeIds);
+    if (rolesError) {
+      saleMessage("Employee roles error: " + rolesError.message, true);
+      return;
+    }
+    roleRows = roles || [];
+  }
 
   function matches(employee, words) {
     const type = String(employee.employee_type || "").toLowerCase();
     const designation = String(employee.designation || "").toLowerCase();
+    const assignedRoles = roleRows
+      .filter(item => item.employee_id === employee.id)
+      .map(item => String(item.role || "").toLowerCase());
 
     return words.some(word =>
-      type.includes(word) || designation.includes(word)
+      type.includes(word) || designation.includes(word) ||
+      assignedRoles.some(role => role.includes(word))
     );
   }
 
