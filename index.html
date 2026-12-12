@@ -912,6 +912,7 @@ SAVE NEW SALE
 
     <input type="hidden" id="rateProductId">
     <input type="hidden" id="planId">
+    <input type="hidden" id="planProductId">
 
     <h4>1. Product Details</h4>
     <label>Product Company / Brand</label>
@@ -1575,26 +1576,19 @@ async function deleteInstallmentPlan(planId) {
 }
 
 function editInstallmentPlan(planId) {
-  const plan = (window.starRatePlans || [])
-    .find(p => p.id === planId);
+  const plan = (window.starRatePlans || []).find(p => p.id === planId);
+  if (!plan) { alert("Installment plan not found."); return; }
 
-  if (!plan) {
-    alert("Installment plan not found.");
-    return;
-  }
-
+  // Load the linked product too, so SAVE ALL updates it instead of inserting a duplicate.
+  editRateProduct(plan.product_id);
   document.getElementById("planId").value = plan.id;
   document.getElementById("planProductId").value = plan.product_id || "";
   document.getElementById("planDuration").value = plan.duration_months || "";
   document.getElementById("planAmount").value = plan.rate_amount || "";
   document.getElementById("planAdvance").value = plan.advance_amount || 0;
-  document.getElementById("planMessage").textContent =
-    "Editing installment plan.";
-
-  document.getElementById("productsModule").scrollIntoView({
-    behavior: "smooth",
-    block: "start"
-  });
+  calculatePlanMonthlyPreview();
+  document.getElementById("planMessage").textContent = "Editing installment plan. SAVE ALL will update this product and plan.";
+  document.getElementById("productsModule").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 async function loadProductsAndRates() {
@@ -1801,10 +1795,53 @@ async function loadStockSerialList() {
   const rows = data || [];
   const available = rows.filter(row => row.status === "available");
   const sold = rows.filter(row => row.status === "sold");
-  target.innerHTML = "<b>Available: " + available.length + " | Sold: " + sold.length + "</b>" +
-    (available.length ? "<p style='margin-top:6px;'>" + available.map(row => escapeHtml(row.serial_number)).join(", ") + "</p>" : "<p>کوئی available serial موجود نہیں۔</p>");
+  target.innerHTML = "<b>Available: " + available.length + " | Sold: " + sold.length + "</b>";
+  if (!available.length) target.innerHTML += "<p>کوئی available serial موجود نہیں۔</p>";
+  available.forEach(row => {
+    const line = document.createElement("div");
+    line.style.cssText = "display:flex;gap:6px;align-items:center;margin-top:7px;";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = row.serial_number;
+    input.dataset.originalSerial = row.serial_number;
+    input.className = "available-serial-edit";
+    input.style.flex = "1";
+    const save = document.createElement("button");
+    save.type = "button";
+    save.textContent = "UPDATE";
+    save.style.cssText = "width:auto;padding:8px 10px;";
+    save.onclick = () => updateAvailableProductSerial(input, branchId, productId, save);
+    line.append(input, save);
+    target.appendChild(line);
+  });
+  if (sold.length) {
+    const note = document.createElement("p");
+    note.style.cssText = "margin-top:10px;color:#b91c1c;";
+    note.textContent = "Sold serial numbers (" + sold.length + ") are locked and cannot be edited.";
+    target.appendChild(note);
+  }
 }
 
+async function updateAvailableProductSerial(input, branchId, productId, button) {
+  const oldSerial = input.dataset.originalSerial || "";
+  const newSerial = input.value.trim();
+  if (!newSerial) { alert("Serial number cannot be empty."); input.value = oldSerial; return; }
+  if (newSerial === oldSerial) { return; }
+  button.disabled = true;
+  button.textContent = "WAIT...";
+  const {data,error} = await db.rpc("update_star_available_product_serial", {
+    p_branch_id: branchId,
+    p_product_id: productId,
+    p_old_serial_number: oldSerial,
+    p_new_serial_number: newSerial
+  });
+  button.disabled = false;
+  button.textContent = "UPDATE";
+  if (error) { alert("Serial update failed: " + error.message); input.value = oldSerial; return; }
+  if (data !== true) { alert("Serial was not updated. It may be sold, missing, or already in use."); input.value = oldSerial; return; }
+  input.dataset.originalSerial = newSerial;
+  await loadStockSerialList();
+}
 async function saveStockSerialNumbers() {
   const message = document.getElementById("stockSerialMessage");
   const branchId = document.getElementById("stockSerialBranch").value;
