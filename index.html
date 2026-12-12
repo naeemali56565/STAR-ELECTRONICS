@@ -4620,7 +4620,7 @@ async function saveNewCashSale() {
       if (lineTotal <= 0) throw Error("Discount must be less than the product line total in row " + (index + 1) + ".");
       total += lineTotal;
       const netUnitPrice = lineTotal / quantity;
-      items.push({ product_id: id, quantity, unit_sale_price: netUnitPrice, serial_numbers: serials, line_discount: lineDiscount });
+      items.push({ product_id: id, quantity, unit_sale_price: netUnitPrice, entered_sale_price: unitPrice, serial_numbers: serials, line_discount: lineDiscount });
     });
     if (!items.length || total <= 0) throw Error("Add at least one product with valid sale price and serial number(s).");
     const cnic = saleField("saleCnic").replace(/\D/g, "");
@@ -4644,10 +4644,9 @@ async function saveNewCashSale() {
     });
     if (error) throw Error(error.message);
     if (!data || data.success !== true) throw Error(data?.message || "Cash Sale could not be saved.");
-    const products = items.map((item, index) => {
+    const products = items.map(item => {
       const p = window.starSaleProducts.find(x => x.id === item.product_id);
-      const sourceRow = document.querySelectorAll(".product-row")[index];
-      const enteredPrice = Number(sourceRow?.querySelector(".p-sale-price")?.value || 0);
+      const enteredPrice = Number(item.entered_sale_price || 0);
       return {
         name:p?.product_name || "Product", model:p?.model_number || "-",
         quantity:item.quantity, price:enteredPrice,
