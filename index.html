@@ -735,6 +735,7 @@ FORGOT PASSWORD?
       </div>
     </div>
     <div class="cash-product-fields" style="display:none;margin-top:12px;padding:12px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;">
+      <label>Company / Brand</label><input class="p-company" readonly placeholder="Company name will appear here">
       <label>Model Number</label><input class="p-model" readonly>
       <label>Sale Price (per piece)</label><input class="p-sale-price" type="number" min="1" step="0.01" placeholder="Enter actual sale rate">
       <label>Discount (this product line)</label><input class="p-discount" type="number" min="0" step="0.01" value="0" placeholder="Enter line discount">
@@ -3932,7 +3933,7 @@ function addSaleProductRow() {
   const newRow = rows[0].cloneNode(true);
   newRow.querySelector(".p-product").selectedIndex = 0;
   newRow.querySelector(".p-quantity").value = 1;
-  newRow.querySelectorAll(".p-model,.p-cost,.p-sale-price,.p-discount,.p-serial-manual").forEach(el => el.value = "");
+  newRow.querySelectorAll(".p-company,.p-model,.p-cost,.p-sale-price,.p-discount,.p-serial-manual").forEach(el => el.value = "");
   const discountInput = newRow.querySelector(".p-discount");
   if (discountInput) discountInput.value = "0";
   const serialSelect = newRow.querySelector(".p-serial-select");
@@ -4005,7 +4006,7 @@ async function updateSaleProductDetails(row) {
   const product = (window.starSaleProducts || []).find(p => p.id === select.value);
   if (!product) {
     panel.textContent = "Select a product to view its details.";
-    row.querySelectorAll(".p-model,.p-cost,.p-sale-price,.p-discount,.p-serial-manual").forEach(el => el.value = "");
+    row.querySelectorAll(".p-company,.p-model,.p-cost,.p-sale-price,.p-discount,.p-serial-manual").forEach(el => el.value = "");
     const discountInput = row.querySelector(".p-discount");
     if (discountInput) discountInput.value = "0";
     await loadAvailableSaleSerials(row);
@@ -4020,6 +4021,8 @@ async function updateSaleProductDetails(row) {
     "<br><b>Cost:</b> " + money(product.product_cost) +
     " &nbsp; <b>Cash Price:</b> " + money(product.cash_price) +
     " &nbsp; <b>Installment Price:</b> " + money(product.installment_price);
+  const companyInput = row.querySelector(".p-company");
+  if (companyInput) companyInput.value = product.company_name || "";
   row.querySelector(".p-model").value = product.model_number || "";
   const priceInput = row.querySelector(".p-sale-price");
   if (!priceInput.value) priceInput.value = Number(product.cash_price || 0);
