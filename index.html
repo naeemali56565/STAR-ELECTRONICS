@@ -598,11 +598,13 @@ FORGOT PASSWORD?
 <label>Mobile 1</label>
 <input id="saleMobile1" placeholder="Mobile Number">
 
+<div id="saleExtraCustomerFields">
 <label>Mobile 2</label>
 <input id="saleMobile2" placeholder="Second Mobile">
 
 <label>Official Mobile</label>
 <input id="saleOfficialMobile" placeholder="Official Mobile">
+</div>
 
 <label>Home Address</label>
 <textarea id="saleHomeAddress" placeholder="Home Address"></textarea>
@@ -610,6 +612,7 @@ FORGOT PASSWORD?
 <label>Official Address</label>
 <textarea id="saleOfficialAddress" placeholder="Official Address"></textarea>
 
+<div id="saleExtraCustomerFields2">
 <label>Occupation</label>
 <input id="saleOccupation" placeholder="Occupation">
 
@@ -618,9 +621,11 @@ FORGOT PASSWORD?
 
 <label>Monthly Income</label>
 <input id="saleIncome" type="number" placeholder="Monthly Income">
-
+</div>
+<div id="saleInstallmentPhotoOnly">
 <label>Customer Photo</label>
 <input id="saleCustomerPhoto" type="file" accept="image/*">
+</div>
 
 <hr>
 
@@ -761,12 +766,15 @@ FORGOT PASSWORD?
 
 </div>
 <h3>Staff Details</h3>
+<div id="saleInstallmentStaffOnly">
 <label>Sales Person</label><select id="saleSeller"><option value="">Select Sales Person</option></select>
+</div>
 <label>Marketing Person</label>
 <select id="saleMarketing">
   <option value="">Select Marketing Person</option>
 </select>
 
+<div id="saleInstallmentStaffOnly2">
 <label>Inquiry Person</label>
 <select id="saleInquiry">
   <option value="">Select Inquiry Person</option>
@@ -781,7 +789,10 @@ FORGOT PASSWORD?
 <select id="saleRecovery">
   <option value="">Select Recovery Person</option>
 </select>
+</div>
 
+<label>Remarks</label>
+<textarea id="saleRemarks" placeholder="Enter any additional remarks"></textarea>
 
 <hr>
 
@@ -4064,6 +4075,7 @@ function toggleNewSaleType() {
   document.getElementById("saleInstallmentOnly").style.display = cash ? "none" : "block";
   document.getElementById("salePlanOnly").style.display = cash ? "none" : "block";
   document.getElementById("cashSalePaymentFields").style.display = cash ? "block" : "none";
+  ["saleExtraCustomerFields","saleExtraCustomerFields2","saleInstallmentPhotoOnly","saleInstallmentStaffOnly","saleInstallmentStaffOnly2"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=cash?"none":"block";});
 }
 
 // ========================================
@@ -4343,12 +4355,12 @@ async function saveNewCashSale() {
   if(!db){saleMessage("Database connection is not available.",true);return;}
   if(btn){btn.disabled=true;btn.textContent="PLEASE WAIT...";}
   try{
-    const branch=saleField("saleBranch"),name=saleField("saleCustomerName"),seller=saleField("saleSeller")||null;
+    const branch=saleField("saleBranch"),name=saleField("saleCustomerName"),marketing=saleField("saleMarketing")||null;
     const date=saleField("saleDate")||new Date().toISOString().slice(0,10);
     const method=saleField("cashSalePaymentMethod")||"Cash";
     if(!branch)throw Error("Please select a branch.");
     if(!name)throw Error("Please enter customer name.");
-    if(!seller)throw Error("Please select Sales Person.");
+    if(!marketing)throw Error("Please select Marketing Person.");
     const items=[];let total=0;
     document.querySelectorAll(".product-row").forEach(row=>{
       const id=row.querySelector(".p-product").value,q=Number(row.querySelector(".p-quantity").value||0);
@@ -4362,13 +4374,13 @@ async function saveNewCashSale() {
     if(!items.length||total<=0)throw Error("Add at least one product with a valid cash price.");
     const cnic=saleField("saleCnic").replace(/\D/g,"");
     if(cnic.length===13){const {data,error}=await db.from("star_blocked_cnics").select("cnic").eq("is_blocked",true).eq("cnic",cnic);if(error)throw error;if(data?.length)throw Error("BLOCKED CUSTOMER CNIC. Sale is not allowed.");}
-    const customer={full_name:name,father_name:saleField("saleFatherName"),cnic:saleField("saleCnic"),mobile_1:saleField("saleMobile1"),mobile_2:saleField("saleMobile2"),official_mobile:saleField("saleOfficialMobile"),home_address:saleField("saleHomeAddress"),official_address:saleField("saleOfficialAddress"),occupation:saleField("saleOccupation"),designation:saleField("saleDesignation"),monthly_income:Number(saleField("saleIncome")||0)};
+    const customer={full_name:name,father_name:saleField("saleFatherName"),cnic:saleField("saleCnic"),mobile_1:saleField("saleMobile1"),mobile_2:saleField("saleMobile2"),official_mobile:saleField("saleOfficialMobile"),home_address:saleField("saleHomeAddress"),official_address:saleField("saleOfficialAddress"),occupation:null,designation:null,monthly_income:0};
     w=window.open("","_blank","width=850,height=900");
     saleMessage("Saving Cash Sale...");
-    const {data,error}=await db.rpc("create_star_cash_sale",{p_branch_id:branch,p_customer:customer,p_items:items,p_payment_method:method,p_sale_date:date,p_remarks:saleField("saleRemarks")||null,p_seller_id:seller,p_marketing_officer_id:saleField("saleMarketing")||null,p_delivery_person_id:saleField("saleDelivery")||null,p_inquiry_person_id:saleField("saleInquiry")||null,p_recovery_person_id:saleField("saleRecovery")||null});
+    const {data,error}=await db.rpc("create_star_cash_sale",{p_branch_id:branch,p_customer:customer,p_items:items,p_payment_method:method,p_sale_date:date,p_remarks:saleField("saleRemarks")||null,p_seller_id:marketing,p_marketing_officer_id:marketing,p_delivery_person_id:saleField("saleDelivery")||null,p_inquiry_person_id:saleField("saleInquiry")||null,p_recovery_person_id:saleField("saleRecovery")||null});
     if(error)throw Error(error.message);if(!data||data.success!==true)throw Error("Cash Sale could not be saved.");
     const products=items.map(it=>{const p=window.starSaleProducts.find(x=>x.id===it.product_id);return{name:p?.product_name||p?.model_number||"Product",quantity:it.quantity,price:Number(p?.cash_price||0)};});
-    window.lastCashSaleReceipt={receipt:data.receipt_number,account:data.account_number,code:data.customer_code,name,father:customer.father_name,cnic:customer.cnic,mobile:customer.mobile_1,branch:document.getElementById("saleBranch")?.selectedOptions[0]?.textContent||"-",date,seller:document.getElementById("saleSeller")?.selectedOptions[0]?.textContent||"-",marketing:document.getElementById("saleMarketing")?.selectedOptions[0]?.textContent||"-",inquiry:document.getElementById("saleInquiry")?.selectedOptions[0]?.textContent||"-",delivery:document.getElementById("saleDelivery")?.selectedOptions[0]?.textContent||"-",method,products,total:Number(data.total_amount||total)};
+    window.lastCashSaleReceipt={receipt:data.receipt_number,account:data.account_number,code:data.customer_code,name,father:customer.father_name,cnic:customer.cnic,mobile:customer.mobile_1,branch:document.getElementById("saleBranch")?.selectedOptions[0]?.textContent||"-",date,seller:document.getElementById("saleMarketing")?.selectedOptions[0]?.textContent||"-",marketing:document.getElementById("saleMarketing")?.selectedOptions[0]?.textContent||"-",inquiry:document.getElementById("saleInquiry")?.selectedOptions[0]?.textContent||"-",delivery:document.getElementById("saleDelivery")?.selectedOptions[0]?.textContent||"-",method,products,total:Number(data.total_amount||total)};
     printCashSaleReceipt(w);w=null;
     saleMessage("CASH SALE SAVED! Account: "+data.account_number+" | Receipt: "+data.receipt_number+" | Total: Rs "+total.toLocaleString("en-PK")+" | Balance: Rs 0");
   }catch(e){if(w&&!w.closed)w.close();saleMessage("CASH SALE FAILED: "+e.message,true);alert("Cash Sale not saved:\n"+e.message);}
@@ -4383,7 +4395,7 @@ function printCashSaleReceipt(existing){
   let h='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Cash Sale Receipt</title><style>body{font-family:Arial;padding:18px;color:#172033}.paper{max-width:850px;margin:auto;border:1px solid #cbd5e1;padding:22px}h1,h2{text-align:center;color:#123b32}h1{margin:0}h2{font-size:16px}table{width:100%;border-collapse:collapse;margin-top:18px}td,th{border:1px solid #999;padding:9px;text-align:left}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{border:1px solid #d7e1dc;padding:8px;font-size:12px}.total{text-align:right;background:#d1fae5;padding:14px;font-size:20px;font-weight:bold;margin:15px 0}.sign{display:flex;justify-content:space-between;margin-top:55px}.sign span{width:28%;border-top:1px solid #555;text-align:center;padding-top:7px;font-size:12px}.actions{text-align:center;margin-bottom:12px}@media print{.actions{display:none}body{padding:0}.paper{border:0}}</style></head><body><div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="paper">';
   h+='<h1>★ STAR ELECTRONICS</h1><h2>CASH SALE RECEIPT</h2><div class="grid">';
   [["Receipt No",r.receipt],["Account No",r.account],["Date",r.date],["Branch",r.branch],["Sale Person",r.seller],["Customer Code",r.code],["Customer",r.name],["Father Name",r.father],["Mobile",r.mobile],["CNIC",r.cnic]].forEach(x=>h+='<div class="field"><b>'+x[0]+':</b> '+esc(x[1])+'</div>');
-  h+='</div><table><tr><th>PRODUCT</th><th>QTY</th><th>UNIT PRICE</th><th>TOTAL</th></tr>'+rows+'</table><div class="total">TOTAL RECEIVED<br>Rs. '+money(r.total)+'</div><p><b>Payment Method:</b> '+esc(r.method)+' &nbsp; <b>Balance:</b> Rs. 0</p><div class="grid"><div class="field">Marketing Person: '+esc(r.marketing)+'</div><div class="field">Inquiry Person: '+esc(r.inquiry)+'</div><div class="field">Delivery Person: '+esc(r.delivery)+'</div></div><div class="sign"><span>Prepared by</span><span>Checked by</span><span>Customer Signature</span></div><p><b>Terms & Policy:</b> Warranty and service according to Star Electronics policy.</p></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
+  h+='</div><table><tr><th>PRODUCT</th><th>QTY</th><th>UNIT PRICE</th><th>TOTAL</th></tr>'+rows+'</table><div class="total">TOTAL RECEIVED<br>Rs. '+money(r.total)+'</div><p><b>Payment Method:</b> '+esc(r.method)+' &nbsp; <b>Balance:</b> Rs. 0</p><div class="grid"><div class="field">Marketing Person: '+esc(r.marketing)+'</div></div><div class="sign"><span>Prepared by</span><span>Checked by</span><span>Customer Signature</span></div><p><b>Terms & Policy:</b> Warranty and service according to Star Electronics policy.</p></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
   w.document.open();w.document.write(h);w.document.close();w.focus();
 }
 function printDeliverySlip(existingWindow) {
