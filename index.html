@@ -4394,6 +4394,10 @@ async function saveNewCashSale() {
   let w=null;
   const btn=document.querySelector('#newSaleModule button[onclick="saveNewSale()"]');
   if(!db){saleMessage("Database connection is not available.",true);return;}
+  // Reserve the receipt window immediately during the Save button click, before any async request.
+  w=window.open("","_blank","width=850,height=900");
+  if(!w){saleMessage("Cash Sale محفوظ کرنے سے پہلے اس سائٹ کے Pop-ups کی اجازت دیں۔",true);alert("براہ کرم Star Electronics کے لیے Pop-ups کی اجازت دیں، پھر Cash Sale دوبارہ Save کریں۔");return;}
+  w.document.write("<!doctype html><html><head><title>Star Electronics Receipt</title></head><body style='font-family:Arial;padding:24px'>Cash Sale محفوظ ہو رہی ہے، رسید تیار کی جا رہی ہے...</body></html>");
   if(btn){btn.disabled=true;btn.textContent="PLEASE WAIT...";}
   try{
     const branch=saleField("saleBranch"),name=saleField("saleCustomerName"),marketing=saleField("saleMarketing")||null;
@@ -4416,7 +4420,6 @@ async function saveNewCashSale() {
     const cnic=saleField("saleCnic").replace(/\D/g,"");
     if(cnic.length===13){const {data,error}=await db.from("star_blocked_cnics").select("cnic").eq("is_blocked",true).eq("cnic",cnic);if(error)throw error;if(data?.length)throw Error("BLOCKED CUSTOMER CNIC. Sale is not allowed.");}
     const customer={full_name:name,father_name:saleField("saleFatherName"),cnic:saleField("saleCnic"),mobile_1:saleField("saleMobile1"),mobile_2:saleField("saleMobile2"),official_mobile:saleField("saleOfficialMobile"),home_address:saleField("saleHomeAddress"),official_address:saleField("saleOfficialAddress"),occupation:null,designation:null,monthly_income:0};
-    w=window.open("","_blank","width=850,height=900");
     saleMessage("Saving Cash Sale...");
     const {data,error}=await db.rpc("create_star_cash_sale",{p_branch_id:branch,p_customer:customer,p_items:items,p_payment_method:method,p_sale_date:date,p_remarks:saleField("saleRemarks")||null,p_seller_id:marketing,p_marketing_officer_id:marketing,p_delivery_person_id:saleField("saleDelivery")||null,p_inquiry_person_id:saleField("saleInquiry")||null,p_recovery_person_id:saleField("saleRecovery")||null});
     if(error)throw Error(error.message);if(!data||data.success!==true)throw Error("Cash Sale could not be saved.");
