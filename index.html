@@ -906,105 +906,76 @@ SAVE NEW SALE
 
 <!-- PRODUCTS & RATES MODULE -->
 <div id="productsModule" style="display:none;">
-
   <div class="card">
-    <h3>📦 Product Management</h3>
-
+    <h3>📦 PRODUCTS, STOCK SERIALS & INSTALLMENT PLAN</h3>
     <div id="productAdminNotice"></div>
 
+    <input type="hidden" id="rateProductId">
+    <input type="hidden" id="planId">
+
+    <h4>1. Product Details</h4>
     <label>Product Company / Brand</label>
     <input id="rateProductCompany" placeholder="e.g. Samsung, Haier, Dawlance">
-
     <label>Product Name</label>
     <input id="rateProductName" placeholder="Product name">
-
     <label>Model Number</label>
     <input id="rateModelNumber" placeholder="Model number">
-
     <label>Purchase Cost (Your Buying Cost)</label>
-<input id="rateProductCost" type="number" min="0" placeholder="Your purchase cost" oninput="updateProductProfitPreview()">
-
-<label>Cash Sale Price</label>
-<input id="rateCashPrice" type="number" min="0" placeholder="Customer cash price" oninput="updateProductProfitPreview()">
-
-<label>Installment Sale Price (Total)</label>
-<input id="rateInstallmentPrice" type="number" min="0" placeholder="Customer installment sale price" oninput="updateProductProfitPreview()">
+    <input id="rateProductCost" type="number" min="0" placeholder="Your purchase cost" oninput="updateProductProfitPreview()">
+    <label>Cash Sale Price</label>
+    <input id="rateCashPrice" type="number" min="0" placeholder="Customer cash price" oninput="updateProductProfitPreview()">
+    <label>Installment Sale Price (Total)</label>
+    <input id="rateInstallmentPrice" type="number" min="0" placeholder="Customer installment sale price" oninput="updateProductProfitPreview()">
     <div id="productProfitPreview" style="margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">
-      <div style="font-weight:700;margin-bottom:6px;">📊 Expected Product Profit</div>
+      <b>📊 Expected Product Profit</b>
       <div>Cash Profit: <b id="cashProfitPreview">Rs. 0</b></div>
       <hr style="border:0;border-top:1px solid #cbd5e1;margin:7px 0;">
       <div>Installment Profit: <b id="installmentProfitPreview">Rs. 0</b></div>
     </div>
-    <button type="button" onclick="saveRateProduct()">
-      SAVE PRODUCT
-    </button>
 
-    <button type="button" onclick="resetRateProductForm()" style="background:#64748b;">
-      CLEAR FORM
-    </button>
-
-    <input type="hidden" id="rateProductId">
-    <div id="rateProductMessage"></div>
-  </div>
-
-  <div class="card">
-    <h3>📋 Products List</h3>
-    <div id="rateProductsList"></div>
-  </div>
-
-  <div class="card" id="stockSerialEntryCard" style="border:2px solid #2563eb;">
-    <h3>🔢 STOCK SERIAL NUMBER ENTRY</h3>
-    <p style="margin-bottom:10px;">ہر برانچ اور پروڈکٹ کے serial numbers الگ محفوظ ہوں گے۔ ہر نمبر نئی لائن میں درج کریں۔</p>
+    <hr>
+    <h4>2. Branch Stock & Serial Numbers</h4>
     <label>Branch</label>
     <select id="stockSerialBranch"><option value="">Select Branch</option></select>
-    <label>Product</label>
-    <select id="stockSerialProduct"><option value="">Select Product</option></select>
-    <label>Serial Numbers</label>
-    <textarea id="stockSerialNumbers" rows="5" placeholder="SN-001&#10;SN-002&#10;SN-003"></textarea>
-    <button type="button" onclick="saveStockSerialNumbers()">SAVE SERIAL STOCK</button>
-    <p id="stockSerialMessage" style="margin-top:8px;"></p>
-    <div id="stockSerialList" style="margin-top:12px;"></div>
-  </div>
+    <div id="stockSerialRows" style="display:flex;flex-direction:column;gap:7px;margin:8px 0;">
+      <div class="stock-serial-row" style="display:flex;gap:6px;align-items:center;">
+        <input class="stock-serial-input" placeholder="Enter serial number" style="flex:1;min-width:0;">
+        <button type="button" onclick="removeStockSerialRow(this)" style="background:#dc2626;width:auto;padding:8px 12px;">−</button>
+      </div>
+    </div>
+    <button type="button" onclick="addStockSerialRow()" style="background:#2563eb;">＋ ADD SERIAL</button>
+    <div id="stockSerialList" style="margin-top:10px;"></div>
+    <p id="stockSerialMessage"></p>
 
-  <div class="card">
-    <h3>💳 Installment Plans</h3>
-
-    <label>Select Product</label>
-    <select id="planProductId">
-      <option value="">Select Product</option>
-    </select>
-
+    <hr>
+    <h4>3. Installment Plan</h4>
     <label>Plan Duration (Months)</label>
-<input id="planDuration" type="number" min="1" placeholder="e.g. 12" oninput="calculatePlanMonthlyPreview()">
-<input id="planAmount" type="number" min="0"
-  placeholder="Total installment amount"
-  oninput="calculatePlanMonthlyPreview()">
+    <input id="planDuration" type="number" min="1" placeholder="e.g. 12" oninput="calculatePlanMonthlyPreview()">
+    <label>Installment Sale Total</label>
+    <input id="planAmount" type="number" min="0" placeholder="Total installment amount" oninput="calculatePlanMonthlyPreview()">
+    <label>Advance Amount</label>
+    <input id="planAdvance" type="number" min="0" value="0" placeholder="Plan advance amount" oninput="calculatePlanMonthlyPreview()">
+    <label>Monthly Installment (Auto Calculated)</label>
+    <input id="planMonthlyPreview" type="text" placeholder="Monthly installment will appear here" readonly>
 
-<label>Advance Amount</label>
-<input id="planAdvance" type="number" min="0"
-  value="0" placeholder="Plan advance amount"
-  oninput="calculatePlanMonthlyPreview()">
-
-<label>Monthly Installment (Auto Calculated)</label>
-<input id="planMonthlyPreview" type="text"
-  placeholder="Monthly installment will appear here" readonly>
-    <button type="button" onclick="saveInstallmentPlan()">
-      SAVE PLAN
-    </button>
-
-    <button type="button" onclick="resetPlanForm()" style="background:#64748b;">
-      CLEAR PLAN
-    </button>
-
-    <input type="hidden" id="planId">
-    <div id="planMessage"></div>
-  </div>
-
-  <div class="card">
-    <h3>📑 Saved Installment Plans</h3>
+    <hr>
+    <h4>Saved Products</h4>
+    <div id="rateProductsList"></div>
+    <h4>Saved Installment Plans</h4>
     <div id="savedPlansList"></div>
-  </div>
 
+    <hr>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" onclick="saveAllProductSetup()">SAVE ALL</button>
+      <button type="button" onclick="editSelectedProductSetup()">EDIT PRODUCT</button>
+      <button type="button" onclick="editSelectedPlanSetup()">EDIT PLAN</button>
+      <button type="button" onclick="resetAllProductSetup()" style="background:#64748b;">CANCEL</button>
+      <button type="button" onclick="deleteSelectedProductSetup()" style="background:#dc2626;">DELETE PRODUCT</button>
+      <button type="button" onclick="deleteSelectedPlanSetup()" style="background:#dc2626;">DELETE PLAN</button>
+    </div>
+    <p id="rateProductMessage"></p>
+    <p id="planMessage"></p>
+  </div>
 </div>
 <!-- END PRODUCTS & RATES MODULE -->
 </section>
@@ -1221,6 +1192,143 @@ document.getElementById("userRole").textContent="LOGIN";
 
 let moduleHistoryActive = false;
   
+function addStockSerialRow(value = "") {
+  const wrap = document.getElementById("stockSerialRows");
+  if (!wrap) return;
+  const row = document.createElement("div");
+  row.className = "stock-serial-row";
+  row.style.cssText = "display:flex;gap:6px;align-items:center;";
+  const input = document.createElement("input");
+  input.className = "stock-serial-input";
+  input.placeholder = "Enter serial number";
+  input.value = value;
+  input.style.cssText = "flex:1;min-width:0;";
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.textContent = "−";
+  remove.style.cssText = "background:#dc2626;width:auto;padding:8px 12px;";
+  remove.onclick = () => removeStockSerialRow(remove);
+  row.append(input, remove);
+  wrap.appendChild(row);
+}
+function removeStockSerialRow(button) {
+  const wrap = document.getElementById("stockSerialRows");
+  const rows = wrap?.querySelectorAll(".stock-serial-row") || [];
+  if (rows.length <= 1) {
+    const input = rows[0]?.querySelector(".stock-serial-input");
+    if (input) input.value = "";
+    return;
+  }
+  button.closest(".stock-serial-row")?.remove();
+}
+function getEnteredStockSerials() {
+  return [...document.querySelectorAll("#stockSerialRows .stock-serial-input")]
+    .map(input => input.value.trim()).filter(Boolean);
+}
+async function saveAllProductSetup() {
+  const productMessage = document.getElementById("rateProductMessage");
+  const planMessage = document.getElementById("planMessage");
+  const serialMessage = document.getElementById("stockSerialMessage");
+  try {
+    const {data: role, error: roleError} = await db.rpc("current_user_role");
+    if (roleError || role !== "super_admin") throw Error("Only Super Admin can manage products, stock and plans.");
+    const productName = document.getElementById("rateProductName").value.trim();
+    const cost = Number(document.getElementById("rateProductCost").value || 0);
+    const cash = Number(document.getElementById("rateCashPrice").value || 0);
+    const installment = Number(document.getElementById("rateInstallmentPrice").value || 0);
+    if (!productName) throw Error("Please enter Product Name.");
+    if (cost < 0 || cash <= 0 || installment <= 0) throw Error("Enter valid purchase cost and sale prices.");
+    const productData = {
+      company_name: document.getElementById("rateProductCompany").value.trim() || null,
+      product_name: productName,
+      model_number: document.getElementById("rateModelNumber").value.trim() || null,
+      product_cost: cost, cash_price: cash, installment_price: installment
+    };
+    const productId = document.getElementById("rateProductId").value;
+    productMessage.textContent = "Saving product...";
+    let productResult = productId
+      ? await db.from("star_products").update(productData).eq("id", productId).select("id").single()
+      : await db.from("star_products").insert(productData).select("id").single();
+    if (productResult.error) throw productResult.error;
+    const savedProductId = productResult.data.id;
+
+    const branchId = document.getElementById("stockSerialBranch").value;
+    const serials = getEnteredStockSerials();
+    if (serials.length) {
+      if (!branchId) throw Error("Select a Branch before saving serial numbers. Product was saved; serials are still pending.");
+      if (new Set(serials.map(v => v.toLowerCase())).size !== serials.length) throw Error("Duplicate serial number found. Remove duplicates and save again.");
+      serialMessage.textContent = "Saving serial numbers...";
+      const {error} = await db.rpc("add_star_stock_serials", {
+        p_branch_id: branchId, p_product_id: savedProductId, p_serial_numbers: serials
+      });
+      if (error) throw Error("Product saved, but serial save failed: " + error.message);
+    }
+
+    const duration = Number(document.getElementById("planDuration").value || 0);
+    const amount = Number(document.getElementById("planAmount").value || 0);
+    const advance = Number(document.getElementById("planAdvance").value || 0);
+    const planId = document.getElementById("planId").value;
+    if (duration || amount) {
+      if (!Number.isInteger(duration) || duration < 1 || amount <= 0 || advance < 0 || advance >= amount) {
+        throw Error("Product and serials saved, but installment plan details are invalid. Please correct the plan and press SAVE ALL again.");
+      }
+      const planData = {product_id:savedProductId, rate_type:"installment", duration_months:duration, rate_amount:amount, advance_amount:advance};
+      const planResult = planId
+        ? await db.from("star_rate_lists").update(planData).eq("id", planId)
+        : await db.from("star_rate_lists").insert(planData);
+      if (planResult.error) throw Error("Product/serials saved, but plan save failed: " + planResult.error.message);
+    }
+    productMessage.textContent = "Product, stock serials and plan saved successfully.";
+    if (serialMessage) serialMessage.textContent = serials.length ? serials.length + " serial number(s) added." : "No new serials entered.";
+    await loadProductsAndRates();
+    resetAllProductSetup();
+  } catch (error) {
+    productMessage.textContent = "Save Error: " + (error.message || error);
+  }
+}
+function editSelectedProductSetup() {
+  const id = document.getElementById("rateProductId").value;
+  if (!id) { alert("Please choose a product from Saved Products using EDIT PRODUCT."); return; }
+  editRateProduct(id);
+}
+function editSelectedPlanSetup() {
+  const id = document.getElementById("planId").value;
+  if (!id) { alert("Please choose a plan from Saved Installment Plans using EDIT PLAN."); return; }
+  editInstallmentPlan(id);
+}
+function resetAllProductSetup() {
+  resetRateProductForm();
+  resetPlanForm();
+  const rows = document.getElementById("stockSerialRows");
+  if (rows) rows.innerHTML = "";
+  addStockSerialRow();
+  const serialMessage = document.getElementById("stockSerialMessage");
+  if (serialMessage) serialMessage.textContent = "";
+  const productMessage = document.getElementById("rateProductMessage");
+  if (productMessage) productMessage.textContent = "";
+  const planMessage = document.getElementById("planMessage");
+  if (planMessage) planMessage.textContent = "";
+  const list = document.getElementById("stockSerialList");
+  if (list) list.textContent = "";
+}
+async function deleteSelectedProductSetup() {
+  const id = document.getElementById("rateProductId").value;
+  if (!id) { alert("Select a product by pressing EDIT PRODUCT first."); return; }
+  if (!confirm("Delete this product? If it has sales, stock or plans linked, database may prevent deletion.")) return;
+  const {data:role,error:roleError}=await db.rpc("current_user_role");
+  if(roleError||role!=="super_admin"){alert("Only Super Admin can delete products.");return;}
+  const {error}=await db.from("star_products").delete().eq("id",id);
+  if(error){alert("Delete Error: "+error.message);return;}
+  resetAllProductSetup();
+  await loadProductsAndRates();
+  alert("Product deleted.");
+}
+async function deleteSelectedPlanSetup() {
+  const id = document.getElementById("planId").value;
+  if (!id) { alert("Select a plan by pressing EDIT PLAN first."); return; }
+  await deleteInstallmentPlan(id);
+  resetPlanForm();
+}
 function updateProductProfitPreview() {
   const cost = Number(document.getElementById("rateProductCost")?.value || 0);
   const cash = Number(document.getElementById("rateCashPrice")?.value || 0);
