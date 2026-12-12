@@ -3965,6 +3965,7 @@ async function loadSaleEmployees() {
     .from("star_employees")
     .select("id,employee_name,designation,employee_type,branch_id")
     .eq("branch_id", branchId)
+    .eq("is_active", true)
     .order("employee_name");
 
   if (error) {
