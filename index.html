@@ -776,8 +776,8 @@ FORGOT PASSWORD?
 <label>Installment Due Day (1–25)</label>
 <input id="saleDueDay" type="number" min="1" max="25" value="5">
 
-<label>Sale Date</label>
-<input id="saleDate" type="date">
+<label>Delivery Date (Today — Locked)</label>
+<input id="saleDate" type="date" readonly tabindex="-1" aria-readonly="true" title="Delivery date is automatically set to today and cannot be changed." style="pointer-events:none;background:#f1f5f9;color:#475569;cursor:not-allowed;">
 
 <hr>
 
@@ -4369,12 +4369,16 @@ async function loadNewSaleOptions() {
 
   const saleDate = document.getElementById("saleDate");
 
-  if (saleDate && !saleDate.value) {
+  // Delivery date is always today's local date; do not allow backdating or future dating.
+  if (saleDate) {
     const now = new Date();
-    saleDate.value =
-      now.getFullYear() + "-" +
+    const today = now.getFullYear() + "-" +
       String(now.getMonth() + 1).padStart(2, "0") + "-" +
       String(now.getDate()).padStart(2, "0");
+    saleDate.value = today;
+    saleDate.readOnly = true;
+    saleDate.setAttribute("aria-readonly", "true");
+    saleDate.style.pointerEvents = "none";
   }
 
   const loadedStaffCount = await loadSaleEmployees();
@@ -4885,8 +4889,12 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
       monthly_income: Number(saleField("saleIncome") || 0)
     };
 
-    const saleDate = saleField("saleDate") ||
-      new Date().toISOString().slice(0, 10);
+    const deliveryNow = new Date();
+    const saleDate = deliveryNow.getFullYear() + "-" +
+      String(deliveryNow.getMonth() + 1).padStart(2, "0") + "-" +
+      String(deliveryNow.getDate()).padStart(2, "0");
+    const saleDateInput = document.getElementById("saleDate");
+    if (saleDateInput) saleDateInput.value = saleDate;
 
     const remarks = saleField("saleRemarks");
 
