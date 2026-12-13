@@ -3965,7 +3965,15 @@ function renderSaleProductDetailsFromOption(select) {
 async function handleSaleProductChange(select) {
   const row = select ? select.closest(".product-row") : null;
   if (!row) return;
+
+  // Refresh the installment choices immediately from the selected option.
+  // Do not wait for the serial-number lookup or product detail request.
+  updateSaleDurations();
+  calculateSaleMonthly();
+
   await updateSaleProductDetails(row);
+
+  // Recalculate once details/serial lookup completes as well.
   updateSaleDurations();
   calculateSaleMonthly();
 }
@@ -4338,23 +4346,11 @@ async function loadNewSaleOptions() {
 
   const productsContainer = document.getElementById("saleProducts");
 
-  // Bind directly to every product selector so details refresh reliably
-  // in both Cash Sale and Installment Sale.
-  productSelects.forEach(select => {
-    select.onchange = async () => {
-      const row = select.closest(".product-row");
-      await updateSaleProductDetails(row);
-      updateSaleDurations();
-      calculateSaleMonthly();
-    };
-  });
-
-  productsContainer.onchange = async event => {
+  // Use one delegated change handler. Refresh the plan dropdown synchronously
+  // before any asynchronous product-detail or serial-number requests begin.
+  productsContainer.onchange = event => {
     if (event.target && event.target.classList.contains("p-product")) {
-      const row = event.target.closest(".product-row");
-      await updateSaleProductDetails(row);
-      updateSaleDurations();
-      calculateSaleMonthly();
+      handleSaleProductChange(event.target);
     }
   };
 
@@ -4382,6 +4378,8 @@ async function loadNewSaleOptions() {
 
   const loadedStaffCount = await loadSaleEmployees();
   toggleNewSaleType();
+  updateSaleDurations();
+  calculateSaleMonthly();
 
   if (loadedStaffCount > 0) {
     saleMessage("Products and " + loadedStaffCount + " branch employee(s) loaded.");
