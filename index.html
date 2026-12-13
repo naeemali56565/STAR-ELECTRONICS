@@ -4014,13 +4014,14 @@ async function updateSaleProductDetails(row) {
     return;
   }
   const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK");
+  const isInstallmentSale = saleField("saleType") !== "Cash";
   panel.innerHTML =
-    "<b>Company:</b> " + escapeHtml(product.company_name || "Not entered") +
-    " &nbsp; <b>Product:</b> " + escapeHtml(product.product_name || "-") +
-    " &nbsp; <b>Model:</b> " + escapeHtml(product.model_number || "Not entered") +
-    "<br><b>Cost:</b> " + money(product.product_cost) +
-    " &nbsp; <b>Cash Price:</b> " + money(product.cash_price) +
-    " &nbsp; <b>Installment Price:</b> " + money(product.installment_price);
+    "<b>Company / Brand:</b> " + escapeHtml(product.company_name || "Not entered") +
+    "<br><b>Product:</b> " + escapeHtml(product.product_name || "-") +
+    "<br><b>Model Number:</b> " + escapeHtml(product.model_number || "Not entered") +
+    (isInstallmentSale
+      ? "<br><b>Installment Price:</b> " + money(product.installment_price)
+      : "<br><b>Cash Price:</b> " + money(product.cash_price));
   const companyInput = row.querySelector(".p-company");
   if (companyInput) companyInput.value = product.company_name || "";
   row.querySelector(".p-model").value = product.model_number || "";
@@ -4296,9 +4297,21 @@ async function loadNewSaleOptions() {
 
   const productsContainer = document.getElementById("saleProducts");
 
-  productsContainer.onchange = event => {
+  // Bind directly to every product selector so details refresh reliably
+  // in both Cash Sale and Installment Sale.
+  productSelects.forEach(select => {
+    select.onchange = async () => {
+      const row = select.closest(".product-row");
+      await updateSaleProductDetails(row);
+      updateSaleDurations();
+      calculateSaleMonthly();
+    };
+  });
+
+  // Keep delegated handling for product rows added later.
+  productsContainer.onchange = async event => {
     if (event.target.classList.contains("p-product")) {
-      updateSaleProductDetails(event.target.closest(".product-row"));
+      await updateSaleProductDetails(event.target.closest(".product-row"));
       updateSaleDurations();
       calculateSaleMonthly();
     }
