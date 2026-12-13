@@ -1883,6 +1883,9 @@ if (blockHeading) {
 
   document.getElementById("newSaleModule").style.display =
     name === "New Sale" ? "block" : "none";
+  if (name === "New Sale") {
+    loadNewSaleOptions();
+  }
 
   document.getElementById("employeesModule").style.display =
     name === "Employees" ? "block" : "none";
@@ -4501,14 +4504,8 @@ async function loadOutstandingOfficers() {
 }
 
 
-// Load options when New Sale is opened
-document.querySelectorAll(".tile").forEach(tile => {
-  if (tile.textContent.includes("New Sale")) {
-    tile.addEventListener("click", () => {
-      loadNewSaleOptions();
-    });
-  }
-});
+// New Sale options are loaded directly by openModule() to avoid
+// depending on tile event-listener timing.
 
 function toggleNewSaleType() {
   const cash = saleField("saleType") === "Cash";
