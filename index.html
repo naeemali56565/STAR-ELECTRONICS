@@ -3975,12 +3975,28 @@ async function updateSaleProductDetails(row) {
   }
   const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK");
   const isInstallmentSale = saleField("saleType") !== "Cash";
+  const savedPlans = isInstallmentSale
+    ? (window.starSalePlans || []).filter(plan =>
+        plan.product_id === product.id &&
+        Number(plan.duration_months) > 0 &&
+        Number(plan.rate_amount) > 0
+      ).sort((a, b) => Number(a.duration_months) - Number(b.duration_months))
+    : [];
+  const monthlyPlanDetails = savedPlans.length
+    ? "<br><b>Monthly Installment (Saved Plan):</b><br>" +
+      savedPlans.map(plan => {
+        const monthly = (Number(plan.rate_amount || 0) - Number(plan.advance_amount || 0)) /
+          Number(plan.duration_months);
+        return "<span style='display:inline-block;margin:3px 6px 3px 0;padding:4px 7px;background:#e0f2fe;border-radius:5px;'>" +
+          escapeHtml(plan.duration_months) + " Months: " + money(monthly) + " / month</span>";
+      }).join("")
+    : (isInstallmentSale ? "<br><b>Monthly Installment:</b> Saved plan not found." : "");
   panel.innerHTML =
     "<b>Company / Brand:</b> " + escapeHtml(product.company_name || "Not entered") +
     "<br><b>Product:</b> " + escapeHtml(product.product_name || "-") +
     "<br><b>Model Number:</b> " + escapeHtml(product.model_number || "Not entered") +
     (isInstallmentSale
-      ? "<br><b>Installment Price:</b> " + money(product.installment_price)
+      ? "<br><b>Installment Price:</b> " + money(product.installment_price) + monthlyPlanDetails
       : "<br><b>Cash Price:</b> " + money(product.cash_price));
   const companyInput = row.querySelector(".p-company");
   if (companyInput) companyInput.value = product.company_name || "";
