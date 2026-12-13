@@ -4039,14 +4039,24 @@ function updateCashSaleTotals() {
   }
 }
 
+function getSaleProductRows() {
+  return [...document.querySelectorAll("#saleProducts .product-row")];
+}
+
+function getSaleProductId(row) {
+  const select = row?.querySelector(".p-product");
+  const option = select?.selectedOptions?.[0];
+  return String(select?.value || option?.dataset?.productId || "").trim();
+}
+
 function getSelectedSalePlanTotals(duration) {
   let total = 0;
   let minimumAdvance = 0;
   let missingPlan = false;
   const lines = [];
 
-  document.querySelectorAll(".product-row").forEach(row => {
-    const productId = String(row.querySelector(".p-product")?.value || "").trim();
+  getSaleProductRows().forEach(row => {
+    const productId = getSaleProductId(row);
     const quantity = Number(row.querySelector(".p-quantity")?.value || 0);
     if (!productId || quantity < 1) return;
 
@@ -4069,8 +4079,8 @@ function getSelectedSalePlanTotals(duration) {
 function updateSaleDurations() {
   const select = document.getElementById("saleDuration");
   if (!select) return;
-  const selectedIds = [...document.querySelectorAll(".product-row")]
-    .map(row => String(row.querySelector(".p-product")?.value || "").trim())
+  const selectedIds = getSaleProductRows()
+    .map(row => getSaleProductId(row))
     .filter(Boolean);
   const allPlans = window.starSalePlans || [];
   const oldValue = String(select.value || "");
@@ -4307,6 +4317,7 @@ async function loadNewSaleOptions() {
     window.starSaleProducts.forEach(product => {
       const option = document.createElement("option");
       option.value = String(product.id);
+      option.dataset.productId = String(product.id);
       option.textContent =
         (product.company_name ? product.company_name + " | " : "") +
         (product.product_name || "Product") +
