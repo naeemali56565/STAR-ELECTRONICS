@@ -3946,6 +3946,14 @@ function addSaleProductRow() {
   if (fields) fields.style.display = saleField("saleType") === "Cash" ? "block" : "none";
   const line = newRow.querySelector(".p-line-total");
   if (line) line.textContent = "Line Total: Rs. 0";
+  const newProductSelect = newRow.querySelector(".p-product");
+  if (newProductSelect) {
+    newProductSelect.onchange = async () => {
+      await updateSaleProductDetails(newRow);
+      updateSaleDurations();
+      calculateSaleMonthly();
+    };
+  }
   container.appendChild(newRow);
   updateCashSaleTotals();
 }
@@ -4308,14 +4316,7 @@ async function loadNewSaleOptions() {
     };
   });
 
-  // Keep delegated handling for product rows added later.
-  productsContainer.onchange = async event => {
-    if (event.target.classList.contains("p-product")) {
-      await updateSaleProductDetails(event.target.closest(".product-row"));
-      updateSaleDurations();
-      calculateSaleMonthly();
-    }
-  };
+  productsContainer.onchange = null;
 
   productsContainer.oninput = event => {
     if (event.target.classList.contains("p-quantity")) calculateSaleMonthly();
