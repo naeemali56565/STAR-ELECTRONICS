@@ -4542,11 +4542,20 @@ async function saveStarSaleSecurity(saleId, branchId) {
   if (!hasAny) return null;
   if (!type || !owner || !number) throw new Error("Security details are incomplete: select Security Type and Owner, and enter Cheque / Stamp Paper Number.");
   if (owner === "Guarantor" && !guarantorName) throw new Error("Enter the guarantor name who provided the security.");
-  const { error } = await db.from("star_sale_security").insert({
-    sale_id: saleId, branch_id: branchId, security_type: type, security_owner: owner,
-    guarantor_name: owner === "Guarantor" ? guarantorName : null,
-    security_number: number, security_date: date || null, remarks: remarks || null
-  });
+
+  const receivedFrom = owner === "Guarantor"
+    ? guarantorName
+    : (saleField("saleCustomerName") || "Customer");
+  const securityRecord = {
+    sale_id: saleId,
+    received_from: receivedFrom,
+    security_type: type,
+    cheque_number: type === "Cheque" ? number : null,
+    stamp_number: type === "Stamp Paper" ? number : null,
+    issue_date: date || null,
+    remarks: remarks || null
+  };
+  const { error } = await db.from("star_security").insert(securityRecord);
   if (error) throw new Error("Sale saved, but security details could not be saved: " + error.message);
   return true;
 }
