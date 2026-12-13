@@ -712,7 +712,7 @@ FORGOT PASSWORD?
     <input class="ss-received" type="date">
     <label>Remarks</label>
     <textarea class="ss-remarks" placeholder="Security Remarks"></textarea>
-    <button type="button" onclick="this.closest('.sale-security-row').remove()">REMOVE THIS SECURITY</button>
+    <p style="font-size:12px;color:#64748b;">لازمی سکیورٹی ریکارڈ — اسے حذف نہیں کیا جا سکتا۔</p>
   </div>
 </div>
 <button type="button" onclick="addSaleSecurityRow()">+ ADD ANOTHER SECURITY</button>
@@ -764,11 +764,13 @@ FORGOT PASSWORD?
 <div id="salePlanOnly">
 <h3>Installment Plan</h3>
 
-<label>Advance Amount</label>
+<label>Advance Amount (Saved Product Plan)</label>
 <input id="saleAdvance" type="number" min="0" value="0" readonly>
 
-<label>Monthly Installment</label>
-<input id="saleMonthly" type="number" min="1" readonly>
+<div style="display:none;">
+  <label>Monthly Installment (automatically calculated from saved plan)</label>
+  <input id="saleMonthly" type="number" min="1" readonly tabindex="-1">
+</div>
 <label>Duration (Months)</label>
 <select id="saleDuration">
   <option value="6">6 Months</option>
@@ -4328,7 +4330,7 @@ async function loadSaleEmployees() {
 
   const { data, error } = await db
     .from("star_employees")
-    .select("id,employee_name,designation,employee_type,branch_id")
+    .select("id,employee_name,father_name,designation,employee_type,branch_id")
     .eq("branch_id", branchId)
     .eq("is_active", true)
     .order("employee_name");
@@ -4375,12 +4377,11 @@ async function loadSaleEmployees() {
       id,
       matched,
       employee =>
-        employee.employee_name +
-        (employee.designation ? " - " + employee.designation : "")
+        employee.employee_name + (employee.father_name ? " S/O " + employee.father_name : "")
     );
   }
 
-  fillSaleSelect("saleSeller", employees, employee => employee.employee_name + (employee.designation ? " - " + employee.designation : ""));
+  fillSaleSelect("saleSeller", employees, employee => employee.employee_name + (employee.father_name ? " S/O " + employee.father_name : ""));
   staffList("saleMarketing", ["marketing"]);
   staffList("saleInquiry", ["inquiry", "enquiry"]);
   staffList("saleDelivery", ["delivery"]);
@@ -4545,10 +4546,9 @@ function addSaleSecurityRow() {
     <label>Issue Date</label><input class="ss-date" type="date">
     <label>Received Date</label><input class="ss-received" type="date">
     <label>Remarks</label><textarea class="ss-remarks" placeholder="Security Remarks"></textarea>
-    <button type="button" onclick="this.closest('.sale-security-row').remove()">REMOVE THIS SECURITY</button>`;
+    <p style="font-size:12px;color:#64748b;">لازمی سکیورٹی ریکارڈ — اسے حذف نہیں کیا جا سکتا۔</p>`;
   host.appendChild(row);
 }
-
 function collectStarSaleSecurityRows() {
   return Array.from(document.querySelectorAll("#saleSecurityRows .sale-security-row")).map((row, index) => ({
     index: index + 1,
@@ -4566,24 +4566,18 @@ function collectStarSaleSecurityRows() {
 
 function validateStarSaleSecurityForm() {
   const rows = collectStarSaleSecurityRows();
+  if (!rows.length) throw new Error("Security is mandatory. Add at least one customer or guarantor security before saving this installment sale.");
+  let validCount = 0;
   rows.forEach(item => {
-    const hasAny = [item.type, item.owner, item.guarantorName, item.number, item.bank, item.amount, item.date, item.receivedDate, item.remarks].some(Boolean);
-    if (!hasAny) return;
-    if (!item.type || !item.owner || !item.number) {
-      throw new Error("Security row " + item.index + ": select Security Type and Owner, and enter Cheque / Stamp Paper Number.");
-    }
-    if (item.owner === "Guarantor" && !item.guarantorName) {
-      throw new Error("Security row " + item.index + ": enter the guarantor name.");
-    }
-    if (item.amount && Number(item.amount) < 0) {
-      throw new Error("Security row " + item.index + ": amount cannot be negative.");
-    }
-    if (item.type === "Cheque" && item.bank === "") {
-      // Bank name is optional; do not block saving if unavailable.
-    }
+    const hasAny = [item.type,item.owner,item.guarantorName,item.number,item.bank,item.amount,item.date,item.receivedDate,item.remarks].some(Boolean);
+    if (!hasAny) throw new Error("Security row " + item.index + " is empty. Complete the required security details.");
+    if (!item.type || !item.owner || !item.number) throw new Error("Security row " + item.index + ": Security Type, Owner and Cheque / Stamp Paper Number are mandatory.");
+    if (item.owner === "Guarantor" && !item.guarantorName) throw new Error("Security row " + item.index + ": enter the guarantor name.");
+    if (item.amount && (!Number.isFinite(Number(item.amount)) || Number(item.amount) < 0)) throw new Error("Security row " + item.index + ": enter a valid non-negative amount.");
+    validCount++;
   });
+  if (!validCount) throw new Error("At least one complete security record is mandatory.");
 }
-
 async function saveStarSaleSecurity(saleId, branchId) {
   const rows = collectStarSaleSecurityRows().filter(item =>
     [item.type, item.owner, item.guarantorName, item.number, item.bank, item.amount, item.date, item.receivedDate, item.remarks].some(Boolean)
