@@ -718,7 +718,7 @@ FORGOT PASSWORD?
 <div id="saleProducts">
   <div class="card product-row">
     <label>Product</label>
-    <select class="p-product" onchange="handleSaleProductChange(this)" oninput="handleSaleProductChange(this)">
+    <select class="p-product" onchange="renderSaleProductDetailsFromOption(this);handleSaleProductChange(this)" oninput="renderSaleProductDetailsFromOption(this);handleSaleProductChange(this)">
       <option value="">Select Product</option>
     </select>
 
@@ -4006,6 +4006,30 @@ function selectedSaleSerials(row) {
   return manual ? manual.value.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean) : [];
 }
 
+function renderSaleProductDetailsFromOption(select) {
+  const row = select ? select.closest(".product-row") : null;
+  const panel = row ? row.querySelector(".p-product-details") : null;
+  if (!panel) return;
+  const option = select.options[select.selectedIndex];
+  if (!option || !option.value) {
+    panel.textContent = "Select a product to view its details.";
+    return;
+  }
+  const safe = value => String(value || "Not entered").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+  const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK");
+  const company = option.dataset.company || "Not entered";
+  const product = option.dataset.product || option.textContent || "-";
+  const model = option.dataset.model || "Not entered";
+  const price = saleField("saleType") === "Cash"
+    ? "<br><b>Cash Price:</b> " + money(option.dataset.cashPrice)
+    : "<br><b>Installment Price:</b> " + money(option.dataset.installmentPrice);
+  panel.innerHTML = "<b>Company / Brand:</b> " + safe(company) +
+    "<br><b>Product:</b> " + safe(product) +
+    "<br><b>Model Number:</b> " + safe(model) + price;
+}
+
 async function handleSaleProductChange(select) {
   const row = select ? select.closest(".product-row") : null;
   if (!row) return;
@@ -4307,6 +4331,8 @@ async function loadNewSaleOptions() {
       option.dataset.company = product.company_name || "";
       option.dataset.product = product.product_name || "";
       option.dataset.model = product.model_number || "";
+      option.dataset.cashPrice = product.cash_price || 0;
+      option.dataset.installmentPrice = product.installment_price || 0;
 
       select.appendChild(option);
     });
