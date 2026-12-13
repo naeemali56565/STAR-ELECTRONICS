@@ -2748,161 +2748,76 @@ function printVPNGuarantorHistory(){
 }
 
 async function printVPNLedger(saleId){
-  const {data:sale,error:saleError} = await db
-    .from("star_sales")
-    .select("id,account_number,total_amount,advance_amount,remaining_balance,sale_date,sale_status,branch_name,customer_name_snapshot")
-    .eq("id",saleId)
-    .single();
+  const w = window.open("", "_blank", "width=1100,height=900");
+  if (!w) { alert("Please allow pop-ups to print the customer statement."); return; }
+  w.document.write("<p style='font-family:Arial;padding:24px'>Loading full Customer Account Statement...</p>");
+  const safe = v => String(v ?? "-").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const money = v => Number(v || 0).toLocaleString("en-PK");
+  const photoUrlFor = async value => {
+    if (!value) return "";
+    const path = String(value);
+    if (/^https?:\/\//i.test(path)) return path;
+    const { data, error } = await db.storage.from("star-customer-photos").createSignedUrl(path, 3600);
+    if (error) throw error;
+    return data?.signedUrl || "";
+  };
+  try {
+    const {data:sale,error:saleError} = await db.from("star_sales")
+      .select("id,account_number,customer_id,total_amount,advance_amount,remaining_balance,sale_date,sale_status,branch_name,customer_code,monthly_installment,total_installments,installment_due_day,customer_name_snapshot,customer_father_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,customer_address_snapshot,customer_official_address_snapshot,marketing_person_name,inquiry_person_name,delivery_person_name,recovery_person_name,sales_person_name")
+      .eq("id",saleId).single();
+    if(saleError) throw saleError;
 
-  if(saleError || !sale){
-    alert("Account details not found.");
-    return;
+    const [customerResult, itemsResult, installmentsResult, paymentsResult, linksResult] = await Promise.all([
+      db.from("star_customers").select("full_name,father_name,cnic,mobile_1,mobile_2,official_mobile,home_address,official_address,occupation,designation,monthly_income,photo_url").eq("id",sale.customer_id).single(),
+      db.from("star_sale_items").select("id,product_id,quantity,installment_price,model_number_snapshot").eq("sale_id",saleId).order("line_no",{ascending:true}),
+      db.from("star_installments").select("installment_number,due_date,installment_amount,paid_amount,installment_status").eq("sale_id",saleId).order("installment_number",{ascending:true}),
+      db.from("star_payments").select("payment_date,receipt_number,received_amount,payment_method,payment_type,remarks").eq("sale_id",saleId).order("payment_date",{ascending:true}),
+      db.from("star_sale_guarantors").select("guarantor_id").eq("sale_id",saleId)
+    ]);
+    if(customerResult.error) throw customerResult.error;
+    if(itemsResult.error) throw itemsResult.error;
+    if(installmentsResult.error) throw installmentsResult.error;
+    if(paymentsResult.error) throw paymentsResult.error;
+    if(linksResult.error) throw linksResult.error;
+    const customer = customerResult.data || {};
+    const items = itemsResult.data || [];
+    const productIds = [...new Set(items.map(x=>x.product_id).filter(Boolean))];
+    let products = [];
+    if(productIds.length){
+      const {data,error} = await db.from("star_products").select("id,company_name,product_name,model_number").in("id",productIds);
+      if(error) throw error;
+      products = data || [];
+    }
+    const itemIds = items.map(x=>x.id);
+    let serials = [];
+    if(itemIds.length){
+      const {data,error} = await db.from("star_sale_item_serials").select("sale_item_id,serial_number").in("sale_item_id",itemIds);
+      if(error) throw error;
+      serials = data || [];
+    }
+    let guarantors = [];
+    const guarantorIds = (linksResult.data || []).map(x=>x.guarantor_id).filter(Boolean);
+    if(guarantorIds.length){
+      const {data,error} = await db.from("star_guarantors").select("full_name,father_name,cnic,mobile_1,home_address,photo_url").in("id",guarantorIds);
+      if(error) throw error;
+      guarantors = data || [];
+    }
+    const photoUrl = await photoUrlFor(customer.photo_url);
+    const productRows = items.map(item=>{
+      const product = products.find(p=>p.id===item.product_id) || {};
+      const itemSerials = serials.filter(x=>x.sale_item_id===item.id).map(x=>x.serial_number).join(", ");
+      const quantity = Number(item.quantity || 0);
+      const lineTotal = Number(item.installment_price || 0) * quantity;
+      return "<tr><td>"+safe(product.company_name)+"</td><td>"+safe(product.product_name)+"</td><td>"+safe(item.model_number_snapshot || product.model_number)+"</td><td>"+safe(itemSerials || "-")+"</td><td>"+safe(quantity)+"</td><td>Rs "+money(lineTotal)+"</td></tr>";
+    }).join("");
+    const guarantorRows = guarantors.map((g,i)=>"<tr><td>"+(i+1)+"</td><td>"+safe(g.full_name)+"</td><td>"+safe(g.father_name)+"</td><td>"+safe(g.cnic)+"</td><td>"+safe(g.mobile_1)+"</td><td>"+safe(g.home_address)+"</td></tr>").join("");
+    const scheduleRows = (installmentsResult.data || []).map(i=>"<tr><td>"+safe(i.installment_number)+"</td><td>"+safe(i.due_date)+"</td><td>Rs "+money(i.installment_amount)+"</td><td>Rs "+money(i.paid_amount)+"</td><td>"+safe(i.installment_status)+"</td></tr>").join("");
+    const collectionRows = (paymentsResult.data || []).map(p=>"<tr><td>"+safe(p.payment_date)+"</td><td>"+safe(p.receipt_number)+"</td><td>"+safe(p.payment_type)+"</td><td>"+safe(p.payment_method)+"</td><td>Rs "+money(p.received_amount)+"</td><td>"+safe(p.remarks)+"</td></tr>").join("");
+    const html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Customer Account Statement</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:11px Arial;color:#172033;margin:0}.sheet{max-width:900px;margin:auto}.head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #123b32;padding-bottom:10px}.brand{font-size:24px;font-weight:bold;color:#123b32}.photo{width:105px;height:120px;object-fit:cover;border:1px solid #777}.photo-empty{width:105px;height:120px;border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#777}.title{text-align:center;font-size:17px;font-weight:bold;margin:12px 0;color:#123b32}h3{background:#eaf0ed;color:#123b32;padding:7px;margin:12px 0 5px;font-size:12px}table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#f3f5f4}.grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}.field{padding:4px;border-bottom:1px dotted #bbb}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.box{border:1px solid #aaa;padding:8px}.sign{display:flex;justify-content:space-between;margin-top:42px}.sign span{width:28%;border-top:1px solid #555;text-align:center;padding-top:6px}</style></head><body><main class="sheet"><div class="head"><div><div class="brand">★ STAR ELECTRONICS</div><div>'+safe(sale.branch_name)+'</div></div>'+(photoUrl?'<img class="photo" src="'+safe(photoUrl)+'" alt="Customer Photo">':'<div class="photo-empty">Customer Photo</div>')+'</div><div class="title">CUSTOMER ACCOUNT STATEMENT</div><h3>ACCOUNT & CUSTOMER INFORMATION</h3><div class="grid"><div class="field"><b>Account No:</b> '+safe(sale.account_number)+'</div><div class="field"><b>Customer Code:</b> '+safe(sale.customer_code)+'</div><div class="field"><b>Customer Name:</b> '+safe(customer.full_name || sale.customer_name_snapshot)+'</div><div class="field"><b>Father Name:</b> '+safe(customer.father_name || sale.customer_father_name_snapshot)+'</div><div class="field"><b>CNIC:</b> '+safe(customer.cnic || sale.customer_cnic_snapshot)+'</div><div class="field"><b>Mobile:</b> '+safe(customer.mobile_1 || sale.customer_mobile_snapshot)+'</div><div class="field"><b>Other Mobile:</b> '+safe(customer.mobile_2)+'</div><div class="field"><b>Official Mobile:</b> '+safe(customer.official_mobile)+'</div><div class="field"><b>Account Date:</b> '+safe(sale.sale_date)+'</div><div class="field"><b>Status:</b> '+safe(sale.sale_status)+'</div><div class="field"><b>Home Address:</b> '+safe(customer.home_address || sale.customer_address_snapshot)+'</div><div class="field"><b>Official Address:</b> '+safe(customer.official_address || sale.customer_official_address_snapshot)+'</div><div class="field"><b>Occupation:</b> '+safe(customer.occupation)+'</div><div class="field"><b>Designation:</b> '+safe(customer.designation)+'</div><div class="field"><b>Monthly Income:</b> Rs '+money(customer.monthly_income)+'</div></div><h3>PRODUCT & INSTALLMENT PLAN</h3><table><tr><th>Company</th><th>Product</th><th>Model</th><th>Serial No.</th><th>Qty</th><th>Line Price</th></tr>'+ (productRows || '<tr><td colspan="6">No product details found.</td></tr>') +'</table><div class="summary"><div class="box"><b>Total Price</b><br>Rs '+money(sale.total_amount)+'</div><div class="box"><b>Advance</b><br>Rs '+money(sale.advance_amount)+'</div><div class="box"><b>Remaining Balance</b><br>Rs '+money(sale.remaining_balance)+'</div><div class="box"><b>Monthly Installment</b><br>Rs '+money(sale.monthly_installment)+'</div><div class="box"><b>Plan Duration</b><br>'+safe(sale.total_installments)+' Months</div><div class="box"><b>Due Day</b><br>'+safe(sale.installment_due_day)+'</div></div><h3>MARKETING & DELIVERY STAFF</h3><div class="grid"><div class="field"><b>Sales By:</b> '+safe(sale.sales_person_name)+'</div><div class="field"><b>Marketing By:</b> '+safe(sale.marketing_person_name)+'</div><div class="field"><b>Inquiry By:</b> '+safe(sale.inquiry_person_name)+'</div><div class="field"><b>Delivered By:</b> '+safe(sale.delivery_person_name)+'</div><div class="field"><b>Recovery Officer:</b> '+safe(sale.recovery_person_name)+'</div></div><h3>GUARANTOR INFORMATION</h3><table><tr><th>#</th><th>Name</th><th>Father Name</th><th>CNIC</th><th>Mobile</th><th>Address</th></tr>'+ (guarantorRows || '<tr><td colspan="6">No guarantor details found.</td></tr>') +'</table><h3>INSTALLMENT SCHEDULE</h3><table><tr><th>No.</th><th>Due Date</th><th>Installment</th><th>Paid</th><th>Status</th></tr>'+ (scheduleRows || '<tr><td colspan="5">No installment schedule found.</td></tr>') +'</table><h3>INSTALLMENT COLLECTION HISTORY</h3><table><tr><th>Date</th><th>Receipt No.</th><th>Type</th><th>Method</th><th>Received</th><th>Remarks</th></tr>'+ (collectionRows || '<tr><td colspan="6">No collection records found.</td></tr>') +'</table><div class="sign"><span>Prepared By</span><span>Customer Signature</span><span>Authorized Signature</span></div></main><script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>';
+    w.document.open(); w.document.write(html); w.document.close();
+  } catch(error) {
+    w.document.body.innerHTML = "<p style='font-family:Arial;color:#b42318;padding:20px'>Statement Error: "+safe(error.message || error)+"</p>";
   }
-
-  const {data:installments,error:installmentError} = await db
-    .from("star_installments")
-    .select("installment_number,due_date,installment_amount,paid_amount,installment_status")
-    .eq("sale_id",saleId)
-    .order("installment_number",{ascending:true});
-
-  if(installmentError){
-    alert("Installment history error: " + installmentError.message);
-    return;
-  }
-
-  const {data:payments,error:paymentError} = await db
-    .from("star_payments")
-    .select("received_amount,payment_date,payment_method,receipt_number,remarks,payment_type")
-    .eq("sale_id",saleId)
-    .order("payment_date",{ascending:true});
-
-  if(paymentError){
-    alert("Payment history error: " + paymentError.message);
-    return;
-  }
-
-  const money = value =>
-    Number(value || 0).toLocaleString();
-
-  const scheduleRows = (installments || []).map(item => {
-    const amount = Number(item.installment_amount || 0);
-    const paid = Number(item.paid_amount || 0);
-    const balance = Math.max(0, amount - paid);
-
-    return `
-      <tr>
-        <td>${item.installment_number}</td>
-        <td>${item.due_date || "-"}</td>
-        <td>${money(amount)}</td>
-        <td>${money(paid)}</td>
-        <td>${money(balance)}</td>
-        <td>${item.installment_status || "-"}</td>
-      </tr>
-    `;
-  }).join("");
-
-  const paymentRows = (payments || []).map(p => `
-    <tr>
-      <td>${p.payment_date || "-"}</td>
-      <td>${p.receipt_number || "-"}</td>
-      <td>${p.payment_type || "Installment"}</td>
-      <td>${p.payment_method || "-"}</td>
-      <td>${money(p.received_amount)}</td>
-      <td>${p.remarks || "-"}</td>
-    </tr>
-  `).join("");
-
-  const totalPaid = (installments || []).reduce(
-    (sum,item) => sum + Number(item.paid_amount || 0),0
-  );
-
-  const w = window.open("", "_blank");
-
-  if(!w){
-    alert("Please allow pop-ups to print ledger.");
-    return;
-  }
-
-  w.document.write(`
-    <html>
-    <head>
-      <title>Star Electronics Complete Ledger</title>
-      <style>
-        body{font-family:Arial;padding:20px;color:#111}
-        h2,h3{text-align:center}
-        table{width:100%;border-collapse:collapse;margin-top:15px}
-        th,td{border:1px solid #555;padding:7px;text-align:left;font-size:12px}
-        th{background:#eee}
-        .info{line-height:1.9;margin-top:20px}
-        .section{margin-top:30px}
-        @media print{
-          body{padding:5px}
-          button{display:none}
-        }
-      </style>
-    </head>
-    <body>
-      <h2>STAR ELECTRONICS</h2>
-      <h3>COMPLETE CUSTOMER ACCOUNT LEDGER</h3>
-
-      <div class="info">
-        Account Number: ${sale.account_number || "-"}<br>
-        Customer: ${sale.customer_name_snapshot || "-"}<br>
-        Branch: ${sale.branch_name || "-"}<br>
-        Sale Date: ${sale.sale_date || "-"}<br>
-        Account Status: ${sale.sale_status || "-"}<br>
-        Total Amount: ${money(sale.total_amount)}<br>
-        Advance: ${money(sale.advance_amount)}<br>
-        Total Installments Paid: ${money(totalPaid)}<br>
-        Remaining Balance: ${money(sale.remaining_balance)}
-      </div>
-
-      <div class="section">
-        <h3>INSTALLMENT SCHEDULE</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Installment No.</th>
-              <th>Due Date</th>
-              <th>Amount</th>
-              <th>Paid</th>
-              <th>Remaining</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${scheduleRows || '<tr><td colspan="6">No installment schedule found.</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-
-      <div class="section">
-        <h3>PAYMENT HISTORY</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Payment Date</th>
-              <th>Receipt No.</th>
-              <th>Type</th>
-              <th>Method</th>
-              <th>Received Amount</th>
-              <th>Remarks</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${paymentRows || '<tr><td colspan="6">No payment records found.</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-
-      <script>
-        window.onload=function(){window.print();}
-      <\/script>
-    </body>
-    </html>
-  `);
-
-  w.document.close();
 }
 
 async function searchCustomers(){
