@@ -748,8 +748,8 @@ FORGOT PASSWORD?
 </div>
 <div id="cashSaleGrandTotal" class="card" style="display:none;background:#d1fae5;font-size:18px;font-weight:bold;text-align:right;">GRAND TOTAL: Rs. 0</div>
 
-<button type="button" onclick="addSaleProductRow()">
-+ ADD ANOTHER PRODUCT
+<button id="addAnotherSaleProductButton" type="button" onclick="addSaleProductRow()" style="display:none;">
++ ADD ANOTHER PRODUCT (CASH SALE ONLY)
 </button>
 
 <hr>
@@ -3842,6 +3842,10 @@ function addSaleGuarantorRow() {
 }
 
 function addSaleProductRow() {
+  if (saleField("saleType") !== "Cash") {
+    saleMessage("Installment Sale میں ایک وقت میں صرف ایک پروڈکٹ منتخب ہو سکتی ہے۔", true);
+    return;
+  }
   const container = document.getElementById("saleProducts");
   const rows = container.querySelectorAll(".product-row");
   const newRow = rows[0].cloneNode(true);
@@ -4509,6 +4513,12 @@ async function loadOutstandingOfficers() {
 
 function toggleNewSaleType() {
   const cash = saleField("saleType") === "Cash";
+  const addProductButton = document.getElementById("addAnotherSaleProductButton");
+  if (addProductButton) addProductButton.style.display = cash ? "inline-block" : "none";
+  if (!cash) {
+    const productRows = document.querySelectorAll("#saleProducts .product-row");
+    productRows.forEach((row, index) => { if (index > 0) row.remove(); });
+  }
   document.getElementById("saleInstallmentOnly").style.display = cash ? "none" : "block";
   document.getElementById("salePlanOnly").style.display = cash ? "none" : "block";
   document.getElementById("cashSalePaymentFields").style.display = cash ? "block" : "none";
