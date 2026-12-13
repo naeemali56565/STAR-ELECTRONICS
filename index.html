@@ -4369,16 +4369,26 @@ async function loadNewSaleOptions() {
 
   const saleDate = document.getElementById("saleDate");
 
-  // Delivery date is always today's local date; do not allow backdating or future dating.
+  // Only Super Admin may change the delivery/sale date.
   if (saleDate) {
     const now = new Date();
     const today = now.getFullYear() + "-" +
       String(now.getMonth() + 1).padStart(2, "0") + "-" +
       String(now.getDate()).padStart(2, "0");
+    const isSuperAdmin = window.starCurrentUserRole === "super_admin";
     saleDate.value = today;
-    saleDate.readOnly = true;
-    saleDate.setAttribute("aria-readonly", "true");
-    saleDate.style.pointerEvents = "none";
+    saleDate.readOnly = !isSuperAdmin;
+    saleDate.setAttribute("aria-readonly", String(!isSuperAdmin));
+    saleDate.style.pointerEvents = isSuperAdmin ? "auto" : "none";
+    saleDate.style.background = isSuperAdmin ? "#fff" : "#f1f5f9";
+    saleDate.style.cursor = isSuperAdmin ? "pointer" : "not-allowed";
+    saleDate.title = isSuperAdmin
+      ? "Super Admin may change the delivery date."
+      : "Only Super Admin can change the delivery date.";
+    const dateLabel = saleDate.previousElementSibling;
+    if (dateLabel) dateLabel.textContent = isSuperAdmin
+      ? "Delivery Date (Super Admin can change)"
+      : "Delivery Date (Locked — Super Admin only)";
   }
 
   const loadedStaffCount = await loadSaleEmployees();
@@ -4890,11 +4900,15 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
     };
 
     const deliveryNow = new Date();
-    const saleDate = deliveryNow.getFullYear() + "-" +
+    const todayDeliveryDate = deliveryNow.getFullYear() + "-" +
       String(deliveryNow.getMonth() + 1).padStart(2, "0") + "-" +
       String(deliveryNow.getDate()).padStart(2, "0");
     const saleDateInput = document.getElementById("saleDate");
-    if (saleDateInput) saleDateInput.value = saleDate;
+    const isSuperAdmin = window.starCurrentUserRole === "super_admin";
+    const saleDate = isSuperAdmin && saleDateInput?.value
+      ? saleDateInput.value
+      : todayDeliveryDate;
+    if (saleDateInput && !isSuperAdmin) saleDateInput.value = todayDeliveryDate;
 
     const remarks = saleField("saleRemarks");
 
