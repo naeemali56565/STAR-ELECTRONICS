@@ -683,32 +683,39 @@ FORGOT PASSWORD?
 <hr>
 
 <h3>Security Details</h3>
-
-<label>Security Type</label>
-<select id="saleSecurityType">
-  <option value="">Select Security Type</option>
-  <option value="Cheque">Cheque</option>
-  <option value="Stamp Paper">Stamp Paper</option>
-</select>
-
-<label>Security Given By</label>
-<select id="saleSecurityOwner">
-  <option value="">Select Owner</option>
-  <option value="Customer">Customer</option>
-  <option value="Guarantor">Guarantor</option>
-</select>
-
-<label>Guarantor Name (if security given by guarantor)</label>
-<input id="saleSecurityGuarantorName" placeholder="Guarantor Name">
-
-<label>Cheque / Stamp Paper Number</label>
-<input id="saleSecurityNumber" placeholder="Enter Number">
-
-<label>Security Date</label>
-<input id="saleSecurityDate" type="date">
-
-<label>Security Remarks</label>
-<textarea id="saleSecurityRemarks" placeholder="Security Remarks"></textarea>
+<p style="font-size:13px;color:#64748b;">کسٹمر اور ہر ضامن کی سکیورٹی الگ الگ درج کریں۔ ایک سے زیادہ ریکارڈ شامل کیے جا سکتے ہیں۔</p>
+<div id="saleSecurityRows">
+  <div class="sale-security-row" style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin:10px 0;">
+    <label>Security Type</label>
+    <select class="ss-type">
+      <option value="">Select Security Type</option>
+      <option value="Cheque">Cheque</option>
+      <option value="Stamp Paper">Stamp Paper</option>
+    </select>
+    <label>Security Given By</label>
+    <select class="ss-owner">
+      <option value="">Select Owner</option>
+      <option value="Customer">Customer</option>
+      <option value="Guarantor">Guarantor</option>
+    </select>
+    <label>Guarantor Name (if applicable)</label>
+    <input class="ss-guarantor" placeholder="Guarantor Name">
+    <label>Cheque / Stamp Paper Number</label>
+    <input class="ss-number" placeholder="Enter Number">
+    <label>Bank Name (Cheque only)</label>
+    <input class="ss-bank" placeholder="Bank Name">
+    <label>Security Amount</label>
+    <input class="ss-amount" type="number" min="0" step="0.01" placeholder="Amount">
+    <label>Issue Date</label>
+    <input class="ss-date" type="date">
+    <label>Received Date</label>
+    <input class="ss-received" type="date">
+    <label>Remarks</label>
+    <textarea class="ss-remarks" placeholder="Security Remarks"></textarea>
+    <button type="button" onclick="this.closest('.sale-security-row').remove()">REMOVE THIS SECURITY</button>
+  </div>
+</div>
+<button type="button" onclick="addSaleSecurityRow()">+ ADD ANOTHER SECURITY</button>
 
 </div>
 <hr>
@@ -4520,42 +4527,82 @@ async function uploadStarGuarantorPhotos(saleId) {
   return warnings;
 }
 
+function addSaleSecurityRow() {
+  const host = document.getElementById("saleSecurityRows");
+  if (!host) return;
+  const row = document.createElement("div");
+  row.className = "sale-security-row";
+  row.style.cssText = "border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin:10px 0;";
+  row.innerHTML = `
+    <label>Security Type</label>
+    <select class="ss-type"><option value="">Select Security Type</option><option value="Cheque">Cheque</option><option value="Stamp Paper">Stamp Paper</option></select>
+    <label>Security Given By</label>
+    <select class="ss-owner"><option value="">Select Owner</option><option value="Customer">Customer</option><option value="Guarantor">Guarantor</option></select>
+    <label>Guarantor Name (if applicable)</label><input class="ss-guarantor" placeholder="Guarantor Name">
+    <label>Cheque / Stamp Paper Number</label><input class="ss-number" placeholder="Enter Number">
+    <label>Bank Name (Cheque only)</label><input class="ss-bank" placeholder="Bank Name">
+    <label>Security Amount</label><input class="ss-amount" type="number" min="0" step="0.01" placeholder="Amount">
+    <label>Issue Date</label><input class="ss-date" type="date">
+    <label>Received Date</label><input class="ss-received" type="date">
+    <label>Remarks</label><textarea class="ss-remarks" placeholder="Security Remarks"></textarea>
+    <button type="button" onclick="this.closest('.sale-security-row').remove()">REMOVE THIS SECURITY</button>`;
+  host.appendChild(row);
+}
+
+function collectStarSaleSecurityRows() {
+  return Array.from(document.querySelectorAll("#saleSecurityRows .sale-security-row")).map((row, index) => ({
+    index: index + 1,
+    type: row.querySelector(".ss-type")?.value || "",
+    owner: row.querySelector(".ss-owner")?.value || "",
+    guarantorName: row.querySelector(".ss-guarantor")?.value.trim() || "",
+    number: row.querySelector(".ss-number")?.value.trim() || "",
+    bank: row.querySelector(".ss-bank")?.value.trim() || "",
+    amount: row.querySelector(".ss-amount")?.value || "",
+    date: row.querySelector(".ss-date")?.value || "",
+    receivedDate: row.querySelector(".ss-received")?.value || "",
+    remarks: row.querySelector(".ss-remarks")?.value.trim() || ""
+  }));
+}
+
 function validateStarSaleSecurityForm() {
-  const type = saleField("saleSecurityType");
-  const owner = saleField("saleSecurityOwner");
-  const number = saleField("saleSecurityNumber");
-  const guarantorName = saleField("saleSecurityGuarantorName");
-  const hasAny = [type, owner, number, guarantorName, saleField("saleSecurityDate"), saleField("saleSecurityRemarks")].some(Boolean);
-  if (!hasAny) return;
-  if (!type || !owner || !number) throw new Error("Security details are incomplete: select Security Type and Owner, and enter Cheque / Stamp Paper Number.");
-  if (owner === "Guarantor" && !guarantorName) throw new Error("Enter the guarantor name who provided the security.");
+  const rows = collectStarSaleSecurityRows();
+  rows.forEach(item => {
+    const hasAny = [item.type, item.owner, item.guarantorName, item.number, item.bank, item.amount, item.date, item.receivedDate, item.remarks].some(Boolean);
+    if (!hasAny) return;
+    if (!item.type || !item.owner || !item.number) {
+      throw new Error("Security row " + item.index + ": select Security Type and Owner, and enter Cheque / Stamp Paper Number.");
+    }
+    if (item.owner === "Guarantor" && !item.guarantorName) {
+      throw new Error("Security row " + item.index + ": enter the guarantor name.");
+    }
+    if (item.amount && Number(item.amount) < 0) {
+      throw new Error("Security row " + item.index + ": amount cannot be negative.");
+    }
+    if (item.type === "Cheque" && item.bank === "") {
+      // Bank name is optional; do not block saving if unavailable.
+    }
+  });
 }
 
 async function saveStarSaleSecurity(saleId, branchId) {
-  const type = saleField("saleSecurityType");
-  const owner = saleField("saleSecurityOwner");
-  const number = saleField("saleSecurityNumber");
-  const guarantorName = saleField("saleSecurityGuarantorName");
-  const date = saleField("saleSecurityDate");
-  const remarks = saleField("saleSecurityRemarks");
-  const hasAny = [type, owner, number, guarantorName, date, remarks].some(Boolean);
-  if (!hasAny) return null;
-  if (!type || !owner || !number) throw new Error("Security details are incomplete: select Security Type and Owner, and enter Cheque / Stamp Paper Number.");
-  if (owner === "Guarantor" && !guarantorName) throw new Error("Enter the guarantor name who provided the security.");
-
-  const receivedFrom = owner === "Guarantor"
-    ? guarantorName
-    : (saleField("saleCustomerName") || "Customer");
-  const securityRecord = {
+  const rows = collectStarSaleSecurityRows().filter(item =>
+    [item.type, item.owner, item.guarantorName, item.number, item.bank, item.amount, item.date, item.receivedDate, item.remarks].some(Boolean)
+  );
+  if (!rows.length) return null;
+  const customerName = saleField("saleCustomerName") || "Customer";
+  const records = rows.map(item => ({
     sale_id: saleId,
-    received_from: receivedFrom,
-    security_type: type,
-    cheque_number: type === "Cheque" ? number : null,
-    stamp_number: type === "Stamp Paper" ? number : null,
-    issue_date: date || null,
-    remarks: remarks || null
-  };
-  const { error } = await db.from("star_security").insert(securityRecord);
+    received_from: item.owner === "Guarantor" ? item.guarantorName : customerName,
+    security_type: item.type,
+    security_amount: item.amount ? Number(item.amount) : 0,
+    cheque_number: item.type === "Cheque" ? item.number : null,
+    stamp_number: item.type === "Stamp Paper" ? item.number : null,
+    bank_name: item.bank || null,
+    issue_date: item.date || null,
+    received_date: item.receivedDate || null,
+    remarks: item.remarks || null
+  }));
+  const { error } = await db.from("star_security").insert(records);
   if (error) throw new Error("Sale saved, but security details could not be saved: " + error.message);
   return true;
 }
