@@ -760,17 +760,18 @@ FORGOT PASSWORD?
 <div id="salePlanOnly">
 <h3>Installment Plan</h3>
 
-<label>Advance Amount (Saved Product Plan)</label>
-<input id="saleAdvance" type="number" min="0" value="0" step="1" inputmode="numeric">
+<label>Select Saved Installment Plan (Months)</label>
+<select id="saleDuration" onchange="calculateSaleMonthly()">
+  <option value="">Select a product first</option>
+</select>
+
+<label>Advance Amount (Locked to Saved Product Plan)</label>
+<input id="saleAdvance" type="number" min="0" value="" placeholder="Plan select karne par advance show hoga" step="1" inputmode="numeric" readonly>
 
 <div style="display:none;">
   <label>Monthly Installment (automatically calculated from saved plan)</label>
   <input id="saleMonthly" type="number" min="1" readonly tabindex="-1">
 </div>
-<label>Select Saved Installment Plan (Months)</label>
-<select id="saleDuration" onchange="calculateSaleMonthly()">
-  <option value="">Select a saved plan after choosing product</option>
-</select>
 
 <label>Installment Due Day (1–25)</label>
 <input id="saleDueDay" type="number" min="1" max="25" value="5">
@@ -4110,7 +4111,7 @@ function calculateSaleMonthly() {
     advanceField.dataset.planMinimum = String(totals.minimumAdvance || 0);
     advanceField.value = duration && !totals.missingPlan && totals.lines.length
       ? String(totals.minimumAdvance)
-      : "0";
+      : "";
   }
 
   if (!duration || !totals.lines.length || totals.missingPlan ||
@@ -4238,7 +4239,7 @@ async function loadNewSaleOptions() {
   }
 
   document.getElementById("saleBranch").value = selectedBranchId;
-  saleMessage("Loading products...");
+  saleMessage("Loading products and saved installment plans...");
 
   const [productsResult, plansResult] = await Promise.all([
     db.from("star_products")
@@ -4261,10 +4262,10 @@ async function loadNewSaleOptions() {
   }
 
   window.starSalePlans = (plansResult.data || []).filter(plan =>
-    String(plan.rate_type || "").trim().toLowerCase() === "installment" &&
     Number(plan.duration_months) >= 1 &&
     Number(plan.duration_months) <= 24 &&
-    Number(plan.rate_amount) > 0
+    Number(plan.rate_amount) > 0 &&
+    plan.product_id
   );
   window.starSaleProducts = productsResult.data || [];
 
