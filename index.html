@@ -706,10 +706,6 @@ FORGOT PASSWORD?
     <input class="ss-bank" placeholder="Bank Name">
     <label>Security Amount</label>
     <input class="ss-amount" type="number" min="0" step="0.01" placeholder="Amount">
-    <label>Issue Date</label>
-    <input class="ss-date" type="date">
-    <label>Received Date</label>
-    <input class="ss-received" type="date">
     <label>Remarks</label>
     <textarea class="ss-remarks" placeholder="Security Remarks"></textarea>
     <p style="font-size:12px;color:#64748b;">لازمی سکیورٹی ریکارڈ — اسے حذف نہیں کیا جا سکتا۔</p>
@@ -765,7 +761,7 @@ FORGOT PASSWORD?
 <h3>Installment Plan</h3>
 
 <label>Advance Amount (Saved Product Plan)</label>
-<input id="saleAdvance" type="number" min="0" value="0" readonly>
+<input id="saleAdvance" type="number" min="0" value="0" step="1" inputmode="numeric">
 
 <div style="display:none;">
   <label>Monthly Installment (automatically calculated from saved plan)</label>
@@ -4055,54 +4051,36 @@ function updateSaleDurations() {
 }
 
 function calculateSaleMonthly() {
-  const duration = Number(
-    document.getElementById("saleDuration").value || 0
-  );
-
+  const duration = Number(document.getElementById("saleDuration")?.value || 0);
   let total = 0;
-  let advance = 0;
+  let minimumAdvance = 0;
   let missingPlan = false;
-
   document.querySelectorAll(".product-row").forEach(row => {
-    const productId = row.querySelector(".p-product").value;
-    const quantity = Number(
-      row.querySelector(".p-quantity").value || 0
-    );
-
+    const productId = row.querySelector(".p-product")?.value;
+    const quantity = Number(row.querySelector(".p-quantity")?.value || 0);
     if (!productId || quantity < 1) return;
-
     const plan = (window.starSalePlans || []).find(p =>
-      p.product_id === productId &&
-      Number(p.duration_months) === duration
+      p.product_id === productId && Number(p.duration_months) === duration
     );
-
-    if (!plan) {
-      missingPlan = true;
-      return;
-    }
-
+    if (!plan) { missingPlan = true; return; }
     total += Number(plan.rate_amount || 0) * quantity;
-    advance += Number(plan.advance_amount || 0) * quantity;
+    minimumAdvance += Number(plan.advance_amount || 0) * quantity;
   });
-
-  document.getElementById("saleAdvance").value = advance;
-
+  const advanceField = document.getElementById("saleAdvance");
+  const enteredAdvance = Number(advanceField?.value || 0);
+  const effectiveAdvance = Math.max(minimumAdvance, enteredAdvance);
+  if (advanceField) {
+    advanceField.min = String(minimumAdvance);
+    advanceField.dataset.planMinimum = String(minimumAdvance);
+    advanceField.value = String(effectiveAdvance);
+  }
   const monthlyField = document.getElementById("saleMonthly");
-
-  if (
-    !duration ||
-    total <= 0 ||
-    missingPlan ||
-    advance < 0 ||
-    advance >= total
-  ) {
-    monthlyField.value = "";
+  if (!duration || total <= 0 || missingPlan || effectiveAdvance >= total) {
+    if (monthlyField) monthlyField.value = "";
     return;
   }
-
-  monthlyField.value = Math.floor((total - advance) / duration);
+  if (monthlyField) monthlyField.value = Math.floor((total - effectiveAdvance) / duration);
 }
-
 function saleField(id) {
   const el = document.getElementById(id);
   return el ? el.value.trim() : "";
@@ -4175,6 +4153,15 @@ document.addEventListener("input", function(event) {
     input.classList.contains("g-cnic")
   ) {
     checkLiveBlockedCnic(input);
+  }
+});
+
+document.addEventListener("input", function(event) {
+  if (event.target && event.target.id === "saleAdvance") {
+    const field = event.target;
+    const minimum = Number(field.dataset.planMinimum || field.min || 0);
+    if (Number(field.value || 0) < minimum) field.value = String(minimum);
+    calculateSaleMonthly();
   }
 });
 
@@ -4384,7 +4371,7 @@ async function loadSaleEmployees() {
   fillSaleSelect("saleSeller", employees, employee => employee.employee_name + (employee.father_name ? " S/O " + employee.father_name : ""));
   staffList("saleMarketing", ["marketing"]);
   staffList("saleInquiry", ["inquiry", "enquiry"]);
-  staffList("saleDelivery", ["delivery"]);
+  staffList("saleDelivery", ["delivery", "bm"]);
   staffList("saleRecovery", ["recovery", "collection"]);
 
   saleMessage("Staff list loaded.");
@@ -4543,8 +4530,6 @@ function addSaleSecurityRow() {
     <label>Cheque / Stamp Paper Number</label><input class="ss-number" placeholder="Enter Number">
     <label>Bank Name (Cheque only)</label><input class="ss-bank" placeholder="Bank Name">
     <label>Security Amount</label><input class="ss-amount" type="number" min="0" step="0.01" placeholder="Amount">
-    <label>Issue Date</label><input class="ss-date" type="date">
-    <label>Received Date</label><input class="ss-received" type="date">
     <label>Remarks</label><textarea class="ss-remarks" placeholder="Security Remarks"></textarea>
     <p style="font-size:12px;color:#64748b;">لازمی سکیورٹی ریکارڈ — اسے حذف نہیں کیا جا سکتا۔</p>`;
   host.appendChild(row);
@@ -4558,8 +4543,6 @@ function collectStarSaleSecurityRows() {
     number: row.querySelector(".ss-number")?.value.trim() || "",
     bank: row.querySelector(".ss-bank")?.value.trim() || "",
     amount: row.querySelector(".ss-amount")?.value || "",
-    date: row.querySelector(".ss-date")?.value || "",
-    receivedDate: row.querySelector(".ss-received")?.value || "",
     remarks: row.querySelector(".ss-remarks")?.value.trim() || ""
   }));
 }
@@ -4580,7 +4563,7 @@ function validateStarSaleSecurityForm() {
 }
 async function saveStarSaleSecurity(saleId, branchId) {
   const rows = collectStarSaleSecurityRows().filter(item =>
-    [item.type, item.owner, item.guarantorName, item.number, item.bank, item.amount, item.date, item.receivedDate, item.remarks].some(Boolean)
+    [item.type, item.owner, item.guarantorName, item.number, item.bank, item.amount, item.remarks].some(Boolean)
   );
   if (!rows.length) return null;
   const customerName = saleField("saleCustomerName") || "Customer";
@@ -4592,8 +4575,6 @@ async function saveStarSaleSecurity(saleId, branchId) {
     cheque_number: item.type === "Cheque" ? item.number : null,
     stamp_number: item.type === "Stamp Paper" ? item.number : null,
     bank_name: item.bank || null,
-    issue_date: item.date || null,
-    received_date: item.receivedDate || null,
     remarks: item.remarks || null
   }));
   const { error } = await db.from("star_security").insert(records);
@@ -4624,15 +4605,13 @@ async function saveNewSale() {
     const branchId = saleField("saleBranch");
     const customerName = saleField("saleCustomerName");
     let advance = 0;
-    const monthly = Number(saleField("saleMonthly") || 0);
+    let monthly = 0;
     const duration = Number(saleField("saleDuration") || 0);
     const dueDay = Number(saleField("saleDueDay") || 5);
 
     if (!branchId) throw new Error("Please select a branch.");
     if (!customerName) throw new Error("Please enter customer name.");
     if (duration < 1) throw new Error("Please select duration.");
-    if (monthly <= 0) throw new Error("Enter monthly installment.");
-    if (advance < 0) throw new Error("Advance cannot be negative.");
     if (dueDay < 1 || dueDay > 25) {
       throw new Error("Due day must be between 1 and 25.");
     }
@@ -4703,12 +4682,22 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
       throw new Error("Please add at least one product.");
     }
 
+    const planMinimumAdvance = advance;
+    const enteredAdvance = Number(saleField("saleAdvance") || 0);
+    if (!Number.isFinite(enteredAdvance) || enteredAdvance < planMinimumAdvance) {
+      throw new Error("Advance cannot be less than the minimum advance saved in the product plan (Rs. " + planMinimumAdvance.toLocaleString("en-PK") + ").");
+    }
+    advance = enteredAdvance;
+    document.getElementById("saleAdvance").min = String(planMinimumAdvance);
     const remaining = totalAmount - advance;
+    monthly = Math.floor(remaining / duration);
+    document.getElementById("saleMonthly").value = String(monthly);
 
     if (totalAmount <= 0 || advance >= totalAmount) {
       throw new Error("Advance must be less than total installment price.");
     }
 
+    if (monthly <= 0) throw new Error("Extra advance leaves no valid monthly installment. Check the advance amount.");
     if (monthly * (duration - 1) >= remaining) {
       throw new Error(
         "Monthly installment is too high for this duration and balance."
