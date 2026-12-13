@@ -4031,31 +4031,49 @@ function updateCashSaleTotals() {
   }
 }
 
+function getSelectedSalePlanTotals(duration) {
+  let total = 0;
+  let minimumAdvance = 0;
+  let missingPlan = false;
+  const lines = [];
+
+  document.querySelectorAll(".product-row").forEach(row => {
+    const productId = String(row.querySelector(".p-product")?.value || "").trim();
+    const quantity = Number(row.querySelector(".p-quantity")?.value || 0);
+    if (!productId || quantity < 1) return;
+
+    const plan = (window.starSalePlans || []).find(p =>
+      String(p.product_id || "").trim() === productId &&
+      Number(p.duration_months) === Number(duration)
+    );
+    if (!plan) { missingPlan = true; return; }
+
+    const lineTotal = Number(plan.rate_amount || 0) * quantity;
+    const lineAdvance = Number(plan.advance_amount || 0) * quantity;
+    total += lineTotal;
+    minimumAdvance += lineAdvance;
+    lines.push({plan, quantity, lineTotal, lineAdvance});
+  });
+
+  return {total, minimumAdvance, missingPlan, lines};
+}
+
 function updateSaleDurations() {
-  const rows = [...document.querySelectorAll(".product-row")];
-  const selectedIds = rows
-    .map(row => row.querySelector(".p-product")?.value)
+  const selectedIds = [...document.querySelectorAll(".product-row")]
+    .map(row => String(row.querySelector(".p-product")?.value || "").trim())
     .filter(Boolean);
-
-  const allPlans = (window.starSalePlans || []).filter(plan =>
-    Number.isInteger(Number(plan.duration_months)) &&
-    Number(plan.duration_months) >= 1 &&
-    Number(plan.duration_months) <= 24 &&
-    Number(plan.rate_amount) > 0
-  );
-
-  let durations = [];
-  if (selectedIds.length) {
-    durations = [...new Set(allPlans
-      .filter(plan => selectedIds.every(id =>
-        allPlans.some(p =>
-          String(p.product_id) === String(id) &&
-          Number(p.duration_months) === Number(plan.duration_months)
-        )
-      ))
-      .map(plan => Number(plan.duration_months))
-    )].sort((a, b) => a - b);
-  }
+  const allPlans = window.starSalePlans || [];
+  const durations = selectedIds.length
+    ? [...new Set(allPlans
+        .filter(plan => selectedIds.every(id =>
+          allPlans.some(p =>
+            String(p.product_id || "").trim() === id &&
+            Number(p.duration_months) === Number(plan.duration_months)
+          )
+        ))
+        .map(plan => Number(plan.duration_months))
+      )].sort((a,b) => a-b)
+    : [];
 
   const select = document.getElementById("saleDuration");
   if (!select) return;
@@ -4063,46 +4081,47 @@ function updateSaleDurations() {
   select.innerHTML = '<option value="">Select a saved plan</option>';
 
   durations.forEach(months => {
+    const totals = getSelectedSalePlanTotals(months);
+    if (totals.missingPlan || !totals.lines.length || totals.total <= totals.minimumAdvance) return;
+    const monthly = Math.floor((totals.total - totals.minimumAdvance) / months);
     const option = document.createElement("option");
     option.value = String(months);
-    option.textContent = months + (months === 1 ? " Month Plan" : " Months Plan");
+    option.textContent = months + (months === 1 ? " Month" : " Months") +
+      " | Total: Rs. " + totals.total.toLocaleString("en-PK") +
+      " | Advance: Rs. " + totals.minimumAdvance.toLocaleString("en-PK") +
+      " | Monthly: Rs. " + monthly.toLocaleString("en-PK");
     select.appendChild(option);
   });
 
-  if (durations.includes(oldValue)) select.value = String(oldValue);
+  const available = [...select.options].slice(1).map(option => Number(option.value));
+  if (available.includes(oldValue)) select.value = String(oldValue);
   calculateSaleMonthly();
 }
 
 function calculateSaleMonthly() {
   const duration = Number(document.getElementById("saleDuration")?.value || 0);
-  let total = 0;
-  let minimumAdvance = 0;
-  let missingPlan = false;
-  document.querySelectorAll(".product-row").forEach(row => {
-    const productId = row.querySelector(".p-product")?.value;
-    const quantity = Number(row.querySelector(".p-quantity")?.value || 0);
-    if (!productId || quantity < 1) return;
-    const plan = (window.starSalePlans || []).find(p =>
-      p.product_id === productId && Number(p.duration_months) === duration
-    );
-    if (!plan) { missingPlan = true; return; }
-    total += Number(plan.rate_amount || 0) * quantity;
-    minimumAdvance += Number(plan.advance_amount || 0) * quantity;
-  });
+  const totals = getSelectedSalePlanTotals(duration);
   const advanceField = document.getElementById("saleAdvance");
-  const enteredAdvance = Number(advanceField?.value || 0);
-  const effectiveAdvance = Math.max(minimumAdvance, enteredAdvance);
-  if (advanceField) {
-    advanceField.min = String(minimumAdvance);
-    advanceField.dataset.planMinimum = String(minimumAdvance);
-    advanceField.value = String(effectiveAdvance);
-  }
   const monthlyField = document.getElementById("saleMonthly");
-  if (!duration || total <= 0 || missingPlan || effectiveAdvance >= total) {
+
+  if (advanceField) {
+    advanceField.readOnly = true;
+    advanceField.min = String(totals.minimumAdvance || 0);
+    advanceField.dataset.planMinimum = String(totals.minimumAdvance || 0);
+    advanceField.value = duration && !totals.missingPlan && totals.lines.length
+      ? String(totals.minimumAdvance)
+      : "0";
+  }
+
+  if (!duration || !totals.lines.length || totals.missingPlan ||
+      totals.total <= totals.minimumAdvance) {
     if (monthlyField) monthlyField.value = "";
     return;
   }
-  if (monthlyField) monthlyField.value = Math.floor((total - effectiveAdvance) / duration);
+
+  if (monthlyField) {
+    monthlyField.value = String(Math.floor((totals.total - totals.minimumAdvance) / duration));
+  }
 }
 function saleField(id) {
   const el = document.getElementById(id);
@@ -4181,9 +4200,6 @@ document.addEventListener("input", function(event) {
 
 document.addEventListener("input", function(event) {
   if (event.target && event.target.id === "saleAdvance") {
-    const field = event.target;
-    const minimum = Number(field.dataset.planMinimum || field.min || 0);
-    if (Number(field.value || 0) < minimum) field.value = String(minimum);
     calculateSaleMonthly();
   }
 });
@@ -4231,7 +4247,6 @@ async function loadNewSaleOptions() {
 
     db.from("star_rate_lists")
       .select("id,product_id,rate_type,duration_months,rate_amount,advance_amount")
-      .eq("rate_type", "installment")
       .order("duration_months")
   ]);
 
@@ -4245,7 +4260,12 @@ async function loadNewSaleOptions() {
     return;
   }
 
-  window.starSalePlans = plansResult.data || [];
+  window.starSalePlans = (plansResult.data || []).filter(plan =>
+    String(plan.rate_type || "").trim().toLowerCase() === "installment" &&
+    Number(plan.duration_months) >= 1 &&
+    Number(plan.duration_months) <= 24 &&
+    Number(plan.rate_amount) > 0
+  );
   window.starSaleProducts = productsResult.data || [];
 
   const productSelects = document.querySelectorAll(".p-product");
@@ -4714,12 +4734,15 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
     }
 
     const planMinimumAdvance = advance;
-    const enteredAdvance = Number(saleField("saleAdvance") || 0);
-    if (!Number.isFinite(enteredAdvance) || enteredAdvance < planMinimumAdvance) {
-      throw new Error("Advance cannot be less than the minimum advance saved in the product plan (Rs. " + planMinimumAdvance.toLocaleString("en-PK") + ").");
+    // Advance is fixed by the selected saved plan; ignore any edited client-side value.
+    advance = planMinimumAdvance;
+    const advanceInput = document.getElementById("saleAdvance");
+    if (advanceInput) {
+      advanceInput.readOnly = true;
+      advanceInput.min = String(planMinimumAdvance);
+      advanceInput.dataset.planMinimum = String(planMinimumAdvance);
+      advanceInput.value = String(planMinimumAdvance);
     }
-    advance = enteredAdvance;
-    document.getElementById("saleAdvance").min = String(planMinimumAdvance);
     const remaining = totalAmount - advance;
     monthly = Math.floor(remaining / duration);
     document.getElementById("saleMonthly").value = String(monthly);
