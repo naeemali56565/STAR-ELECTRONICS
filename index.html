@@ -3902,11 +3902,10 @@ async function loadAvailableSaleSerials(row) {
     const option = document.createElement("option");
     option.value = item.serial_number; option.textContent = item.serial_number; select.appendChild(option);
   });
-  const cashMode = saleField("saleType") === "Cash";
   if (rows.length === 0) {
-    status.textContent = "اس پروڈکٹ کا serial stock درج نہیں؛ Cash Sale میں ضرورت ہو تو manual serial درج کریں۔";
+    status.textContent = "اس پروڈکٹ کا serial stock درج نہیں؛ یہاں دستی طور پر serial number درج کریں۔";
     select.style.display = "none";
-    if (manualBox && cashMode) manualBox.style.display = "block";
+    if (manualBox) manualBox.style.display = "block";
   } else {
     select.style.display = "block";
     status.textContent = available.length ? available.length + " serial number(s) available. Quantity کے مطابق منتخب کریں۔" : "اس برانچ میں کوئی serial available نہیں۔";
@@ -3982,7 +3981,7 @@ async function updateSaleProductDetails(row) {
   if (companyInput) companyInput.value = product.company_name || "";
   row.querySelector(".p-model").value = product.model_number || "";
   const priceInput = row.querySelector(".p-sale-price");
-  if (!priceInput.value) priceInput.value = Number(product.cash_price || 0);
+  if (priceInput) priceInput.value = Number(product.cash_price || 0);
   await loadAvailableSaleSerials(row);
   updateCashSaleTotals();
 }
@@ -4274,7 +4273,7 @@ async function loadNewSaleOptions() {
 
   productsContainer.oninput = event => {
     if (event.target.classList.contains("p-quantity")) calculateSaleMonthly();
-    if (event.target.classList.contains("p-quantity") || event.target.classList.contains("p-sale-price")) updateCashSaleTotals();
+    if (event.target.classList.contains("p-quantity") || event.target.classList.contains("p-sale-price") || event.target.classList.contains("p-discount")) updateCashSaleTotals();
   };
 
   document.getElementById("saleDuration").onchange =
@@ -4484,6 +4483,63 @@ async function uploadStarCustomerPhoto(customerCnic) {
   return path;
 }
 
+async function uploadStarGuarantorPhotos(saleId) {
+  const rows = Array.from(document.querySelectorAll(".guarantor-row"));
+  const warnings = [];
+  for (const row of rows) {
+    const name = row.querySelector(".g-name")?.value.trim();
+    const file = row.querySelector(".g-photo")?.files?.[0];
+    const cnic = String(row.querySelector(".g-cnic")?.value || "").replace(/\D/g, "");
+    if (!name || !file) continue;
+    try {
+      if (!file.type || !file.type.startsWith("image/")) throw new Error("Photo must be an image.");
+      if (file.size > 5 * 1024 * 1024) throw new Error("Photo must be 5 MB or smaller.");
+      if (cnic.length !== 13) throw new Error("Enter a valid 13-digit CNIC to attach this guarantor photo.");
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      const path = "guarantors/" + cnic + "/" + Date.now() + "." + ext;
+      const { error: uploadError } = await db.storage.from("star-customer-photos")
+        .upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const { data: links, error: linkError } = await db.from("star_sale_guarantors")
+        .select("guarantor_id").eq("sale_id", saleId);
+      if (linkError) throw linkError;
+      const ids = (links || []).map(x => x.guarantor_id).filter(Boolean);
+      if (!ids.length) throw new Error("No guarantor record was linked to this sale.");
+      const { data: guarantorRows, error: guarantorError } = await db.from("star_guarantors")
+        .select("id,cnic").in("id", ids);
+      if (guarantorError) throw guarantorError;
+      const target = (guarantorRows || []).find(g => String(g.cnic || "").replace(/\D/g, "") === cnic);
+      if (!target) throw new Error("Could not find this sale's guarantor record by CNIC.");
+      const { error: updateError } = await db.from("star_guarantors")
+        .update({ photo_url: path }).eq("id", target.id);
+      if (updateError) throw updateError;
+    } catch (error) {
+      warnings.push(name + ": " + (error.message || error));
+    }
+  }
+  return warnings;
+}
+
+async function saveStarSaleSecurity(saleId, branchId) {
+  const type = saleField("saleSecurityType");
+  const owner = saleField("saleSecurityOwner");
+  const number = saleField("saleSecurityNumber");
+  const guarantorName = saleField("saleSecurityGuarantorName");
+  const date = saleField("saleSecurityDate");
+  const remarks = saleField("saleSecurityRemarks");
+  const hasAny = [type, owner, number, guarantorName, date, remarks].some(Boolean);
+  if (!hasAny) return null;
+  if (!type || !owner || !number) throw new Error("Security details are incomplete: select Security Type and Owner, and enter Cheque / Stamp Paper Number.");
+  if (owner === "Guarantor" && !guarantorName) throw new Error("Enter the guarantor name who provided the security.");
+  const { error } = await db.from("star_sale_security").insert({
+    sale_id: saleId, branch_id: branchId, security_type: type, security_owner: owner,
+    guarantor_name: owner === "Guarantor" ? guarantorName : null,
+    security_number: number, security_date: date || null, remarks: remarks || null
+  });
+  if (error) throw new Error("Sale saved, but security details could not be saved: " + error.message);
+  return true;
+}
+
 async function saveNewSale() {
   if (saleField("saleType") === "Cash") { await saveNewCashSale(); return; }
   let deliveryPrintWindow = null;
@@ -4624,7 +4680,11 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
       }
     });
     const customerCnic = saleField("saleCnic").replace(/\D/g, "");
-
+    if (customerCnic && customerCnic.length !== 13) throw new Error("Customer CNIC must contain exactly 13 digits.");
+    guarantors.forEach((g, index) => {
+      const clean = String(g.cnic || "").replace(/\D/g, "");
+      if (clean && clean.length !== 13) throw new Error("Guarantor " + (index + 1) + " CNIC must contain exactly 13 digits.");
+    });
     const guarantorCnics = guarantors
       .map(g => String(g.cnic || "").replace(/\D/g, ""))
       .filter(cnic => cnic.length === 13);
@@ -4638,18 +4698,15 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
     const { data: blockedPeople, error: blockCheckError } = await db
       .from("star_blocked_cnics")
       .select("cnic, person_name")
-      .eq("is_blocked", true)
-      .in("cnic", checkCnics.length ? checkCnics : ["0000000000000"]);
+      .eq("is_blocked", true);
 
     if (blockCheckError) throw blockCheckError;
 
-    if (blockedPeople?.some(p => p.cnic === customerCnic)) {
+    const normalizeCnic = value => String(value || "").replace(/\D/g, "");
+    if (customerCnic && blockedPeople?.some(p => normalizeCnic(p.cnic) === customerCnic)) {
       throw new Error("BLOCKED CUSTOMER CNIC. Sale is not allowed.");
     }
-
-    const blockedGuarantor = blockedPeople?.find(
-      p => guarantorCnics.includes(p.cnic)
-    );
+    const blockedGuarantor = blockedPeople?.find(p => guarantorCnics.includes(normalizeCnic(p.cnic)));
 
     if (blockedGuarantor) {
       throw new Error(
@@ -4691,7 +4748,7 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
         p_due_day: dueDay,
         p_sale_date: saleDate,
         p_remarks: remarks || null,
-        p_seller_id: null,
+        p_seller_id: saleField("saleSeller") || null,
 p_marketing_officer_id: saleField("saleMarketing") || null,
 p_delivery_person_id: saleField("saleDelivery") || null,
 p_inquiry_person_id: saleField("saleInquiry") || null,
@@ -4709,14 +4766,26 @@ p_recovery_person_id: saleField("saleRecovery") || null
       );
     }
 
+    const postSaveWarnings = [];
     let customerPhotoPath = null;
     const photoInput = document.getElementById("saleCustomerPhoto");
     if (photoInput?.files?.length) {
-      try {
-        customerPhotoPath = await uploadStarCustomerPhoto(customer.cnic);
-      } catch (photoError) {
-        saleMessage(photoError.message, true);
-      }
+      try { customerPhotoPath = await uploadStarCustomerPhoto(customer.cnic); }
+      catch (photoError) { postSaveWarnings.push(photoError.message); }
+    }
+    let savedSaleId = data.sale_id || data.id || data.sale?.id || null;
+    if (!savedSaleId && data.account_number) {
+      const { data: savedSale, error: savedSaleError } = await db.from("star_sales")
+        .select("id").eq("account_number", data.account_number).eq("branch_id", branchId).maybeSingle();
+      if (savedSaleError) postSaveWarnings.push("Could not retrieve saved sale ID: " + savedSaleError.message);
+      else savedSaleId = savedSale?.id || null;
+    }
+    if (savedSaleId) {
+      postSaveWarnings.push(...await uploadStarGuarantorPhotos(savedSaleId));
+      try { await saveStarSaleSecurity(savedSaleId, branchId); }
+      catch (securityError) { postSaveWarnings.push(securityError.message); }
+    } else if (saleField("saleSecurityType") || saleField("saleSecurityOwner") || saleField("saleSecurityNumber")) {
+      postSaveWarnings.push("Sale saved, but security could not be linked because the saved sale ID could not be found.");
     }
 
     saleMessage(
@@ -4765,6 +4834,7 @@ p_recovery_person_id: saleField("saleRecovery") || null
       deliveryPerson: document.getElementById("saleDelivery")?.selectedOptions[0]?.textContent || "-",
       recoveryPerson: document.getElementById("saleRecovery")?.selectedOptions[0]?.textContent || "-"
     };
+    if (postSaveWarnings.length) saleMessage("SALE SAVED, BUT PLEASE CHECK: " + postSaveWarnings.join(" | "), true);
     printDeliverySlip(deliveryPrintWindow);
     deliveryPrintWindow = null;
   } catch (error) {
@@ -4825,10 +4895,13 @@ async function saveNewCashSale() {
     });
     if (!items.length || total <= 0) throw Error("Add at least one product with valid sale price and serial number(s).");
     const cnic = saleField("saleCnic").replace(/\D/g, "");
+    if (cnic && cnic.length !== 13) throw Error("Customer CNIC must contain exactly 13 digits.");
     if (cnic.length === 13) {
-      const { data, error } = await db.from("star_blocked_cnics").select("cnic").eq("is_blocked", true).eq("cnic", cnic);
+      const { data, error } = await db.from("star_blocked_cnics").select("cnic").eq("is_blocked", true);
       if (error) throw error;
-      if (data?.length) throw Error("BLOCKED CUSTOMER CNIC. Sale is not allowed.");
+      if ((data || []).some(person => String(person.cnic || "").replace(/\D/g, "") === cnic)) {
+        throw Error("BLOCKED CUSTOMER CNIC. Sale is not allowed.");
+      }
     }
     const customer = {
       full_name:name, father_name:saleField("saleFatherName"), cnic:saleField("saleCnic"),
