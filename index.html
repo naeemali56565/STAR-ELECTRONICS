@@ -4520,6 +4520,17 @@ async function uploadStarGuarantorPhotos(saleId) {
   return warnings;
 }
 
+function validateStarSaleSecurityForm() {
+  const type = saleField("saleSecurityType");
+  const owner = saleField("saleSecurityOwner");
+  const number = saleField("saleSecurityNumber");
+  const guarantorName = saleField("saleSecurityGuarantorName");
+  const hasAny = [type, owner, number, guarantorName, saleField("saleSecurityDate"), saleField("saleSecurityRemarks")].some(Boolean);
+  if (!hasAny) return;
+  if (!type || !owner || !number) throw new Error("Security details are incomplete: select Security Type and Owner, and enter Cheque / Stamp Paper Number.");
+  if (owner === "Guarantor" && !guarantorName) throw new Error("Enter the guarantor name who provided the security.");
+}
+
 async function saveStarSaleSecurity(saleId, branchId) {
   const type = saleField("saleSecurityType");
   const owner = saleField("saleSecurityOwner");
@@ -4739,6 +4750,7 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
 
     const remarks = saleField("saleRemarks");
 
+    validateStarSaleSecurityForm();
     saleMessage("Saving sale. Please wait...");
 
     const { data, error } = await db.rpc(
