@@ -3941,12 +3941,27 @@ function renderSaleProductDetailsFromOption(select) {
   const company = option.dataset.company || "Not entered";
   const product = option.dataset.product || option.textContent || "-";
   const model = option.dataset.model || "Not entered";
-  const price = saleField("saleType") === "Cash"
-    ? "<br><b>Cash Price:</b> " + money(option.dataset.cashPrice)
-    : "<br><b>Installment Price:</b> " + money(option.dataset.installmentPrice);
+  const installment = saleField("saleType") !== "Cash";
+  const price = installment
+    ? "<br><b>Installment Price:</b> " + money(option.dataset.installmentPrice)
+    : "<br><b>Cash Price:</b> " + money(option.dataset.cashPrice);
+  const productId = String(option.value || "").trim();
+  const plans = installment ? (window.starSalePlans || []).filter(plan =>
+    String(plan.product_id || "").trim() === productId &&
+    Number(plan.duration_months) > 0 &&
+    Number(plan.rate_amount) > 0
+  ).sort((a,b) => Number(a.duration_months) - Number(b.duration_months)) : [];
+  const monthly = plans.length
+    ? "<br><b>Monthly Installment:</b><br>" + plans.map(plan =>
+        "<span style='display:inline-block;margin:3px 6px 3px 0;padding:4px 7px;background:#e0f2fe;border-radius:5px;'>" +
+        safe(plan.duration_months) + " Months: " +
+        money((Number(plan.rate_amount) - Number(plan.advance_amount || 0)) / Number(plan.duration_months)) +
+        " / month</span>"
+      ).join("")
+    : (installment ? "<br><b>Monthly Installment:</b> Plan not found for this product." : "");
   panel.innerHTML = "<b>Company / Brand:</b> " + safe(company) +
     "<br><b>Product:</b> " + safe(product) +
-    "<br><b>Model Number:</b> " + safe(model) + price;
+    "<br><b>Model Number:</b> " + safe(model) + price + monthly;
 }
 
 async function handleSaleProductChange(select) {
@@ -4333,9 +4348,8 @@ async function loadSaleEmployees() {
 
   const { data, error } = await db
     .from("star_employees")
-    .select("id,employee_name,father_name,designation,employee_type,branch_id")
+    .select("*")
     .eq("branch_id", branchId)
-    .eq("is_active", true)
     .order("employee_name");
 
   if (error) {
@@ -4343,7 +4357,9 @@ async function loadSaleEmployees() {
     return;
   }
 
-  const employees = data || [];
+  const employees = (data || []).filter(employee =>
+    employee.is_active !== false && employee.active !== false
+  );
   const employeeIds = employees.map(employee => employee.id);
   let roleRows = [];
   if (employeeIds.length) {
@@ -4386,12 +4402,22 @@ async function loadSaleEmployees() {
   }
 
   fillSaleSelect("saleSeller", employees, employee => employee.employee_name + (employee.father_name ? " S/O " + employee.father_name : ""));
-  staffList("saleMarketing", ["marketing"]);
-  staffList("saleInquiry", ["inquiry", "enquiry"]);
-  staffList("saleDelivery", ["delivery", "bm"]);
-  staffList("saleRecovery", ["recovery", "collection"]);
+  const roleOptions = [
+    ["saleMarketing", ["marketing"]],
+    ["saleInquiry", ["inquiry", "enquiry"]],
+    ["saleDelivery", ["delivery", "bm"]],
+    ["saleRecovery", ["recovery", "collection"]]
+  ];
+  roleOptions.forEach(([id, words]) => {
+    const matched = employees.filter(employee => matches(employee, words));
+    // If role tags/designations are missing, keep the branch employee names selectable.
+    fillSaleSelect(id, matched.length ? matched : employees,
+      employee => employee.employee_name + (employee.father_name ? " S/O " + employee.father_name : ""));
+  });
 
-  saleMessage("Staff list loaded.");
+  saleMessage(employees.length
+    ? "Branch staff loaded: " + employees.length + " employee(s)."
+    : "No active employees found for this branch. Check employee branch assignment.");
 }
   
 // LOAD RECOVERY OFFICERS FOR OUTSTANDING
