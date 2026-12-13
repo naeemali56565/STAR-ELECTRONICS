@@ -5007,7 +5007,7 @@ async function printCustomerAccountStatement() {
       if (customerError) throw customerError;
       if (customer?.photo_url) {
         const path = String(customer.photo_url);
-        if (/^https?:\\/\\//i.test(path)) photoUrl = path;
+        if (/^https?:\/\//i.test(path)) photoUrl = path;
         else {
           const { data: signed, error: signedError } = await db.storage
             .from("star-customer-photos").createSignedUrl(path, 3600);
