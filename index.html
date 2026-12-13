@@ -718,7 +718,7 @@ FORGOT PASSWORD?
 <div id="saleProducts">
   <div class="card product-row">
     <label>Product</label>
-    <select class="p-product">
+    <select class="p-product" onchange="handleSaleProductChange(this)">
       <option value="">Select Product</option>
     </select>
 
@@ -4004,6 +4004,14 @@ function selectedSaleSerials(row) {
   if (selected.length) return selected;
   const manual = row.querySelector(".p-serial-manual");
   return manual ? manual.value.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean) : [];
+}
+
+async function handleSaleProductChange(select) {
+  const row = select ? select.closest(".product-row") : null;
+  if (!row) return;
+  await updateSaleProductDetails(row);
+  updateSaleDurations();
+  calculateSaleMonthly();
 }
 
 async function updateSaleProductDetails(row) {
