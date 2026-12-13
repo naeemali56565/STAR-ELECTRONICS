@@ -4579,6 +4579,7 @@ async function saveNewSale() {
     // Collect products
     const productRows = document.querySelectorAll(".product-row");
     const items = [];
+    const installmentSerialSet = new Set();
     let totalAmount = 0;
 
     productRows.forEach(row => {
@@ -4627,6 +4628,11 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
         }
         if (serialNumbers.length && serialNumbers.length !== quantity) {
           throw new Error("Serial number count must match quantity for " + (product.product_name || "this product") + ".");
+        }
+        for (const serial of serialNumbers) {
+          const serialKey = String(serial).trim().toUpperCase();
+          if (installmentSerialSet.has(serialKey)) throw new Error("Duplicate Serial Number in this sale: " + serial);
+          installmentSerialSet.add(serialKey);
         }
         items.push({ product_id: productId, quantity: quantity, serial_numbers: serialNumbers });
       }
