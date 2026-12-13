@@ -721,7 +721,7 @@ FORGOT PASSWORD?
 <div id="saleProducts">
   <div class="card product-row">
     <label>Product</label>
-    <select class="p-product" onchange="renderSaleProductDetailsFromOption(this);handleSaleProductChange(this)" oninput="renderSaleProductDetailsFromOption(this);handleSaleProductChange(this)">
+    <select class="p-product">
       <option value="">Select Product</option>
     </select>
 
@@ -3966,15 +3966,15 @@ async function handleSaleProductChange(select) {
   const row = select ? select.closest(".product-row") : null;
   if (!row) return;
 
-  // Refresh the installment choices immediately from the selected option.
-  // Do not wait for the serial-number lookup or product detail request.
-  updateSaleDurations();
+  // Use the exact value from the changed dropdown; do not depend on a
+  // second DOM lookup while the change event is bubbling.
+  const selectedProductId = String(select.value || "").trim();
+  updateSaleDurations(selectedProductId);
   calculateSaleMonthly();
 
   await updateSaleProductDetails(row);
 
-  // Recalculate once details/serial lookup completes as well.
-  updateSaleDurations();
+  updateSaleDurations(String(select.value || "").trim());
   calculateSaleMonthly();
 }
 
@@ -4084,12 +4084,12 @@ function getSelectedSalePlanTotals(duration) {
   return {total, minimumAdvance, missingPlan, lines};
 }
 
-function updateSaleDurations() {
+function updateSaleDurations(selectedProductId = "") {
   const select = document.getElementById("saleDuration");
   if (!select) return;
-  const selectedIds = getSaleProductRows()
-    .map(row => getSaleProductId(row))
-    .filter(Boolean);
+  const selectedIds = selectedProductId
+    ? [String(selectedProductId).trim()]
+    : getSaleProductRows().map(row => getSaleProductId(row)).filter(Boolean);
   const allPlans = window.starSalePlans || [];
   const oldValue = String(select.value || "");
   select.innerHTML = '<option value="">Select a saved plan</option>';
@@ -4350,6 +4350,7 @@ async function loadNewSaleOptions() {
   // before any asynchronous product-detail or serial-number requests begin.
   productsContainer.onchange = event => {
     if (event.target && event.target.classList.contains("p-product")) {
+      renderSaleProductDetailsFromOption(event.target);
       handleSaleProductChange(event.target);
     }
   };
