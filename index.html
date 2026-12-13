@@ -3977,7 +3977,7 @@ async function updateSaleProductDetails(row) {
   const isInstallmentSale = saleField("saleType") !== "Cash";
   const savedPlans = isInstallmentSale
     ? (window.starSalePlans || []).filter(plan =>
-        plan.product_id === product.id &&
+        String(plan.product_id || "").trim() === String(product.id || "").trim() &&
         Number(plan.duration_months) > 0 &&
         Number(plan.rate_amount) > 0
       ).sort((a, b) => Number(a.duration_months) - Number(b.duration_months))
