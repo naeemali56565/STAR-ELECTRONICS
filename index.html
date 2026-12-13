@@ -767,15 +767,9 @@ FORGOT PASSWORD?
   <label>Monthly Installment (automatically calculated from saved plan)</label>
   <input id="saleMonthly" type="number" min="1" readonly tabindex="-1">
 </div>
-<label>Duration (Months)</label>
-<select id="saleDuration">
-  <option value="6">6 Months</option>
-  <option value="7">7 Months</option>
-  <option value="10">10 Months</option>
-  <option value="12" selected>12 Months</option>
-  <option value="15">15 Months</option>
-  <option value="18">18 Months</option>
-  <option value="24">24 Months</option>
+<label>Select Saved Installment Plan (Months)</label>
+<select id="saleDuration" onchange="calculateSaleMonthly()">
+  <option value="">Select a saved plan after choosing product</option>
 </select>
 
 <label>Installment Due Day (1–25)</label>
@@ -951,8 +945,11 @@ SAVE NEW SALE
 
     <hr>
     <h4>3. Installment Plan</h4>
-    <label>Plan Duration (Months)</label>
-    <input id="planDuration" type="number" min="1" placeholder="e.g. 12" oninput="calculatePlanMonthlyPreview()">
+    <label>Plan Duration (1–24 Months)</label>
+    <select id="planDuration" onchange="calculatePlanMonthlyPreview()">
+      <option value="">Select Plan Duration</option>
+      <option value="1">1 Month</option><option value="2">2 Months</option><option value="3">3 Months</option><option value="4">4 Months</option><option value="5">5 Months</option><option value="6">6 Months</option><option value="7">7 Months</option><option value="8">8 Months</option><option value="9">9 Months</option><option value="10">10 Months</option><option value="11">11 Months</option><option value="12">12 Months</option><option value="13">13 Months</option><option value="14">14 Months</option><option value="15">15 Months</option><option value="16">16 Months</option><option value="17">17 Months</option><option value="18">18 Months</option><option value="19">19 Months</option><option value="20">20 Months</option><option value="21">21 Months</option><option value="22">22 Months</option><option value="23">23 Months</option><option value="24">24 Months</option>
+    </select>
     <label>Installment Sale Total</label>
     <input id="planAmount" type="number" min="0" placeholder="Total installment amount" oninput="calculatePlanMonthlyPreview()">
     <label>Advance Amount</label>
@@ -1271,7 +1268,7 @@ async function saveAllProductSetup() {
     const advance = Number(document.getElementById("planAdvance").value || 0);
     const planId = document.getElementById("planId").value;
     if (duration || amount) {
-      if (!Number.isInteger(duration) || duration < 1 || amount <= 0 || advance < 0 || advance >= amount) {
+      if (!Number.isInteger(duration) || duration < 1 || duration > 24 || amount <= 0 || advance < 0 || advance >= amount) {
         throw Error("Product and serials saved, but installment plan details are invalid. Please correct the plan and press SAVE ALL again.");
       }
       const planData = {product_id:savedProductId, rate_type:"installment", duration_months:duration, rate_amount:amount, advance_amount:advance};
@@ -1493,8 +1490,8 @@ async function saveInstallmentPlan() {
     return;
   }
 
-  if (!Number.isInteger(duration) || duration < 1) {
-    message.textContent = "Enter a valid plan duration.";
+  if (!Number.isInteger(duration) || duration < 1 || duration > 24) {
+    message.textContent = "Select a plan duration from 1 to 24 months.";
     return;
   }
 
@@ -4037,41 +4034,43 @@ function updateCashSaleTotals() {
 function updateSaleDurations() {
   const rows = [...document.querySelectorAll(".product-row")];
   const selectedIds = rows
-    .map(row => row.querySelector(".p-product").value)
+    .map(row => row.querySelector(".p-product")?.value)
     .filter(Boolean);
 
-  let plans = window.starSalePlans || [];
+  const allPlans = (window.starSalePlans || []).filter(plan =>
+    Number.isInteger(Number(plan.duration_months)) &&
+    Number(plan.duration_months) >= 1 &&
+    Number(plan.duration_months) <= 24 &&
+    Number(plan.rate_amount) > 0
+  );
 
+  let durations = [];
   if (selectedIds.length) {
-    plans = plans.filter(plan =>
-      selectedIds.every(id =>
-        plans.some(p =>
-          p.product_id === id &&
-          p.duration_months === plan.duration_months
+    durations = [...new Set(allPlans
+      .filter(plan => selectedIds.every(id =>
+        allPlans.some(p =>
+          String(p.product_id) === String(id) &&
+          Number(p.duration_months) === Number(plan.duration_months)
         )
-      )
-    );
+      ))
+      .map(plan => Number(plan.duration_months))
+    )].sort((a, b) => a - b);
   }
 
-  const durations = [...new Set(
-    plans.map(plan => Number(plan.duration_months))
-  )].sort((a, b) => a - b);
-
   const select = document.getElementById("saleDuration");
-  const oldValue = select.value;
-
-  select.innerHTML = "";
+  if (!select) return;
+  const oldValue = Number(select.value || 0);
+  select.innerHTML = '<option value="">Select a saved plan</option>';
 
   durations.forEach(months => {
     const option = document.createElement("option");
-    option.value = months;
-    option.textContent = months + " Months";
+    option.value = String(months);
+    option.textContent = months + (months === 1 ? " Month Plan" : " Months Plan");
     select.appendChild(option);
   });
 
-  if (durations.includes(Number(oldValue))) {
-    select.value = oldValue;
-  }
+  if (durations.includes(oldValue)) select.value = String(oldValue);
+  calculateSaleMonthly();
 }
 
 function calculateSaleMonthly() {
