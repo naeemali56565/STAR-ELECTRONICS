@@ -4060,31 +4060,37 @@ function getSelectedSalePlanTotals(duration) {
 }
 
 function updateSaleDurations() {
+  const select = document.getElementById("saleDuration");
+  if (!select) return;
   const selectedIds = [...document.querySelectorAll(".product-row")]
     .map(row => String(row.querySelector(".p-product")?.value || "").trim())
     .filter(Boolean);
   const allPlans = window.starSalePlans || [];
-  const durations = selectedIds.length
-    ? [...new Set(allPlans
-        .filter(plan => selectedIds.every(id =>
-          allPlans.some(p =>
-            String(p.product_id || "").trim() === id &&
-            Number(p.duration_months) === Number(plan.duration_months)
-          )
-        ))
-        .map(plan => Number(plan.duration_months))
-      )].sort((a,b) => a-b)
-    : [];
-
-  const select = document.getElementById("saleDuration");
-  if (!select) return;
-  const oldValue = Number(select.value || 0);
+  const oldValue = String(select.value || "");
   select.innerHTML = '<option value="">Select a saved plan</option>';
-
+  if (!selectedIds.length) {
+    select.innerHTML = '<option value="">Select a product first</option>';
+    calculateSaleMonthly();
+    return;
+  }
+  const firstProductPlans = allPlans.filter(plan =>
+    String(plan.product_id || "").trim() === selectedIds[0] &&
+    Number(plan.duration_months) >= 1 &&
+    Number(plan.duration_months) <= 24 &&
+    Number(plan.rate_amount) > 0
+  );
+  const durations = [...new Set(firstProductPlans.map(plan => Number(plan.duration_months)))]
+    .filter(months => selectedIds.every(id =>
+      allPlans.some(plan =>
+        String(plan.product_id || "").trim() === id &&
+        Number(plan.duration_months) === months &&
+        Number(plan.rate_amount) > 0
+      )
+    )).sort((x,y) => x-y);
   durations.forEach(months => {
     const totals = getSelectedSalePlanTotals(months);
     if (totals.missingPlan || !totals.lines.length || totals.total <= totals.minimumAdvance) return;
-    const monthly = Math.floor((totals.total - totals.minimumAdvance) / months);
+    const monthly = Math.ceil((totals.total - totals.minimumAdvance) / months);
     const option = document.createElement("option");
     option.value = String(months);
     option.textContent = months + (months === 1 ? " Month" : " Months") +
@@ -4093,9 +4099,14 @@ function updateSaleDurations() {
       " | Monthly: Rs. " + monthly.toLocaleString("en-PK");
     select.appendChild(option);
   });
-
-  const available = [...select.options].slice(1).map(option => Number(option.value));
-  if (available.includes(oldValue)) select.value = String(oldValue);
+  if (oldValue && [...select.options].some(option => option.value === oldValue)) select.value = oldValue;
+  if (select.options.length === 1) {
+    const noPlans = allPlans.filter(plan => String(plan.product_id || "").trim() === selectedIds[0]);
+    select.innerHTML = '<option value="">No saved plan found for selected product</option>';
+    saleMessage(noPlans.length
+      ? "Saved plans found, but their amounts or durations are invalid. Check Product & Rates."
+      : "No saved installment plan is linked to this product. Check Product & Rates and save its plan.", true);
+  }
   calculateSaleMonthly();
 }
 
@@ -4261,12 +4272,23 @@ async function loadNewSaleOptions() {
     return;
   }
 
-  window.starSalePlans = (plansResult.data || []).filter(plan =>
-    Number(plan.duration_months) >= 1 &&
-    Number(plan.duration_months) <= 24 &&
-    Number(plan.rate_amount) > 0 &&
-    plan.product_id
-  );
+  const queriedPlans = plansResult.data || [];
+  const cachedPlans = window.starRatePlans || [];
+  const combinedPlans = [...queriedPlans, ...cachedPlans];
+  const uniquePlans = new Map();
+  combinedPlans.forEach(plan => {
+    const key = String(plan.id || "") || [
+      String(plan.product_id || "").trim(),
+      Number(plan.duration_months),
+      Number(plan.rate_amount),
+      Number(plan.advance_amount || 0)
+    ].join("|");
+    if (plan.product_id && Number(plan.duration_months) >= 1 &&
+        Number(plan.duration_months) <= 24 && Number(plan.rate_amount) > 0) {
+      uniquePlans.set(key, plan);
+    }
+  });
+  window.starSalePlans = Array.from(uniquePlans.values());
   window.starSaleProducts = productsResult.data || [];
 
   const productSelects = document.querySelectorAll(".p-product");
@@ -4309,7 +4331,14 @@ async function loadNewSaleOptions() {
     };
   });
 
-  productsContainer.onchange = null;
+  productsContainer.onchange = async event => {
+    if (event.target && event.target.classList.contains("p-product")) {
+      const row = event.target.closest(".product-row");
+      await updateSaleProductDetails(row);
+      updateSaleDurations();
+      calculateSaleMonthly();
+    }
+  };
 
   productsContainer.oninput = event => {
     if (event.target.classList.contains("p-quantity")) calculateSaleMonthly();
