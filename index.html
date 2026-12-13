@@ -4534,6 +4534,41 @@ function toggleNewSaleType() {
 // SAVE NEW SALE
 // ========================================
 
+// Upload private customer photo and save its storage path on the customer record.
+async function uploadStarCustomerPhoto(customerCnic) {
+  const input = document.getElementById("saleCustomerPhoto");
+  const file = input?.files?.[0];
+  if (!file) return null;
+  if (!file.type || !file.type.startsWith("image/")) {
+    throw new Error("Customer photo must be an image file.");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Customer photo must be 5 MB or smaller.");
+  }
+  const cleanCnic = String(customerCnic || "").replace(/\D/g, "");
+  if (!cleanCnic) throw new Error("Enter customer CNIC before uploading photo.");
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const path = cleanCnic + "/" + Date.now() + "." + ext;
+  const { error: uploadError } = await db.storage
+    .from("star-customer-photos")
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (uploadError) throw new Error("Sale saved, but customer photo upload failed: " + uploadError.message);
+  const { data: customerRow, error: customerLookupError } = await db
+    .from("star_customers")
+    .select("id")
+    .eq("cnic", customerCnic)
+    .limit(1)
+    .maybeSingle();
+  if (customerLookupError) throw new Error("Photo uploaded, but customer record lookup failed: " + customerLookupError.message);
+  if (!customerRow?.id) throw new Error("Photo uploaded, but customer record was not found to attach it.");
+  const { error: photoSaveError } = await db
+    .from("star_customers")
+    .update({ photo_url: path })
+    .eq("id", customerRow.id);
+  if (photoSaveError) throw new Error("Photo uploaded, but saving its link failed: " + photoSaveError.message);
+  return path;
+}
+
 async function saveNewSale() {
   if (saleField("saleType") === "Cash") { await saveNewCashSale(); return; }
   let deliveryPrintWindow = null;
@@ -4759,6 +4794,16 @@ p_recovery_person_id: saleField("saleRecovery") || null
       );
     }
 
+    let customerPhotoPath = null;
+    const photoInput = document.getElementById("saleCustomerPhoto");
+    if (photoInput?.files?.length) {
+      try {
+        customerPhotoPath = await uploadStarCustomerPhoto(customer.cnic);
+      } catch (photoError) {
+        saleMessage(photoError.message, true);
+      }
+    }
+
     saleMessage(
       "SALE SAVED SUCCESSFULLY! Account No: " +
       (data.account_number || "-") +
@@ -4772,6 +4817,7 @@ p_recovery_person_id: saleField("saleRecovery") || null
       accountNumber: data.account_number || "-",
       customerCode: data.customer_code || "-",
       customerName: customer.full_name || "-",
+      customerPhotoPath: customerPhotoPath,
       fatherName: customer.father_name || "-",
       cnic: customer.cnic || "-",
       mobile: customer.mobile_1 || "-",
