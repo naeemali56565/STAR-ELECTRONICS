@@ -4320,106 +4320,105 @@ async function loadNewSaleOptions() {
       String(now.getDate()).padStart(2, "0");
   }
 
-  await loadSaleEmployees();
+  const loadedStaffCount = await loadSaleEmployees();
   toggleNewSaleType();
 
-  saleMessage("Products loaded for selected branch.");
+  if (loadedStaffCount > 0) {
+    saleMessage("Products and " + loadedStaffCount + " branch employee(s) loaded.");
+  }
 }
 
 async function loadSaleEmployees() {
-  const branchId = saleField("saleBranch");
+  const branchId = String(saleField("saleBranch") || window.starSelectedBranchId || "").trim();
+  const staffFields = ["saleSeller","saleMarketing","saleInquiry","saleDelivery","saleRecovery"];
 
-  const staffFields = [
-    "saleSeller",
-    "saleMarketing",
-    "saleInquiry",
-    "saleDelivery",
-    "saleRecovery"
-  ];
-
-  if (!branchId) {
-    staffFields.forEach(id => {
-      fillSaleSelect(id, [], row => row.employee_name);
-    });
-    return;
-  }
-
-  saleMessage("Loading branch staff...");
-
-  const { data, error } = await db
-    .from("star_employees")
-    .select("*")
-    .eq("branch_id", branchId)
-    .order("employee_name");
-
-  if (error) {
-    saleMessage("Staff error: " + error.message, true);
-    return;
-  }
-
-  const employees = (data || []).filter(employee =>
-    employee.is_active !== false && employee.active !== false
-  );
-  const employeeIds = employees.map(employee => employee.id);
-  let roleRows = [];
-  if (employeeIds.length) {
-    const { data: roles, error: rolesError } = await db
-      .from("star_employee_roles")
-      .select("employee_id,role")
-      .in("employee_id", employeeIds);
-    if (rolesError) {
-      console.warn("Employee roles could not be loaded; using employee type/designation fallback:", rolesError.message);
-      roleRows = [];
-    } else {
-      roleRows = roles || [];
-    }
-  }
-
-  function matches(employee, words) {
-    const type = String(employee.employee_type || "").toLowerCase();
-    const designation = String(employee.designation || "").toLowerCase();
-    const assignedRoles = roleRows
-      .filter(item => item.employee_id === employee.id)
-      .map(item => String(item.role || "").toLowerCase());
-
-    return words.some(word =>
-      type.includes(word) || designation.includes(word) ||
-      assignedRoles.some(role => role.includes(word))
-    );
-  }
-
-  function staffList(id, words) {
-    const matched = employees.filter(employee =>
-      matches(employee, words)
-    );
-
-    fillSaleSelect(
-      id,
-      matched,
-      employee =>
-        employee.employee_name + (employee.father_name ? " S/O " + employee.father_name : "")
-    );
-  }
-
-  fillSaleSelect("saleSeller", employees, employee => employee.employee_name + (employee.father_name ? " S/O " + employee.father_name : ""));
-  const roleOptions = [
-    ["saleMarketing", ["marketing"]],
-    ["saleInquiry", ["inquiry", "enquiry"]],
-    ["saleDelivery", ["delivery", "bm"]],
-    ["saleRecovery", ["recovery", "collection"]]
-  ];
-  roleOptions.forEach(([id, words]) => {
-    const matched = employees.filter(employee => matches(employee, words));
-    // If role tags/designations are missing, keep the branch employee names selectable.
-    fillSaleSelect(id, matched.length ? matched : employees,
-      employee => employee.employee_name + (employee.father_name ? " S/O " + employee.father_name : ""));
+  staffFields.forEach(id => {
+    const select = document.getElementById(id);
+    if (select) select.innerHTML = '<option value="">Loading employees...</option>';
   });
 
-  saleMessage(employees.length
-    ? "Branch staff loaded: " + employees.length + " employee(s)."
-    : "No active employees found for this branch. Check employee branch assignment.");
+  if (!branchId || branchId === "all") {
+    staffFields.forEach(id => fillSaleSelect(id, [], row => row.employee_name));
+    saleMessage("Please select a specific working branch before loading staff.", true);
+    return 0;
+  }
+
+  try {
+    const { data, error } = await db
+      .from("star_employees")
+      .select("*")
+      .order("employee_name");
+
+    if (error) throw error;
+
+    const allEmployees = data || [];
+    const employees = allEmployees.filter(employee =>
+      String(employee.branch_id || "").trim() === branchId &&
+      employee.is_active !== false && employee.active !== false
+    );
+
+    const employeeIds = employees.map(employee => employee.id).filter(Boolean);
+    let roleRows = [];
+
+    if (employeeIds.length) {
+      const { data: roles, error: rolesError } = await db
+        .from("star_employee_roles")
+        .select("employee_id,role")
+        .in("employee_id", employeeIds);
+
+      if (rolesError) {
+        console.warn("Employee roles unavailable; all branch employees will remain selectable:", rolesError.message);
+      } else {
+        roleRows = roles || [];
+      }
+    }
+
+    const label = employee =>
+      String(employee.employee_name || employee.full_name || employee.name || "Unnamed Employee") +
+      (employee.father_name ? " S/O " + employee.father_name : "");
+
+    fillSaleSelect("saleSeller", employees, label);
+
+    const roleOptions = [
+      ["saleMarketing", ["marketing"]],
+      ["saleInquiry", ["inquiry", "enquiry"]],
+      ["saleDelivery", ["delivery", "bm"]],
+      ["saleRecovery", ["recovery", "collection"]]
+    ];
+
+    roleOptions.forEach(([id, words]) => {
+      const matched = employees.filter(employee => {
+        const type = String(employee.employee_type || "").toLowerCase();
+        const designation = String(employee.designation || "").toLowerCase();
+        const assignedRoles = roleRows
+          .filter(item => item.employee_id === employee.id)
+          .map(item => String(item.role || "").toLowerCase());
+
+        return words.some(word =>
+          type.includes(word) ||
+          designation.includes(word) ||
+          assignedRoles.some(role => role.includes(word))
+        );
+      });
+
+      fillSaleSelect(id, matched.length ? matched : employees, label);
+    });
+
+    if (!employees.length) {
+      saleMessage("No active employees were found for selected branch. Check employee branch assignment and employee read permission.", true);
+    } else {
+      saleMessage("Branch employees loaded: " + employees.length + " — " + employees.map(e => e.employee_name || e.full_name || e.name || "Unnamed").join(", "));
+    }
+
+    return employees.length;
+  } catch (error) {
+    console.error("New Sale employee loading failed:", error);
+    staffFields.forEach(id => fillSaleSelect(id, [], row => row.employee_name));
+    saleMessage("Employee loading error: " + error.message, true);
+    return 0;
+  }
 }
-  
+
 // LOAD RECOVERY OFFICERS FOR OUTSTANDING
 async function loadOutstandingOfficers() {
   const select = document.getElementById("outstandingOfficer");
