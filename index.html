@@ -4780,7 +4780,15 @@ p_recovery_person_id: saleField("saleRecovery") || null
       saleDate: saleDate,
       products: items.map(item => {
         const product = (window.starSaleProducts || []).find(p => p.id === item.product_id);
-        return { company: product?.company_name || "-", name: product?.product_name || product?.name || product?.title || "Product", quantity: item.quantity };
+        return {
+          company: product?.company_name || "-",
+          name: product?.product_name || product?.name || product?.title || "Product",
+          model: product?.model_number || "-",
+          serials: (item.serial_numbers || []).join(", ") || "-",
+          unitPrice: Number(product?.installment_price || 0),
+          lineTotal: Number(product?.installment_price || 0) * Number(item.quantity || 0),
+          quantity: item.quantity
+        };
       }),
       guarantors: guarantors,
       advance: advance,
@@ -4788,6 +4796,8 @@ p_recovery_person_id: saleField("saleRecovery") || null
       monthlyInstallment: monthly,
       duration: duration,
       dueDay: dueDay,
+      previousBalance: 0,
+      currentAddedBalance: Number(data.remaining_balance ?? remaining),
       remainingBalance: Number(data.remaining_balance ?? remaining),
       marketingPerson: document.getElementById("saleMarketing")?.selectedOptions[0]?.textContent || "-",
       inquiryPerson: document.getElementById("saleInquiry")?.selectedOptions[0]?.textContent || "-",
@@ -4926,7 +4936,7 @@ function printDeliverySlip(existingWindow) {
   if (!w) { alert("براہ کرم اس ویب سائٹ کے لیے Pop-ups کی اجازت دیں۔"); return; }
   const safe = v => String(v ?? "-").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money = v => Number(v || 0).toLocaleString("en-PK");
-  const products = (slip.products || []).map(x => "<tr><td>"+safe(x.company)+"</td><td>"+safe(x.name)+"</td><td>"+safe(x.quantity)+"</td></tr>").join("");
+  const products = (slip.products || []).map(x => "<tr><td>"+safe(x.company)+"</td><td>"+safe(x.name)+"</td><td>"+safe(x.model)+"</td><td>"+safe(x.serials)+"</td><td>"+safe(x.quantity)+"</td><td>Rs "+money(x.unitPrice)+"</td><td>Rs "+money(x.lineTotal)+"</td></tr>").join("");
   const guarantors = (slip.guarantors || []).map((g,i) => "<tr><td>"+(i+1)+"</td><td>"+safe(g.full_name)+"</td><td>"+safe(g.cnic)+"</td><td>"+safe(g.mobile_1)+"</td></tr>").join("");
   let h = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Delivery Slip</title><style>';
   h += 'body{font-family:Arial;color:#172033;padding:18px}.slip{max-width:760px;margin:auto;border:1px solid #123b32;padding:20px}';
@@ -4939,8 +4949,8 @@ function printDeliverySlip(existingWindow) {
   h += '<p><b>Account:</b> '+safe(slip.accountNumber)+' &nbsp; <b>Date:</b> '+safe(slip.saleDate)+'</p>';
   h += '<div class="grid"><div class="field"><b>Customer:</b> '+safe(slip.customerName)+'</div><div class="field"><b>Customer Code:</b> '+safe(slip.customerCode)+'</div>';
   h += '<div class="field"><b>Father Name:</b> '+safe(slip.fatherName)+'</div><div class="field"><b>CNIC:</b> '+safe(slip.cnic)+'</div><div class="field"><b>Mobile:</b> '+safe(slip.mobile)+'</div><div class="field"><b>Branch:</b> '+safe(slip.branchName)+'</div><div class="field" style="grid-column:1/-1"><b>Address:</b> '+safe(slip.address)+'</div></div>';
-  h += '<h3>PRODUCT DETAILS</h3><table><tr><th>Company / Brand</th><th>Product</th><th>Quantity</th></tr>'+products+'</table>';
-  h += '<h3>PAYMENT / INSTALLMENT DETAILS</h3><div class="totals"><div><b>Total Amount</b><b>Rs '+money(slip.totalAmount)+'</b></div><div><span>Advance</span><span>Rs '+money(slip.advance)+'</span></div><div><span>Monthly Installment</span><span>Rs '+money(slip.monthlyInstallment)+'</span></div><div><span>Duration</span><span>'+safe(slip.duration)+' Months</span></div><div><span>Due Day</span><span>'+safe(slip.dueDay)+'</span></div><div><b>Remaining Balance</b><b>Rs '+money(slip.remainingBalance)+'</b></div></div>';
+  h += '<h3>PRODUCT DETAILS</h3><table><tr><th>Company / Brand</th><th>Product</th><th>Model</th><th>Serial Number(s)</th><th>Qty</th><th>Installment Price / Unit</th><th>Line Total</th></tr>'+products+'</table>';
+  h += '<h3>PAYMENT / INSTALLMENT DETAILS</h3><div class="totals"><div><b>Total Amount</b><b>Rs '+money(slip.totalAmount)+'</b></div><div><span>Advance</span><span>Rs '+money(slip.advance)+'</span></div><div><span>Monthly Installment</span><span>Rs '+money(slip.monthlyInstallment)+'</span></div><div><span>Duration</span><span>'+safe(slip.duration)+' Months</span></div><div><span>Due Day</span><span>'+safe(slip.dueDay)+'</span></div><div><span>Previous Balance</span><span>Rs '+money(slip.previousBalance)+'</span></div><div><span>Amount Added to Account</span><span>Rs '+money(slip.currentAddedBalance)+'</span></div><div><b>Current Remaining Balance</b><b>Rs '+money(slip.remainingBalance)+'</b></div></div>';
   h += '<h3>GUARANTORS</h3><table><tr><th>#</th><th>Name</th><th>CNIC</th><th>Mobile</th></tr>'+(guarantors || '<tr><td colspan="4">No guarantor</td></tr>')+'</table>';
   h += '<h3>STAFF DETAILS</h3><div class="grid"><div class="field">Marketing: '+safe(slip.marketingPerson)+'</div><div class="field">Inquiry: '+safe(slip.inquiryPerson)+'</div><div class="field">Delivery BM: '+safe(slip.deliveryPerson)+'</div><div class="field">Recovery: '+safe(slip.recoveryPerson)+'</div></div>';
   h += '<div class="sign"><span>Customer Signature</span><span>Delivered By</span><span>Authorized Signature</span></div></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
