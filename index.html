@@ -789,9 +789,6 @@ FORGOT PASSWORD?
 
 </div>
 <h3>Staff Details</h3>
-<div id="saleInstallmentStaffOnly">
-<label>Sales Person</label><select id="saleSeller"><option value="">Select Sales Person</option></select>
-</div>
 <label>Marketing Person</label>
 <select id="saleMarketing">
   <option value="">Select Marketing Person</option>
@@ -808,10 +805,6 @@ FORGOT PASSWORD?
   <option value="">Select Delivery BM</option>
 </select>
 
-<label>Recovery Person</label>
-<select id="saleRecovery">
-  <option value="">Select Recovery Person</option>
-</select>
 </div>
 
 <label>Remarks</label>
@@ -4330,7 +4323,7 @@ async function loadNewSaleOptions() {
 
 async function loadSaleEmployees() {
   const branchId = String(saleField("saleBranch") || window.starSelectedBranchId || "").trim();
-  const staffFields = ["saleSeller","saleMarketing","saleInquiry","saleDelivery","saleRecovery"];
+  const staffFields = ["saleMarketing","saleInquiry","saleDelivery"];
 
   staffFields.forEach(id => {
     const select = document.getElementById(id);
@@ -4377,13 +4370,10 @@ async function loadSaleEmployees() {
       String(employee.employee_name || employee.full_name || employee.name || "Unnamed Employee") +
       (employee.father_name ? " S/O " + employee.father_name : "");
 
-    fillSaleSelect("saleSeller", employees, label);
-
     const roleOptions = [
       ["saleMarketing", ["marketing"]],
       ["saleInquiry", ["inquiry", "enquiry"]],
-      ["saleDelivery", ["delivery", "bm"]],
-      ["saleRecovery", ["recovery", "collection"]]
+      ["saleDelivery", ["delivery", "bm"]]
     ];
 
     roleOptions.forEach(([id, words]) => {
@@ -4476,7 +4466,7 @@ function toggleNewSaleType() {
   document.getElementById("saleInstallmentOnly").style.display = cash ? "none" : "block";
   document.getElementById("salePlanOnly").style.display = cash ? "none" : "block";
   document.getElementById("cashSalePaymentFields").style.display = cash ? "block" : "none";
-  ["saleExtraCustomerFields","saleExtraCustomerFields2","saleInstallmentPhotoOnly","saleInstallmentStaffOnly","saleInstallmentStaffOnly2"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=cash?"none":"block";});
+  ["saleExtraCustomerFields","saleExtraCustomerFields2","saleInstallmentPhotoOnly","saleInstallmentStaffOnly2"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=cash?"none":"block";});
   document.querySelectorAll(".cash-product-fields").forEach(el=>el.style.display=cash?"block":"none");
   updateCashSaleTotals();
 }
@@ -4847,11 +4837,11 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
         p_due_day: dueDay,
         p_sale_date: saleDate,
         p_remarks: remarks || null,
-        p_seller_id: saleField("saleSeller") || null,
+        p_seller_id: null,
 p_marketing_officer_id: saleField("saleMarketing") || null,
 p_delivery_person_id: saleField("saleDelivery") || null,
 p_inquiry_person_id: saleField("saleInquiry") || null,
-p_recovery_person_id: saleField("saleRecovery") || null
+p_recovery_person_id: null
       }
     );
 
@@ -4931,7 +4921,7 @@ p_recovery_person_id: saleField("saleRecovery") || null
       marketingPerson: document.getElementById("saleMarketing")?.selectedOptions[0]?.textContent || "-",
       inquiryPerson: document.getElementById("saleInquiry")?.selectedOptions[0]?.textContent || "-",
       deliveryPerson: document.getElementById("saleDelivery")?.selectedOptions[0]?.textContent || "-",
-      recoveryPerson: document.getElementById("saleRecovery")?.selectedOptions[0]?.textContent || "-"
+      recoveryPerson: "-"
     };
     if (postSaveWarnings.length) saleMessage("SALE SAVED, BUT PLEASE CHECK: " + postSaveWarnings.join(" | "), true);
     printDeliverySlip(deliveryPrintWindow);
