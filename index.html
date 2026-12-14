@@ -975,7 +975,7 @@ SAVE NEW SALE
 
     <hr>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <button type="button" onclick="saveAllProductSetup()" style="grid-column:1 / -1;">SAVE PLAN</button>
+      <button type="button" onclick="saveInstallmentPlan()" style="grid-column:1 / -1;">SAVE PLAN</button>
       <button type="button" onclick="editSelectedPlanSetup()">EDIT PLAN</button>
       <button type="button" onclick="deleteSelectedPlanSetup()" style="background:#dc2626;">DELETE PLAN</button>
     </div>
@@ -1583,15 +1583,14 @@ function editInstallmentPlan(planId) {
   const plan = (window.starRatePlans || []).find(p => p.id === planId);
   if (!plan) { alert("Installment plan not found."); return; }
 
-  // Load the linked product too, so SAVE ALL updates it instead of inserting a duplicate.
-  editRateProduct(plan.product_id);
+  // Edit only the selected installment plan; keep product details unchanged.
   document.getElementById("planId").value = plan.id;
   document.getElementById("planProductId").value = plan.product_id || "";
   document.getElementById("planDuration").value = plan.duration_months || "";
   document.getElementById("planAmount").value = plan.rate_amount || "";
   document.getElementById("planAdvance").value = plan.advance_amount || 0;
   calculatePlanMonthlyPreview();
-  document.getElementById("planMessage").textContent = "Editing installment plan. SAVE ALL will update this product and plan.";
+  document.getElementById("planMessage").textContent = "Editing selected plan. Press SAVE PLAN to update it.";
   document.getElementById("productsModule").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
