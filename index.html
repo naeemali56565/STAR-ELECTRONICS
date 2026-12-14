@@ -1983,7 +1983,7 @@ function filterStockReportRows(){
 }
 async function loadStockBranchReport(){
  const target=document.getElementById("stockReportHistory"); if(!target||!db)return;
- const all=document.getElementById("stockReportAllBranches")?.checked, branchId=document.getElementById("stockReportBranch")?.value;
+ const all=document.getElementById("stockReportAllBranches")?.checked && window.starCurrentUserRole==="super_admin", branchId=document.getElementById("stockReportBranch")?.value;
  const reportDate=document.getElementById("stockReportDate")?.value||new Date().toLocaleDateString("en-CA");
  target.textContent="Loading branch-wise stock...";
  let q=db.from("star_product_serials").select("branch_id,product_id,status"); if(!all&&branchId)q=q.eq("branch_id",branchId);
@@ -2104,6 +2104,7 @@ async function loadStockManagementData() {
   const manualButton = document.querySelector("#stockManagementModule .stock-menu-button[onclick*='manual']");
   if (manualButton) manualButton.style.display = window.starCurrentUserRole === "super_admin" ? "" : "none";
   toggleStockAllBranches("current"); toggleStockAllBranches("report");
+  ["stockCurrentAllBranches","stockReportAllBranches"].forEach(id=>{const el=document.getElementById(id);if(el&&window.starCurrentUserRole!=="super_admin"){const label=el.parentElement;if(label)label.style.display="none";el.checked=false;}});
   const rd=document.getElementById("stockReportDate"); if(rd&&!rd.value) rd.value=new Date().toLocaleDateString("en-CA");
   const cd=document.getElementById("stockCurrentDate"); if(cd&&!cd.value) cd.value=new Date().toLocaleDateString("en-CA");
   await Promise.all([loadStockCurrentSummary(), loadStockManagerSerialList(), loadStockBranchReport()]);
@@ -2115,7 +2116,8 @@ async function loadStockCurrentSummary() {
   if (!target || !branchId) return;
   target.textContent = "Loading stock...";
   let query = db.from("star_product_serials").select("branch_id,product_id,status");
-  if (branchId !== "all") query = query.eq("branch_id", branchId);
+  const allBranches = document.getElementById("stockCurrentAllBranches")?.checked && window.starCurrentUserRole === "super_admin";
+  if (!allBranches && branchId !== "all") query = query.eq("branch_id", branchId);
   const [serialResult, productsResult, branchesResult] = await Promise.all([
     query, db.from("star_products").select("id,product_name,model_number,product_cost"),
     db.from("star_branches").select("id,branch_name")
