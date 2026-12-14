@@ -6960,6 +6960,44 @@ async function setupBlockedCnicPermissions() {
   }
 }
 // END BLOCK / UNBLOCK CNIC
+
+/* STAR ELECTRONICS: shared premium branding for every print/PDF popup */
+(function installStarPrintBranding(){
+  if (window.__starPrintBrandingInstalled) return;
+  window.__starPrintBrandingInstalled = true;
+  const nativeOpen = window.open;
+  const logoHeader = '<div class="star-print-brand" style="display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;padding:4px 0 10px;margin:0 auto 12px;border-bottom:2px solid #c99527;color:#092451;">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 76" role="img" aria-label="Star Electronics logo" style="width:76px;height:58px;flex:none">' +
+    '<defs><linearGradient id="starGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe28a"/><stop offset="1" stop-color="#b87908"/></linearGradient></defs>' +
+    '<path d="M28 4 L37 25 L60 25 L42 39 L49 62 L28 48 L7 62 L14 39 L0 25 L22 25 Z" fill="url(#starGold)"/>' +
+    '<path d="M29 17 Q72 -2 94 19 Q80 43 42 56 Q72 35 78 20 Q57 12 29 28 Z" fill="#092451"/>' +
+    '<text x="29" y="43" font-family="Arial,sans-serif" font-size="22" font-weight="900" fill="#092451">SE</text></svg>' +
+    '<div><div style="font-family:Arial,sans-serif;font-size:27px;line-height:1;font-weight:900;letter-spacing:1.5px;color:#092451">STAR ELECTRONICS</div>' +
+    '<div style="font-family:Georgia,serif;font-style:italic;font-size:14px;letter-spacing:.25px;color:#a87512;margin-top:5px">Where Trust Meets Convenience</div></div></div>';
+  window.open = function(){
+    const popup = nativeOpen.apply(window, arguments);
+    if (!popup) return popup;
+    try {
+      const doc = popup.document;
+      if (!doc || doc.__starPrintWriterPatched) return popup;
+      doc.__starPrintWriterPatched = true;
+      const originalWrite = doc.write.bind(doc);
+      doc.write = function(){
+        let content = Array.from(arguments).join("");
+        if (new RegExp("<html", "i").test(content) && new RegExp("<body", "i").test(content) && new RegExp("</body>", "i").test(content)) {
+          const printLike = /STAR ELECTRONICS|receipt|statement|report|delivery slip|account history|outstanding|vpn/i.test(content);
+          if (printLike && !content.includes("star-print-brand")) {
+            content = content.replace(new RegExp("<h1[^>]*>\\s*★?\\s*STAR ELECTRONICS\\s*</h1>", "gi"), "");
+            content = content.replace(new RegExp('<div class="brand">\\s*★?\\s*STAR ELECTRONICS\\s*</div>', "gi"), "");
+            content = content.replace(/<body([^>]*)>/i, function(match){ return match + logoHeader; });
+          }
+        }
+        return originalWrite(content);
+      };
+    } catch(e) {}
+    return popup;
+  };
+})();
 </script>
 </body>
 </html>
