@@ -79,7 +79,7 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 .grid{grid-template-columns:repeat(4,1fr)}
 .stats{grid-template-columns:repeat(4,1fr)}
 }
-</style>
+.stock-entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}.stock-entry-grid label{display:block;font-weight:600;font-size:13px}.stock-entry-grid input,.stock-entry-grid select{margin-top:5px}@media(max-width:600px){.stock-entry-grid{grid-template-columns:1fr}}\n</style>
 </head>
 <body>
 
@@ -196,12 +196,32 @@ FORGOT PASSWORD?
         <div id="stockViewPurchase" class="stock-view active card"><div class="stock-history-tools"><label>Purchase Date</label><input type="date" id="stockPurchaseDate"><label>Search Previous Purchases</label><input type="search" id="stockPurchaseSearch" placeholder="Supplier, invoice, product, branch"><button type="button" onclick="searchStockHistoryNotice('purchase')">SEARCH PURCHASE HISTORY</button><button type='button' onclick='printStockView("purchase","PURCHASE HISTORY")'>PRINT / SAVE PDF</button><div id="stockPurchaseHistory" class="stock-info">Purchase history will appear here after Purchase Entry is connected to the stock ledger.</div></div>
           <h3>🛒 PURCHASE ENTRY</h3>
           <p>Supplier purchase and incoming stock record.</p>
-          <div class="stock-info">Supplier • Invoice Number • Purchase Date • Product • Quantity • Purchase Rate • Total Amount • Payment Method • Invoice Attachment</div>
+          <div class="stock-entry-grid">
+          <label>Branch<select id="stockPurchaseBranch"></select></label>
+          <label>Product<select id="stockPurchaseProduct"></select></label>
+          <label>Supplier<input id="stockPurchaseSupplier" placeholder="Supplier name"></label>
+          <label>Invoice Number<input id="stockPurchaseInvoice" placeholder="Invoice / voucher no."></label>
+          <label>Quantity<input id="stockPurchaseQty" type="number" min="0.01" step="0.01" placeholder="Quantity"></label>
+          <label>Purchase Rate<input id="stockPurchaseRate" type="number" min="0" step="0.01" placeholder="Unit purchase rate"></label>
+          <label>Payment Method<select id="stockPurchaseMethod"><option>Cash</option><option>Bank</option><option>EasyPaisa</option><option>JazzCash</option><option>Credit</option></select></label>
+          <label>Remarks<input id="stockPurchaseNotes" placeholder="Notes"></label>
+          </div>
+          <button type="button" onclick="saveStockPurchase()">SAVE PURCHASE & STOCK IN</button>
+          <p id="stockPurchaseMessage" class="stock-info"></p>
         </div>
         <div id="stockViewManual" class="stock-view card"><div class="stock-history-tools"><label>Entry Date</label><input type="date" id="stockManualDate"><label>Search Stock Adjustments</label><input type="search" id="stockManualSearch" placeholder="Product, reason, branch, reference"><button type="button" onclick="searchStockHistoryNotice('manual')">SEARCH ENTRY HISTORY</button><button type='button' onclick='printStockView("manual","MANUAL STOCK ENTRY")'>PRINT / SAVE PDF</button><div id="stockManualHistory" class="stock-info">Adjustment history will appear here after the stock ledger is connected.</div></div>
           <h3>✍️ MANUAL STOCK ENTRY</h3>
           <p>Super Admin only. Initial stock and approved stock adjustments.</p>
-          <div class="stock-info">Branch • Product • Quantity • Entry Type (Opening / Increase / Decrease) • Reason • Date • Remarks • Audit History</div>
+          <div class="stock-entry-grid">
+          <label>Branch<select id="stockManualBranch"></select></label>
+          <label>Product<select id="stockManualProduct"></select></label>
+          <label>Entry Type<select id="stockManualType"><option value="opening">Opening Stock</option><option value="manual_in">Increase Stock</option><option value="manual_out">Decrease Stock</option></select></label>
+          <label>Quantity<input id="stockManualQty" type="number" min="0.01" step="0.01"></label>
+          <label>Reason<input id="stockManualReason" placeholder="Reason / reference"></label>
+          <label>Remarks<input id="stockManualNotes" placeholder="Notes"></label>
+          </div>
+          <button type="button" onclick="saveStockManualEntry()">SAVE STOCK ADJUSTMENT</button>
+          <p id="stockManualMessage" class="stock-info"></p>
         </div>
         <div id="stockViewCurrent" class="stock-view card">
           <h3>📦 CURRENT STOCK</h3>
@@ -213,7 +233,16 @@ FORGOT PASSWORD?
         <div id="stockViewTransfer" class="stock-view card"><div class="stock-history-tools"><label>Transfer Date</label><input type="date" id="stockTransferDate"><label>Search Transfer History</label><input type="search" id="stockTransferSearch" placeholder="Transfer no., product, from/to branch"><button type="button" onclick="searchStockHistoryNotice('transfer')">SEARCH TRANSFERS</button><button type='button' onclick='printStockView("transfer","PRODUCT TRANSFER HISTORY")'>PRINT / SAVE PDF</button><div id="stockTransferHistory" class="stock-info">Transfer history will appear here after transfer workflow is connected.</div></div>
           <h3>🔁 PRODUCT TRANSFER</h3>
           <p>Choose the sending and receiving branch, then select the exact serial numbers being transferred.</p>
-          <div class="stock-info">From Branch • To Branch • Product • Available Serial / IMEI Selection • Auto-calculated Quantity • Transfer Date • Remarks • In Transit / Received Status • Receiving Confirmation</div>
+          <div class="stock-entry-grid">
+          <label>From Branch<select id="stockTransferFrom"></select></label>
+          <label>To Branch<select id="stockTransferTo"></select></label>
+          <label>Product<select id="stockTransferProduct"></select></label>
+          <label>Quantity<input id="stockTransferQty" type="number" min="0.01" step="0.01"></label>
+          <label>Transfer Voucher<input id="stockTransferRef" placeholder="Optional voucher no."></label>
+          <label>Remarks<input id="stockTransferNotes" placeholder="Notes"></label>
+          </div>
+          <button type="button" onclick="saveStockTransfer()">SAVE BRANCH TRANSFER</button>
+          <p id="stockTransferMessage" class="stock-info"></p>
         </div>
         <div id="stockViewSerial" class="stock-view card"><div class="stock-history-tools"><label>Serial Entry Date</label><input type="date" id="stockSerialDate"><label>Search Serial / IMEI (All Branches)</label><input type="search" id="stockSerialSearch" placeholder="Enter complete or partial serial / IMEI"><button type="button" onclick="searchStockSerialGlobally()">SEARCH SERIAL</button><button type='button' onclick='printStockView("serial","SERIAL / IMEI REGISTER")'>PRINT / SAVE PDF</button><div id="stockSerialGlobalResult" class="stock-info">Search serial / IMEI to find its current branch or sold customer account.</div></div>
           <h3>🔢 SERIAL NUMBER / IMEI MANAGEMENT</h3>
@@ -229,7 +258,17 @@ FORGOT PASSWORD?
         <div id="stockViewReturns" class="stock-view card"><div class="stock-history-tools"><label>Return / Damage Date</label><input type="date" id="stockReturnDate"><label>Search Return / Damage History</label><input type="search" id="stockReturnSearch" placeholder="Product, serial, reason, reference"><button type="button" onclick="searchStockHistoryNotice('returns')">SEARCH RETURNS</button><button type='button' onclick='printStockView("returns","STOCK RETURN / DAMAGE")'>PRINT / SAVE PDF</button><div id="stockReturnHistory" class="stock-info">Return history will appear here after return records are connected.</div></div>
           <h3>↩️ STOCK RETURN / DAMAGE</h3>
           <p>Separate records for supplier returns, customer returns, damaged goods and warranty replacement.</p>
-          <div class="stock-info">Return Type • Product • Serial Number • Quantity • Reason • Branch • Date • Supporting Notes</div>
+          <div class="stock-entry-grid">
+          <label>Branch<select id="stockReturnBranch"></select></label>
+          <label>Product<select id="stockReturnProduct"></select></label>
+          <label>Return Type<select id="stockReturnType"><option value="customer_return">Customer Return (Stock In)</option><option value="supplier_return">Supplier Return (Stock Out)</option><option value="damage">Damaged Stock (Stock Out)</option></select></label>
+          <label>Quantity<input id="stockReturnQty" type="number" min="0.01" step="0.01"></label>
+          <label>Serial / IMEI<input id="stockReturnSerial" placeholder="Optional serial number"></label>
+          <label>Reason<input id="stockReturnReason" placeholder="Reason / reference"></label>
+          <label>Remarks<input id="stockReturnNotes" placeholder="Notes"></label>
+          </div>
+          <button type="button" onclick="saveStockReturn()">SAVE RETURN / DAMAGE ENTRY</button>
+          <p id="stockReturnMessage" class="stock-info"></p>
         </div>
         <div id="stockViewLedger" class="stock-view card"><div class="stock-history-tools"><label>From Date</label><input type="date" id="stockLedgerFrom"><label>To Date</label><input type="date" id="stockLedgerTo"><label>Search Ledger</label><input type="search" id="stockLedgerSearch" placeholder="Product, voucher, branch, movement"><button type="button" onclick="searchStockHistoryNotice('ledger')">SEARCH LEDGER</button><button type='button' onclick='printStockView("ledger","STOCK LEDGER")'>PRINT / SAVE PDF</button><div id="stockLedgerHistory" class="stock-info">Ledger history will appear here after stock transaction tables are added.</div></div>
           <h3>📒 STOCK LEDGER</h3>
@@ -2224,6 +2263,56 @@ async function saveStockManagerSerials() {
   await Promise.all([loadStockManagerSerialList(),loadStockCurrentSummary()]);
 }
 
+async function recordStockMovementFromForm(cfg){
+ const {data,error}=await db.rpc("star_record_stock_movement",{
+  p_movement_date:cfg.date||new Date().toLocaleDateString("en-CA"),
+  p_branch_id:cfg.branch,p_product_id:cfg.product,p_movement_type:cfg.type,
+  p_quantity:Number(cfg.quantity),p_reference_no:cfg.reference||null,
+  p_notes:cfg.notes||null,p_related_branch_id:cfg.relatedBranch||null,
+  p_serial_number:cfg.serial||null
+ });
+ if(error)throw error;return data;
+}
+function stockField(id){return document.getElementById(id)?.value?.trim()||"";}
+function validateStockForm(branch,product,qty){
+ if(!branch||branch==="all")throw Error("Please select one branch.");
+ if(!product)throw Error("Please select a product.");
+ if(!Number.isFinite(Number(qty))||Number(qty)<=0)throw Error("Enter a quantity greater than zero.");
+}
+async function saveStockPurchase(){
+ const msg=document.getElementById("stockPurchaseMessage");
+ try{const branch=stockField("stockPurchaseBranch"),product=stockField("stockPurchaseProduct"),qty=stockField("stockPurchaseQty");validateStockForm(branch,product,qty);
+ const ref=stockField("stockPurchaseInvoice")||("PUR-"+Date.now());
+ const notes=["Supplier: "+stockField("stockPurchaseSupplier"),"Rate: "+stockField("stockPurchaseRate"),"Payment: "+stockField("stockPurchaseMethod"),stockField("stockPurchaseNotes")].filter(Boolean).join(" | ");
+ await recordStockMovementFromForm({date:stockField("stockPurchaseDate"),branch,product,type:"purchase",quantity:qty,reference:ref,notes});
+ msg.textContent="Purchase and stock-in entry saved.";document.getElementById("stockPurchaseQty").value="";
+ await refreshStockViews();
+ }catch(e){msg.textContent="Save error: "+e.message;}
+}
+async function saveStockManualEntry(){
+ const msg=document.getElementById("stockManualMessage");
+ try{const branch=stockField("stockManualBranch"),product=stockField("stockManualProduct"),qty=stockField("stockManualQty"),type=stockField("stockManualType");validateStockForm(branch,product,qty);
+ if(type==="manual_out"&&!confirm("Confirm stock decrease?"))return;
+ await recordStockMovementFromForm({date:stockField("stockManualDate"),branch,product,type,quantity:qty,reference:stockField("stockManualReason"),notes:stockField("stockManualNotes")});
+ msg.textContent="Manual stock entry saved.";document.getElementById("stockManualQty").value="";await refreshStockViews();
+ }catch(e){msg.textContent="Save error: "+e.message;}
+}
+async function saveStockTransfer(){
+ const msg=document.getElementById("stockTransferMessage");
+ try{const from=stockField("stockTransferFrom"),to=stockField("stockTransferTo"),product=stockField("stockTransferProduct"),qty=stockField("stockTransferQty");
+ validateStockForm(from,product,qty);if(!to||to==="all"||to===from)throw Error("Choose a different receiving branch.");
+ const {data,error}=await db.rpc("star_record_stock_transfer",{p_transfer_date:stockField("stockTransferDate")||new Date().toLocaleDateString("en-CA"),p_from_branch_id:from,p_to_branch_id:to,p_product_id:product,p_quantity:Number(qty),p_reference_no:stockField("stockTransferRef")||null,p_notes:stockField("stockTransferNotes")||null});
+ if(error)throw error;msg.textContent="Transfer recorded successfully. Voucher: "+data;document.getElementById("stockTransferQty").value="";await refreshStockViews();
+ }catch(e){msg.textContent="Transfer error: "+e.message;}
+}
+async function saveStockReturn(){
+ const msg=document.getElementById("stockReturnMessage");
+ try{const branch=stockField("stockReturnBranch"),product=stockField("stockReturnProduct"),qty=stockField("stockReturnQty"),type=stockField("stockReturnType");validateStockForm(branch,product,qty);
+ await recordStockMovementFromForm({date:stockField("stockReturnDate"),branch,product,type,quantity:qty,reference:stockField("stockReturnReason"),notes:stockField("stockReturnNotes"),serial:stockField("stockReturnSerial")});
+ msg.textContent="Return / damage entry saved.";document.getElementById("stockReturnQty").value="";await refreshStockViews();
+ }catch(e){msg.textContent="Save error: "+e.message;}
+}
+async function refreshStockViews(){await Promise.all([loadStockLedgerHistory(),loadStockBranchReport(),loadStockCurrentSummary()]);}
 function showStockView(view, button) {
   const module = document.getElementById("stockManagementModule");
   if (!module) return;
