@@ -2252,7 +2252,13 @@ async function searchSaleInquiryReport() {
       return {
         code: emp.employee_code || emp.emp_code || emp.employee_id || "-",
         name: emp.employee_name || emp.full_name || "Employee",
-        designation: emp.designation || "-",
+        designation: ({
+          inquiry: "Inquiry Person",
+          marketing: "Marketing Person",
+          bm: "BM",
+          delivery: "Delivery BM",
+          recovery: "Recovery Person"
+        }[String(emp.employee_type || "").toLowerCase()] || emp.designation || "-"),
         marketing: item.marketing,
         marketingIncentive: item.marketing * 0.01,
         inquiry: item.inquiry,
@@ -5527,7 +5533,7 @@ async function loadEmployees() {
 
   const [employeesResult, branchesResult] = await Promise.all([
     db.from("star_employees")
-.select("id,employee_code,cnic,employee_name,mobile,branch_id,designation,is_active")
+.select("id,employee_code,cnic,employee_name,mobile,branch_id,designation,employee_type,is_active")
       .neq("employee_type", "super_admin")
       .order("employee_name"),
 
@@ -5589,7 +5595,14 @@ async function loadEmployees() {
   }
 
   employees.forEach(employee => {
-    const designationText = employee.designation || "-";
+    const mainDesignationLabels = {
+      inquiry: "Inquiry Person",
+      marketing: "Marketing Person",
+      bm: "BM",
+      delivery: "Delivery BM",
+      recovery: "Recovery Person"
+    };
+    const designationText = mainDesignationLabels[employee.employee_type] || employee.designation || "-";
 
     const row = document.createElement("tr");
 
