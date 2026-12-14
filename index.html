@@ -506,7 +506,17 @@ FORGOT PASSWORD?
 
 <input type="hidden" id="empEditId" value="">
 
-<label>Designations (ایک یا ایک سے زیادہ منتخب کریں)</label>
+<label>Main Designation (اصل عہدہ — صرف ایک منتخب کریں)</label>
+<select id="empMainDesignation" required>
+  <option value="">Select Main Designation</option>
+  <option value="inquiry">Inquiry Person</option>
+  <option value="marketing">Marketing Person</option>
+  <option value="bm">BM</option>
+  <option value="delivery">Delivery BM</option>
+  <option value="recovery">Recovery Person</option>
+</select>
+
+<label>Additional Roles (اضافی ذمہ داریاں — ایک سے زیادہ منتخب کر سکتے ہیں)</label>
 <div style="border:1px solid #ccd5df;border-radius:8px;padding:12px;margin:7px 0 13px;">
   <label style="display:block;margin:8px 0;">
     <input type="checkbox" class="emp-role" value="inquiry" style="width:auto;"> Inquiry Person
@@ -524,7 +534,6 @@ FORGOT PASSWORD?
     <input type="checkbox" class="emp-role" value="recovery" style="width:auto;"> Recovery Person
   </label>
 </div>
-
 <button type="button" onclick="saveEmployee()" id="empSaveButton">
   Save Employee
 </button>
@@ -2266,7 +2275,7 @@ async function searchSaleInquiryReport() {
       branchName: branch.branch_name,
       fromDate,
       toDate,
-      user: authData?.user?.email || "-",
+      user: ({ "Dewanwala Manawala": "DM", "Lahore": "LHR", "Gujranwala": "GRW" }[branch.branch_name] || "BR"),
       rows: reportRows,
       totals,
       saleCount: (sales || []).length
@@ -2331,7 +2340,7 @@ function printSaleInquiryReport() {
     '@page{size:A4 landscape;margin:8mm}body{font-family:Arial,sans-serif;color:#172033;font-size:9px}h1{text-align:center;color:#123b32;font-size:19px;margin:0 auto 2px;display:table;border-bottom:1px solid #123b32;padding-bottom:2px}h2{text-align:center;font-size:14px;margin:4px 0 7px}.meta{text-align:center;font-size:10px;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:8px}th,td{border:1px solid #8b9a93;padding:5px 3px;text-align:center}th{background:#e8f5ef;-webkit-print-color-adjust:exact;print-color-adjust:exact}tfoot td{font-weight:bold;background:#d1e7dd;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '</style></head><body><h1>STAR ELECTRONICS</h1><h2>EMPLOYEE SALE & INQUIRY REPORT</h2>' +
     '<h3 style="text-align:center;margin:2px 0 6px;">BRANCH: ' + safe(report.branchName) + '</h3><div class="meta">From: ' + date(report.fromDate) + ' &nbsp; To: ' + date(report.toDate) +
-    ' &nbsp; | &nbsp; User: ' + safe(report.user) + ' &nbsp; | &nbsp; Branch: ' + safe(report.branchName) +
+    ' &nbsp; | &nbsp; User: ' + safe(report.user) +
     ' &nbsp; | &nbsp; Printed: ' + new Date().toLocaleString("en-GB") + '</div>' +
     '<table><thead><tr><th>Code</th><th>Employee Name</th><th>Designation</th><th>Marketing</th><th>Marketing Inc</th><th>Inquiry</th><th>Inquiry Inc</th><th>Cash Sale</th><th>Cash Inc</th></tr></thead><tbody>' + rows +
     '</tbody><tfoot><tr><td colspan="3">BRANCH TOTAL</td><td>' + money(t.marketing) + '</td><td>' + money(t.marketingIncentive) +
@@ -5316,9 +5325,11 @@ async function saveEmployee() {
   const message = document.getElementById("employeeMessage");
   const editId = document.getElementById("empEditId").value;
 
-  const selectedRoles = Array.from(
+  const mainDesignation = document.getElementById("empMainDesignation").value;
+  const additionalRoles = Array.from(
     document.querySelectorAll(".emp-role:checked")
   ).map(item => item.value);
+  const selectedRoles = [...new Set([mainDesignation, ...additionalRoles].filter(Boolean))];
 
   const roleLabels = {
     inquiry: "Inquiry Person",
@@ -5328,8 +5339,8 @@ async function saveEmployee() {
     recovery: "Recovery Person"
   };
 
-  if (!name || !branch || selectedRoles.length === 0) {
-    message.textContent = "Name, Branch aur kam az kam aik Designation select karein.";
+  if (!name || !branch || !mainDesignation) {
+    message.textContent = "Name, Branch aur Main Designation zaroor select karein.";
     return;
   }
 
@@ -5387,9 +5398,7 @@ async function saveEmployee() {
     return;
   }
 
-  const designationText = selectedRoles
-    .map(role => roleLabels[role])
-    .join(", ");
+  const designationText = roleLabels[mainDesignation] || "-";
 
   message.textContent = "Saving employee...";
 
@@ -5406,7 +5415,7 @@ async function saveEmployee() {
         mobile: mobile,
         branch_id: branch,
         designation: designationText,
-        employee_type: selectedRoles[0]
+        employee_type: mainDesignation
       })
       .eq("id", editId)
       .select("employee_code")
@@ -5428,7 +5437,7 @@ async function saveEmployee() {
         mobile: mobile,
         branch_id: branch,
         designation: designationText,
-        employee_type: selectedRoles[0],
+        employee_type: mainDesignation,
         is_active: true
       })
       .select("id,employee_code")
@@ -5486,6 +5495,7 @@ document.getElementById("empCode").value = "";
   document.getElementById("empFather").value = "";
   document.getElementById("empMobile").value = "";
   document.getElementById("empBranch").value = "";
+  document.getElementById("empMainDesignation").value = "";
 
   document.querySelectorAll(".emp-role").forEach(item => {
     item.checked = false;
@@ -5635,7 +5645,7 @@ async function editEmployee(employeeId) {
 
   const { data: employee, error } = await db
     .from("star_employees")
-.select("id,employee_code,cnic,employee_name,father_name,mobile,branch_id")    .eq("id", employeeId)
+.select("id,employee_code,cnic,employee_name,father_name,mobile,branch_id,designation,employee_type")    .eq("id", employeeId)
     .single();
 
   if (error) {
@@ -5673,6 +5683,8 @@ document.getElementById("empCode").value =
 
   document.getElementById("empEditId").value =
     employee.id;
+  document.getElementById("empMainDesignation").value =
+    employee.employee_type || "";
 
   document.querySelectorAll(".emp-role").forEach(item => {
     item.checked = selectedRoles.includes(item.value);
