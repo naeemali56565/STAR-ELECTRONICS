@@ -204,8 +204,13 @@ FORGOT PASSWORD?
         </div>
         <div id="stockViewCurrent" class="stock-view card">
           <h3>📦 CURRENT STOCK</h3>
-          <p>Branch-wise available stock overview.</p>
-          <div class="stock-info">Branch • Product / Model • Available Quantity • Reserved Quantity • Sold Quantity • Purchase Rate • Stock Value</div>
+          <p>Serial / IMEI tracked stock from the existing stock database.</p>
+          <div class="stock-stock-filters">
+            <label>Branch</label><select id="stockCurrentBranch"><option value="">Loading branches...</option></select>
+            <button type="button" onclick="loadStockCurrentSummary()">REFRESH STOCK</button>
+          </div>
+          <div id="stockCurrentSummary" class="stock-info">Stock summary will appear here.</div>
+          <small>Note: This view counts units recorded in Serial / IMEI. Non-serial quantity stock will be connected after its stock ledger is added.</small>
         </div>
         <div id="stockViewTransfer" class="stock-view card">
           <h3>🔁 PRODUCT TRANSFER</h3>
@@ -214,8 +219,14 @@ FORGOT PASSWORD?
         </div>
         <div id="stockViewSerial" class="stock-view card">
           <h3>🔢 SERIAL NUMBER / IMEI MANAGEMENT</h3>
-          <p>Unit-level identification and movement history.</p>
-          <div class="stock-info">Product • Serial Number / IMEI • Current Branch • Stock Status • Purchase Reference • Sale / Customer Account Reference • Transfer History</div>
+          <p>Add and view serial numbers using the existing Star Electronics serial stock records.</p>
+          <label>Branch</label><select id="stockManagerBranch"><option value="">Loading branches...</option></select>
+          <label>Product</label><select id="stockManagerProduct"><option value="">Loading products...</option></select>
+          <label>Serial Number / IMEI (one per line, comma or semicolon also accepted)</label>
+          <textarea id="stockManagerSerials" rows="4" placeholder="Enter serial / IMEI numbers"></textarea>
+          <button type="button" onclick="saveStockManagerSerials()">ADD SERIAL STOCK</button>
+          <p id="stockManagerMessage"></p>
+          <div id="stockManagerList" class="stock-info">Select a branch and product to view serials.</div>
         </div>
         <div id="stockViewReturns" class="stock-view card">
           <h3>↩️ STOCK RETURN / DAMAGE</h3>
@@ -1963,6 +1974,135 @@ async function saveStockSerialNumbers() {
   await loadStockSerialList();
 }
 
+async function loadStockManagementData() {
+  if (!db) return;
+  const message = document.getElementById("stockManagerMessage");
+  const [branchesResult, productsResult] = await Promise.all([
+    db.from("star_branches").select("id,branch_name").order("branch_name"),
+    db.from("star_products").select("id,product_name,model_number,product_cost").order("product_name")
+  ]);
+  if (branchesResult.error || productsResult.error) {
+    if (message) message.textContent = "Load error: " + (branchesResult.error || productsResult.error).message;
+    return;
+  }
+  const branches = branchesResult.data || [];
+  const products = productsResult.data || [];
+  const branchSelects = ["stockCurrentBranch","stockManagerBranch"];
+  branchSelects.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = "";
+    if (window.starCurrentUserRole === "super_admin") {
+      const all = document.createElement("option"); all.value = "all"; all.textContent = "ALL BRANCHES"; el.appendChild(all);
+    }
+    branches.forEach(branch => {
+      const option = document.createElement("option"); option.value = branch.id; option.textContent = branch.branch_name; el.appendChild(option);
+    });
+    const selected = window.starSelectedBranchId || "all";
+    if (selected !== "all") el.value = selected;
+    else if (window.starCurrentUserRole !== "super_admin" && branches.length) el.value = branches[0].id;
+    el.onchange = () => {
+      if (id === "stockCurrentBranch") loadStockCurrentSummary();
+      if (id === "stockManagerBranch") loadStockManagerSerialList();
+    };
+  });
+  const productSelect = document.getElementById("stockManagerProduct");
+  if (productSelect) {
+    productSelect.innerHTML = '<option value="">Select Product</option>';
+    products.forEach(product => {
+      const option = document.createElement("option");
+      option.value = product.id;
+      option.textContent = product.product_name + (product.model_number ? " - " + product.model_number : "");
+      productSelect.appendChild(option);
+    });
+    productSelect.onchange = loadStockManagerSerialList;
+  }
+  const manualButton = document.querySelector("#stockManagementModule .stock-menu-button[onclick*='manual']");
+  if (manualButton) manualButton.style.display = window.starCurrentUserRole === "super_admin" ? "" : "none";
+  await Promise.all([loadStockCurrentSummary(), loadStockManagerSerialList()]);
+}
+
+async function loadStockCurrentSummary() {
+  const target = document.getElementById("stockCurrentSummary");
+  const branchId = document.getElementById("stockCurrentBranch")?.value;
+  if (!target || !branchId) return;
+  target.textContent = "Loading stock...";
+  let query = db.from("star_product_serials").select("branch_id,product_id,status");
+  if (branchId !== "all") query = query.eq("branch_id", branchId);
+  const [serialResult, productsResult, branchesResult] = await Promise.all([
+    query, db.from("star_products").select("id,product_name,model_number,product_cost"),
+    db.from("star_branches").select("id,branch_name")
+  ]);
+  if (serialResult.error || productsResult.error || branchesResult.error) {
+    target.textContent = "Stock load error: " + (serialResult.error || productsResult.error || branchesResult.error).message;
+    return;
+  }
+  const products = productsResult.data || [], branches = branchesResult.data || [];
+  const rows = serialResult.data || [];
+  if (!rows.length) { target.textContent = "No serial / IMEI stock records found for this branch."; return; }
+  const grouped = {};
+  rows.forEach(row => {
+    const key = row.branch_id + "|" + row.product_id;
+    if (!grouped[key]) grouped[key] = {branch:branches.find(b=>b.id===row.branch_id)?.branch_name || "Branch", product:products.find(p=>p.id===row.product_id), available:0, sold:0, other:0};
+    if (row.status === "available") grouped[key].available++;
+    else if (row.status === "sold") grouped[key].sold++;
+    else grouped[key].other++;
+  });
+  const table = document.createElement("table");
+  table.style.width = "100%";
+  table.innerHTML = "<thead><tr><th>Branch</th><th>Product</th><th>Available</th><th>Sold</th><th>Other</th></tr></thead>";
+  const body = document.createElement("tbody");
+  Object.values(grouped).forEach(item => {
+    const tr = document.createElement("tr");
+    [item.branch, item.product ? item.product.product_name + (item.product.model_number ? " - " + item.product.model_number : "") : "Unknown product", item.available, item.sold, item.other].forEach(value => {
+      const td = document.createElement("td"); td.textContent = String(value); tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+  table.appendChild(body);
+  target.replaceChildren(table);
+}
+
+async function loadStockManagerSerialList() {
+  const target = document.getElementById("stockManagerList");
+  const branchId = document.getElementById("stockManagerBranch")?.value;
+  const productId = document.getElementById("stockManagerProduct")?.value;
+  if (!target) return;
+  if (!branchId || branchId === "all" || !productId) { target.textContent = "Select one branch and one product to view serials."; return; }
+  target.textContent = "Loading serials...";
+  const {data,error} = await db.from("star_product_serials").select("serial_number,status").eq("branch_id",branchId).eq("product_id",productId).order("serial_number");
+  if (error) { target.textContent = "Serial load error: " + error.message; return; }
+  const rows = data || [];
+  const summary = document.createElement("b");
+  summary.textContent = "Available: " + rows.filter(r=>r.status==="available").length + " | Sold: " + rows.filter(r=>r.status==="sold").length + " | Other: " + rows.filter(r=>r.status!=="available"&&r.status!=="sold").length;
+  target.replaceChildren(summary);
+  rows.forEach(row => {
+    const line = document.createElement("div");
+    line.style.cssText = "padding:6px 0;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;gap:8px";
+    const serial = document.createElement("span"); serial.textContent = row.serial_number;
+    const status = document.createElement("b"); status.textContent = String(row.status || "unknown").toUpperCase();
+    line.append(serial,status); target.appendChild(line);
+  });
+  if (!rows.length) target.appendChild(document.createTextNode("No serials recorded yet."));
+}
+
+async function saveStockManagerSerials() {
+  const branchId = document.getElementById("stockManagerBranch")?.value;
+  const productId = document.getElementById("stockManagerProduct")?.value;
+  const box = document.getElementById("stockManagerSerials");
+  const message = document.getElementById("stockManagerMessage");
+  const serials = (box?.value || "").split(/[\\n,;]+/).map(v=>v.trim()).filter(Boolean);
+  if (!branchId || branchId === "all" || !productId) { message.textContent = "Select one branch and one product."; return; }
+  if (!serials.length) { message.textContent = "Enter at least one Serial / IMEI."; return; }
+  if (new Set(serials.map(v=>v.toLowerCase())).size !== serials.length) { message.textContent = "Duplicate serial number found in your entry."; return; }
+  message.textContent = "Saving serial stock...";
+  const {data,error} = await db.rpc("add_star_stock_serials",{p_branch_id:branchId,p_product_id:productId,p_serial_numbers:serials});
+  if (error) { message.textContent = "Save error: " + error.message; return; }
+  message.textContent = Number(data || 0) + " serial(s) added.";
+  box.value = "";
+  await Promise.all([loadStockManagerSerialList(),loadStockCurrentSummary()]);
+}
+
 function showStockView(view, button) {
   const module = document.getElementById("stockManagementModule");
   if (!module) return;
@@ -1998,6 +2138,7 @@ if (blockHeading) {
   if (name === "Stock Management") {
     const firstStockButton = document.querySelector("#stockManagementModule .stock-menu-button");
     showStockView("purchase", firstStockButton);
+    loadStockManagementData();
   }
 
   document.getElementById("customerModule").style.display =
