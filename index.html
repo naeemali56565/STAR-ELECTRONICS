@@ -2331,11 +2331,11 @@ function printSaleInquiryReport() {
   const html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Employee Sale Incentive Report</title><style>' +
     '@page{size:A4 landscape;margin:8mm}body{font-family:Arial,sans-serif;color:#172033;font-size:9px}h1{text-align:center;color:#123b32;font-size:19px;margin:0 auto 2px;display:table;border-bottom:1px solid #123b32;padding-bottom:2px}h2{text-align:center;font-size:14px;margin:4px 0 7px}.meta{text-align:center;font-size:10px;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:8px}th,td{border:1px solid #8b9a93;padding:5px 3px;text-align:center}th{background:#e8f5ef;-webkit-print-color-adjust:exact;print-color-adjust:exact}tfoot td{font-weight:bold;background:#d1e7dd;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '</style></head><body><h1>STAR ELECTRONICS</h1><h2>EMPLOYEE SALE INCENTIVE REPORT</h2>' +
-    '<div class="meta">From: ' + date(report.fromDate) + ' &nbsp; To: ' + date(report.toDate) +
+    '<h3 style="text-align:center;margin:2px 0 6px;">BRANCH: ' + safe(report.branchName) + '</h3><div class="meta">From: ' + date(report.fromDate) + ' &nbsp; To: ' + date(report.toDate) +
     ' &nbsp; | &nbsp; User: ' + safe(report.user) +
     ' &nbsp; | &nbsp; Printed: ' + new Date().toLocaleString("en-GB") + '</div>' +
     '<table><thead><tr><th>Code</th><th>Employee Name</th><th>Designation</th><th>Marketing</th><th>Marketing Inc</th><th>Inquiry</th><th>Inquiry Inc</th><th>Cash Sale</th><th>Cash Inc</th></tr></thead><tbody>' + rows +
-    '</tbody><tfoot><tr><td colspan="6">BRANCH TOTAL</td><td>' + money(t.marketing) + '</td><td>' + money(t.marketingIncentive) +
+    '</tbody><tfoot><tr><td colspan="3">BRANCH TOTAL</td><td>' + money(t.marketing) + '</td><td>' + money(t.marketingIncentive) +
     '</td><td>' + money(t.inquiry) + '</td><td>' + money(t.inquiryIncentive) + '</td><td>' + money(t.cashSale) +
     '</td><td>' + money(t.cashSaleIncentive) + '</td></tr></tfoot></table>' +
     '<p style="margin-top:8px;font-size:8px;">Incentive calculation: 1% of the respective Marketing, Inquiry and Cash Sale amount.</p>' +
