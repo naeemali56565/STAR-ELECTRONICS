@@ -193,12 +193,12 @@ FORGOT PASSWORD?
         <button type="button" class="stock-menu-button" onclick="showStockView('reports',this)">📊 Stock Reports</button>
       </aside>
       <div class="stock-module-content">
-        <div id="stockViewPurchase" class="stock-view active card"><div class="stock-history-tools"><label>Purchase Date</label><input type="date" id="stockPurchaseDate"><label>Search Previous Purchases</label><input type="search" id="stockPurchaseSearch" placeholder="Supplier, invoice, product, branch"><button type="button" onclick="searchStockHistoryNotice('purchase')">SEARCH PURCHASE HISTORY</button><div id="stockPurchaseHistory" class="stock-info">Purchase history will appear here after Purchase Entry is connected to the stock ledger.</div></div>
+        <div id="stockViewPurchase" class="stock-view active card"><div class="stock-history-tools"><label>Purchase Date</label><input type="date" id="stockPurchaseDate"><label>Search Previous Purchases</label><input type="search" id="stockPurchaseSearch" placeholder="Supplier, invoice, product, branch"><button type="button" onclick="searchStockHistoryNotice('purchase')">SEARCH PURCHASE HISTORY</button><button type='button' onclick='printStockView("purchase","PURCHASE HISTORY")'>PRINT / SAVE PDF</button><div id="stockPurchaseHistory" class="stock-info">Purchase history will appear here after Purchase Entry is connected to the stock ledger.</div></div>
           <h3>🛒 PURCHASE ENTRY</h3>
           <p>Supplier purchase and incoming stock record.</p>
           <div class="stock-info">Supplier • Invoice Number • Purchase Date • Product • Quantity • Purchase Rate • Total Amount • Payment Method • Invoice Attachment</div>
         </div>
-        <div id="stockViewManual" class="stock-view card"><div class="stock-history-tools"><label>Entry Date</label><input type="date" id="stockManualDate"><label>Search Stock Adjustments</label><input type="search" id="stockManualSearch" placeholder="Product, reason, branch, reference"><button type="button" onclick="searchStockHistoryNotice('manual')">SEARCH ENTRY HISTORY</button><div id="stockManualHistory" class="stock-info">Adjustment history will appear here after the stock ledger is connected.</div></div>
+        <div id="stockViewManual" class="stock-view card"><div class="stock-history-tools"><label>Entry Date</label><input type="date" id="stockManualDate"><label>Search Stock Adjustments</label><input type="search" id="stockManualSearch" placeholder="Product, reason, branch, reference"><button type="button" onclick="searchStockHistoryNotice('manual')">SEARCH ENTRY HISTORY</button><button type='button' onclick='printStockView("manual","MANUAL STOCK ENTRY")'>PRINT / SAVE PDF</button><div id="stockManualHistory" class="stock-info">Adjustment history will appear here after the stock ledger is connected.</div></div>
           <h3>✍️ MANUAL STOCK ENTRY</h3>
           <p>Super Admin only. Initial stock and approved stock adjustments.</p>
           <div class="stock-info">Branch • Product • Quantity • Entry Type (Opening / Increase / Decrease) • Reason • Date • Remarks • Audit History</div>
@@ -206,14 +206,14 @@ FORGOT PASSWORD?
         <div id="stockViewCurrent" class="stock-view card">
           <h3>📦 CURRENT STOCK</h3>
           <p>Serial / IMEI tracked stock from the existing stock database.</p>
-          <div class="stock-stock-filters"><div class="stock-history-tools"><label>As of Date</label><input type="date" id="stockCurrentDate"><label>Find Product</label><input type="search" id="stockCurrentSearch" placeholder="Search product / model" oninput="filterCurrentStockRows()"></div><button type="button" onclick="printCurrentStock()">PRINT STOCK WITH LOGO</button>
+          <div class="stock-stock-filters"><div class="stock-history-tools"><label>As of Date</label><input type="date" id="stockCurrentDate"><label>Find Product</label><input type="search" id="stockCurrentSearch" placeholder="Search product / model" oninput="filterCurrentStockRows()"></div><button type="button" onclick="printCurrentStock()">PRINT / SAVE PDF</button>
             <label>Branch</label><select id="stockCurrentBranch"><option value="">Loading branches...</option></select>
             <button type="button" onclick="loadStockCurrentSummary()">REFRESH STOCK</button>
           </div>
           <div id="stockCurrentSummary" class="stock-info">Stock summary will appear here.</div>
           <small>Note: This view counts units recorded in Serial / IMEI. Non-serial quantity stock will be connected after its stock ledger is added.</small>
         </div>
-        <div id="stockViewTransfer" class="stock-view card"><div class="stock-history-tools"><label>Transfer Date</label><input type="date" id="stockTransferDate"><label>Search Transfer History</label><input type="search" id="stockTransferSearch" placeholder="Transfer no., product, from/to branch"><button type="button" onclick="searchStockHistoryNotice('transfer')">SEARCH TRANSFERS</button><div id="stockTransferHistory" class="stock-info">Transfer history will appear here after transfer workflow is connected.</div></div>
+        <div id="stockViewTransfer" class="stock-view card"><div class="stock-history-tools"><label>Transfer Date</label><input type="date" id="stockTransferDate"><label>Search Transfer History</label><input type="search" id="stockTransferSearch" placeholder="Transfer no., product, from/to branch"><button type="button" onclick="searchStockHistoryNotice('transfer')">SEARCH TRANSFERS</button><button type='button' onclick='printStockView("transfer","PRODUCT TRANSFER HISTORY")'>PRINT / SAVE PDF</button><div id="stockTransferHistory" class="stock-info">Transfer history will appear here after transfer workflow is connected.</div></div>
           <h3>🔁 PRODUCT TRANSFER</h3>
           <p>Choose the sending and receiving branch, then select the exact serial numbers being transferred.</p>
           <div class="stock-info">From Branch • To Branch • Product • Available Serial / IMEI Selection • Auto-calculated Quantity • Transfer Date • Remarks • In Transit / Received Status • Receiving Confirmation</div>
@@ -229,12 +229,12 @@ FORGOT PASSWORD?
           <p id="stockManagerMessage"></p>
           <div id="stockManagerList" class="stock-info">Select a branch and product to view serials.</div>
         </div>
-        <div id="stockViewReturns" class="stock-view card"><div class="stock-history-tools"><label>Return / Damage Date</label><input type="date" id="stockReturnDate"><label>Search Return / Damage History</label><input type="search" id="stockReturnSearch" placeholder="Product, serial, reason, reference"><button type="button" onclick="searchStockHistoryNotice('returns')">SEARCH RETURNS</button><div id="stockReturnHistory" class="stock-info">Return history will appear here after return records are connected.</div></div>
+        <div id="stockViewReturns" class="stock-view card"><div class="stock-history-tools"><label>Return / Damage Date</label><input type="date" id="stockReturnDate"><label>Search Return / Damage History</label><input type="search" id="stockReturnSearch" placeholder="Product, serial, reason, reference"><button type="button" onclick="searchStockHistoryNotice('returns')">SEARCH RETURNS</button><button type='button' onclick='printStockView("returns","STOCK RETURN / DAMAGE")'>PRINT / SAVE PDF</button><div id="stockReturnHistory" class="stock-info">Return history will appear here after return records are connected.</div></div>
           <h3>↩️ STOCK RETURN / DAMAGE</h3>
           <p>Separate records for supplier returns, customer returns, damaged goods and warranty replacement.</p>
           <div class="stock-info">Return Type • Product • Serial Number • Quantity • Reason • Branch • Date • Supporting Notes</div>
         </div>
-        <div id="stockViewLedger" class="stock-view card"><div class="stock-history-tools"><label>From Date</label><input type="date" id="stockLedgerFrom"><label>To Date</label><input type="date" id="stockLedgerTo"><label>Search Ledger</label><input type="search" id="stockLedgerSearch" placeholder="Product, voucher, branch, movement"><button type="button" onclick="searchStockHistoryNotice('ledger')">SEARCH LEDGER</button><div id="stockLedgerHistory" class="stock-info">Ledger history will appear here after stock transaction tables are added.</div></div>
+        <div id="stockViewLedger" class="stock-view card"><div class="stock-history-tools"><label>From Date</label><input type="date" id="stockLedgerFrom"><label>To Date</label><input type="date" id="stockLedgerTo"><label>Search Ledger</label><input type="search" id="stockLedgerSearch" placeholder="Product, voucher, branch, movement"><button type="button" onclick="searchStockHistoryNotice('ledger')">SEARCH LEDGER</button><button type='button' onclick='printStockView("ledger","STOCK LEDGER")'>PRINT / SAVE PDF</button><div id="stockLedgerHistory" class="stock-info">Ledger history will appear here after stock transaction tables are added.</div></div>
           <h3>📒 STOCK LEDGER</h3>
           <p>Complete chronological record of every stock movement.</p>
           <div class="stock-info">Date • Reference / Voucher • Branch • Product • Stock In • Stock Out • Balance • Movement Type • User</div>
@@ -1973,6 +1973,21 @@ async function saveStockSerialNumbers() {
   message.textContent = Number(data || 0) + " serial number(s) added successfully.";
   document.getElementById("stockSerialNumbers").value = "";
   await loadStockSerialList();
+}
+
+
+function printStockView(view, title) {
+ const panel = document.getElementById("stockView" + view.charAt(0).toUpperCase() + view.slice(1));
+ if (!panel) { alert("Stock section not found."); return; }
+ const clone = panel.cloneNode(true);
+ clone.querySelectorAll("button").forEach(b => b.remove());
+ const popup = window.open("", "_blank");
+ if (!popup) { alert("Please allow pop-ups to print or save PDF."); return; }
+ const html = "<!DOCTYPE html><html><head><title>" + title + "</title><style>body{font-family:Arial;padding:20px;color:#111}table{width:100%;border-collapse:collapse}th,td{border:1px solid #777;padding:7px;text-align:left}th{background:#eee}@media print{body{padding:5mm}}</style></head><body><h2>" + title + "</h2><p>Print Date: " + new Date().toLocaleString("en-GB") + "</p>" + clone.innerHTML + "</body></html>";
+ starWritePrintDocument(popup.document, html);
+ popup.document.close();
+ popup.focus();
+ setTimeout(() => popup.print(), 400);
 }
 
 function searchStockHistoryNotice(view) {
