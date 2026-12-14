@@ -53,6 +53,16 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 
 .collection-report-print-note{font-size:10px;color:#475569;text-align:center;margin:2px 0 8px}
 @media print{#collectionReportResults table{font-size:11px}}
+.stock-module-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}
+.stock-module-menu{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;position:sticky;top:10px}
+.stock-module-menu h3{font-size:15px;margin:2px 0 12px}
+.stock-menu-button{display:block;width:100%;text-align:left;background:#e2eee8;color:#123b32;border:1px solid #cbded3;margin-bottom:8px;padding:11px 10px;border-radius:8px;font-weight:700;font-size:13px}
+.stock-menu-button.active{background:#147a55;color:#fff}
+.stock-module-content{min-width:0}
+.stock-view{display:none}
+.stock-view.active{display:block}
+.stock-info{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-top:10px;line-height:1.6}
+@media(max-width:649px){.stock-module-layout{grid-template-columns:116px minmax(0,1fr);gap:8px}.stock-module-menu{padding:7px;position:static}.stock-module-menu h3{font-size:12px}.stock-menu-button{font-size:11px;padding:10px 6px;overflow-wrap:anywhere}.stock-module-content h3{font-size:16px}}
 .report-module-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
 .report-module-menu{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px}
 .report-module-menu h3{font-size:15px;margin-bottom:12px}
@@ -166,6 +176,65 @@ FORGOT PASSWORD?
 
 <h2 id="moduleTitle">Customer Management</h2>
 <p id="moduleText" style="display:none"></p>
+
+  
+  <div id="stockManagementModule" style="display:none;">
+    <div class="stock-module-layout">
+      <aside class="stock-module-menu">
+        <h3>STOCK MENU</h3>
+        <button type="button" class="stock-menu-button active" onclick="showStockView('purchase',this)">🛒 Purchase Entry</button>
+        <button type="button" class="stock-menu-button" onclick="showStockView('manual',this)">✍️ Manual Stock Entry</button>
+        <button type="button" class="stock-menu-button" onclick="showStockView('current',this)">📦 Current Stock</button>
+        <button type="button" class="stock-menu-button" onclick="showStockView('transfer',this)">🔁 Product Transfer</button>
+        <button type="button" class="stock-menu-button" onclick="showStockView('serial',this)">🔢 Serial / IMEI</button>
+        <button type="button" class="stock-menu-button" onclick="showStockView('returns',this)">↩️ Stock Return / Damage</button>
+        <button type="button" class="stock-menu-button" onclick="showStockView('ledger',this)">📒 Stock Ledger</button>
+        <button type="button" class="stock-menu-button" onclick="showStockView('reports',this)">📊 Stock Reports</button>
+      </aside>
+      <div class="stock-module-content">
+        <div id="stockViewPurchase" class="stock-view active card">
+          <h3>🛒 PURCHASE ENTRY</h3>
+          <p>Supplier purchase and incoming stock record.</p>
+          <div class="stock-info">Supplier • Invoice Number • Purchase Date • Product • Quantity • Purchase Rate • Total Amount • Payment Method • Invoice Attachment</div>
+        </div>
+        <div id="stockViewManual" class="stock-view card">
+          <h3>✍️ MANUAL STOCK ENTRY</h3>
+          <p>Super Admin only. Initial stock and approved stock adjustments.</p>
+          <div class="stock-info">Branch • Product • Quantity • Entry Type (Opening / Increase / Decrease) • Reason • Date • Remarks • Audit History</div>
+        </div>
+        <div id="stockViewCurrent" class="stock-view card">
+          <h3>📦 CURRENT STOCK</h3>
+          <p>Branch-wise available stock overview.</p>
+          <div class="stock-info">Branch • Product / Model • Available Quantity • Reserved Quantity • Sold Quantity • Purchase Rate • Stock Value</div>
+        </div>
+        <div id="stockViewTransfer" class="stock-view card">
+          <h3>🔁 PRODUCT TRANSFER</h3>
+          <p>Choose the sending and receiving branch, then select the exact serial numbers being transferred.</p>
+          <div class="stock-info">From Branch • To Branch • Product • Available Serial / IMEI Selection • Auto-calculated Quantity • Transfer Date • Remarks • In Transit / Received Status • Receiving Confirmation</div>
+        </div>
+        <div id="stockViewSerial" class="stock-view card">
+          <h3>🔢 SERIAL NUMBER / IMEI MANAGEMENT</h3>
+          <p>Unit-level identification and movement history.</p>
+          <div class="stock-info">Product • Serial Number / IMEI • Current Branch • Stock Status • Purchase Reference • Sale / Customer Account Reference • Transfer History</div>
+        </div>
+        <div id="stockViewReturns" class="stock-view card">
+          <h3>↩️ STOCK RETURN / DAMAGE</h3>
+          <p>Separate records for supplier returns, customer returns, damaged goods and warranty replacement.</p>
+          <div class="stock-info">Return Type • Product • Serial Number • Quantity • Reason • Branch • Date • Supporting Notes</div>
+        </div>
+        <div id="stockViewLedger" class="stock-view card">
+          <h3>📒 STOCK LEDGER</h3>
+          <p>Complete chronological record of every stock movement.</p>
+          <div class="stock-info">Date • Reference / Voucher • Branch • Product • Stock In • Stock Out • Balance • Movement Type • User</div>
+        </div>
+        <div id="stockViewReports" class="stock-view card">
+          <h3>📊 STOCK REPORTS</h3>
+          <p>Individual reports will open here, without mixing multiple forms on one page.</p>
+          <div class="stock-info">Stock In • Stock Out • Branch-wise Stock • Product-wise Ledger • Purchase History • Sales History • Stock Valuation • Low Stock • Damaged Stock</div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div id="customerModule">
   <h3>Search Customer</h3>
@@ -1894,6 +1963,16 @@ async function saveStockSerialNumbers() {
   await loadStockSerialList();
 }
 
+function showStockView(view, button) {
+  const module = document.getElementById("stockManagementModule");
+  if (!module) return;
+  module.querySelectorAll(".stock-view").forEach(panel => panel.classList.remove("active"));
+  const selected = document.getElementById("stockView" + view.charAt(0).toUpperCase() + view.slice(1));
+  if (selected) selected.classList.add("active");
+  module.querySelectorAll(".stock-menu-button").forEach(item => item.classList.remove("active"));
+  if (button) button.classList.add("active");
+}
+
 function openModule(name){
   if (name === "Employees") {
     checkEmployeeAdminAccess();
@@ -1913,6 +1992,13 @@ if (blockHeading) {
   blockHeading.style.textAlign = "center";
   blockHeading.style.margin = "10px 0 24px";
 }
+
+  document.getElementById("stockManagementModule").style.display =
+    name === "Stock Management" ? "block" : "none";
+  if (name === "Stock Management") {
+    const firstStockButton = document.querySelector("#stockManagementModule .stock-menu-button");
+    showStockView("purchase", firstStockButton);
+  }
 
   document.getElementById("customerModule").style.display =
     name === "Customers" ? "block" : "none";
