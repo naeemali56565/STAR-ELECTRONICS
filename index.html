@@ -1027,7 +1027,7 @@ SUPABASE_ANON_KEY
 );
 }
 
-async function login(){
+window.login = async function(){
   const email=document.getElementById("email").value.trim();
   const password=document.getElementById("password").value;
   const msg=document.getElementById("message");
@@ -3808,7 +3808,7 @@ window.forgotPassword = async function(){
   }
 }
 
-function togglePassword(){
+window.togglePassword = function(){
   const password = document.getElementById("password");
   if(password.type === "password"){
     password.type = "text";
