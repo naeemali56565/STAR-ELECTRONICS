@@ -5589,13 +5589,7 @@ async function loadEmployees() {
   }
 
   employees.forEach(employee => {
-    const employeeRoles = roles
-      .filter(r => r.employee_id === employee.id)
-      .map(r => roleLabels[r.role] || r.role);
-
-    const designationText = employeeRoles.length
-      ? employeeRoles.join(", ")
-      : employee.designation || "-";
+    const designationText = employee.designation || "-";
 
     const row = document.createElement("tr");
 
