@@ -1381,6 +1381,16 @@ async function saveAllProductSetup() {
         p_branch_id: branchId, p_product_id: savedProductId, p_serial_numbers: serials
       });
       if (error) throw Error("Product saved, but serial save failed: " + error.message);
+      for(const serial of serials){
+        const {error:ledgerError}=await db.rpc("star_record_stock_movement",{
+          p_movement_date:new Date().toLocaleDateString("en-CA"),
+          p_branch_id:branchId,p_product_id:savedProductId,p_movement_type:"opening",
+          p_quantity:1,p_reference_no:"PRODUCT-SETUP-SERIAL",
+          p_notes:"Opening stock from product setup serial entry",
+          p_related_branch_id:null,p_serial_number:serial
+        });
+        if(ledgerError)throw Error("Product/serials saved, but stock ledger entry failed: "+ledgerError.message);
+      }
     }
 
     const duration = Number(document.getElementById("planDuration").value || 0);
