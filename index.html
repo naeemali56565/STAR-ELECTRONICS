@@ -1330,10 +1330,40 @@ async function deleteSelectedProductSetup() {
   alert("Product deleted.");
 }
 async function deleteSelectedPlanSetup() {
-  const id = document.getElementById("planId").value;
-  if (!id) { alert("Select a plan by pressing EDIT PLAN first."); return; }
-  await deleteInstallmentPlan(id);
-  resetPlanForm();
+  const planId = document.getElementById("planId").value;
+  if (!planId) { alert("Select a plan by pressing EDIT PLAN first."); return; }
+
+  const plan = (window.starRatePlans || []).find(p => p.id === planId);
+  if (!plan) { alert("Selected installment plan was not found."); return; }
+
+  const product = (window.starRateProducts || []).find(p => p.id === plan.product_id);
+  if (!product) { alert("Linked product was not found. Nothing was deleted."); return; }
+
+  const {data:role,error:roleError} = await db.rpc("current_user_role");
+  if (roleError || role !== "super_admin") {
+    alert("Only Super Admin can delete products and plans.");
+    return;
+  }
+
+  const productName = product.product_name || "this product";
+  if (!confirm("Delete " + productName + " and ALL its installment plans? Existing sales/history will not be deleted. This action cannot be undone.")) return;
+
+  const {error:plansError} = await db.from("star_rate_lists").delete().eq("product_id", product.id);
+  if (plansError) {
+    alert("Could not delete installment plans: " + plansError.message);
+    return;
+  }
+
+  const {error:productError} = await db.from("star_products").delete().eq("id", product.id);
+  if (productError) {
+    alert("Plans were deleted, but the product could not be deleted. Existing stock or sales may still be linked. Details: " + productError.message);
+    await loadProductsAndRates();
+    return;
+  }
+
+  resetAllProductSetup();
+  await loadProductsAndRates();
+  alert("Product and all its installment plans deleted successfully. Existing sales/history were kept.");
 }
 function updateProductProfitPreview() {
   const cost = Number(document.getElementById("rateProductCost")?.value || 0);
