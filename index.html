@@ -2230,6 +2230,8 @@ function showStockView(view, button) {
   module.querySelectorAll(".stock-view").forEach(panel => panel.classList.remove("active"));
   const selected = document.getElementById("stockView" + view.charAt(0).toUpperCase() + view.slice(1));
   if (selected) selected.classList.add("active");
+  if (view === "ledger") loadStockLedgerHistory();
+  if (view === "reports") loadStockBranchReport();
   module.querySelectorAll(".stock-menu-button").forEach(item => item.classList.remove("active"));
   if (button) button.classList.add("active");
 }
