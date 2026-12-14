@@ -1995,7 +1995,7 @@ async function loadStockBranchReport(){
  const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Branch</th><th>Product / Model</th><th>Available</th><th>Sold</th><th>Other</th><th>Total</th></tr></thead>";
  const body=document.createElement("tbody");rows.forEach(x=>{const tr=document.createElement("tr");[x.branch,x.product?(x.product.product_name+" "+(x.product.model_number||"")):"Unknown Product",x.available,x.sold,x.other,x.total].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);});body.appendChild(tr);});table.appendChild(body);
  const summary=document.createElement("p");summary.textContent="Report date: "+reportDate+" | Branches: "+new Set(rows.map(x=>x.branch)).size+" | Total serial stock: "+stock.length;
- const note=document.createElement("small");note.textContent="This shows current recorded stock for the selected report date. Historical stock on past dates requires dated stock movement records.";
+ const note=document.createElement("small");note.textContent="This is a current stock snapshot. The selected date labels the report only; historical stock for past dates requires dated stock movement records.";
  target.replaceChildren(summary,note,table);filterStockReportRows();
 }
 async function searchStockSerialGlobally(){
@@ -2137,6 +2137,7 @@ async function loadStockCurrentSummary() {
     else if (row.status === "sold") grouped[key].sold++;
     else grouped[key].other++;
   });
+  const dateCaption=document.createElement("p"); dateCaption.textContent="Stock report date: "+(document.getElementById("stockCurrentDate")?.value||new Date().toLocaleDateString("en-CA"))+" (current stock snapshot)";
   const table = document.createElement("table");
   table.style.width = "100%";
   table.innerHTML = "<thead><tr><th>Branch</th><th>Product</th><th>Available</th><th>Sold</th><th>Other</th></tr></thead>";
@@ -2149,7 +2150,7 @@ async function loadStockCurrentSummary() {
     body.appendChild(tr);
   });
   table.appendChild(body);
-  target.replaceChildren(table);
+  target.replaceChildren(dateCaption,table);
 }
 
 async function loadStockManagerSerialList() {
