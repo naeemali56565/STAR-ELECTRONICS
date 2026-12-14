@@ -2139,7 +2139,7 @@ async function loadStockManagementData() {
   }
   const branches = branchesResult.data || [];
   const products = productsResult.data || [];
-  const branchSelects = ["stockCurrentBranch","stockManagerBranch","stockReportBranch"];
+  const branchSelects = ["stockCurrentBranch","stockManagerBranch","stockReportBranch","stockPurchaseBranch","stockManualBranch","stockTransferFrom","stockTransferTo","stockReturnBranch"];
   branchSelects.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -2159,6 +2159,16 @@ async function loadStockManagementData() {
       if (id === "stockManagerBranch") loadStockManagerSerialList();
     };
   });
+  ["stockPurchaseProduct","stockManualProduct","stockTransferProduct","stockReturnProduct"].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;el.innerHTML='<option value="">Select Product</option>';
+    products.forEach(product=>{const option=document.createElement("option");option.value=product.id;option.textContent=product.product_name+(product.model_number?" - "+product.model_number:"");el.appendChild(option);});
+  });
+  ["stockPurchaseBranch","stockManualBranch","stockTransferFrom","stockTransferTo","stockReturnBranch"].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    if(window.starCurrentUserRole!=="super_admin"&&window.starSelectedBranchId)el.value=window.starSelectedBranchId;
+  });
+  const today= new Date().toLocaleDateString("en-CA");
+  ["stockPurchaseDate","stockManualDate","stockTransferDate","stockReturnDate","stockSerialDate"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=today;});
   const productSelect = document.getElementById("stockManagerProduct");
   if (productSelect) {
     productSelect.innerHTML = '<option value="">Select Product</option>';
