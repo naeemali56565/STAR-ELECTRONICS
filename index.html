@@ -2082,30 +2082,37 @@ async function searchStockSerialGlobally(){
  }catch(e){target.textContent="Serial search error: "+e.message;}
 }
 
-async function loadStockLedgerHistory(){
- const target=document.getElementById("stockLedgerHistory");if(!target||!db)return;
- const from=document.getElementById("stockLedgerFrom")?.value;
- const to=document.getElementById("stockLedgerTo")?.value;
- const term=(document.getElementById("stockLedgerSearch")?.value||"").trim().toLowerCase();
+async function loadStockMovementHistory(view){
+ const targetIds={purchase:"stockPurchaseHistory",manual:"stockManualHistory",transfer:"stockTransferHistory",returns:"stockReturnHistory",ledger:"stockLedgerHistory"};
+ const target=document.getElementById(targetIds[view]||targetIds.ledger);if(!target||!db)return;
+ const dateIds={purchase:"stockPurchaseDate",manual:"stockManualDate",transfer:"stockTransferDate",returns:"stockReturnDate"};
+ const searchIds={purchase:"stockPurchaseSearch",manual:"stockManualSearch",transfer:"stockTransferSearch",returns:"stockReturnSearch",ledger:"stockLedgerSearch"};
+ const date=stockField(dateIds[view]);const term=stockField(searchIds[view]).toLowerCase();
+ const from=view==="ledger"?stockField("stockLedgerFrom"):date;
+ const to=view==="ledger"?stockField("stockLedgerTo"):date;
+ const allowed={purchase:["purchase"],manual:["opening","manual_in","manual_out"],transfer:["transfer_in","transfer_out"],returns:["customer_return","supplier_return","damage"]};
  target.textContent="Loading stock movement history...";
- let q=db.from("star_stock_movements").select("movement_date,branch_id,product_id,movement_type,quantity,reference_no,notes,serial_number").order("movement_date",{ascending:false}).order("created_at",{ascending:false});
+ let q=db.from("star_stock_movements").select("movement_date,branch_id,product_id,movement_type,quantity,reference_no,notes,serial_number,created_at").order("movement_date",{ascending:false}).order("created_at",{ascending:false});
  if(from)q=q.gte("movement_date",from);if(to)q=q.lte("movement_date",to);
- const {data,error}=await q;
- if(error){target.textContent="Stock ledger error: "+error.message;return;}
+ if(allowed[view])q=q.in("movement_type",allowed[view]);
+ const {data,error}=await q;if(error){target.textContent="Stock history error: "+error.message;return;}
  const rows=data||[];
  const [br,pr]=await Promise.all([db.from("star_branches").select("id,branch_name"),db.from("star_products").select("id,product_name,model_number")]);
- if(br.error||pr.error){target.textContent="Ledger lookup error: "+(br.error||pr.error).message;return;}
+ if(br.error||pr.error){target.textContent="History lookup error: "+(br.error||pr.error).message;return;}
  const branchMap=Object.fromEntries((br.data||[]).map(x=>[x.id,x.branch_name]));
  const productMap=Object.fromEntries((pr.data||[]).map(x=>[x.id,x.product_name+(x.model_number?" / "+x.model_number:"")]));
  const filtered=rows.filter(x=>[x.movement_date,branchMap[x.branch_id],productMap[x.product_id],x.movement_type,x.reference_no,x.notes,x.serial_number].join(" ").toLowerCase().includes(term));
- if(!filtered.length){target.textContent="No stock movements found for the selected filters.";return;}
- const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product</th><th>Movement</th><th>In</th><th>Out</th><th>Reference / Notes</th><th>Serial</th></tr></thead>";
+ if(!filtered.length){target.textContent="No matching stock movements found. New entries will appear here.";return;}
+ const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product</th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Reference / Notes</th><th>Serial</th></tr></thead>";
  const body=document.createElement("tbody");
  filtered.forEach(x=>{const incoming=["opening","purchase","manual_in","transfer_in","customer_return"].includes(x.movement_type);const tr=document.createElement("tr");[
- x.movement_date,branchMap[x.branch_id]||"Unknown",productMap[x.product_id]||"Unknown",x.movement_type,incoming?x.quantity:"—",incoming?"—":x.quantity,[x.reference_no,x.notes].filter(Boolean).join(" / "),x.serial_number||"—"
+ x.movement_date,branchMap[x.branch_id]||"Unknown",productMap[x.product_id]||"Unknown",x.movement_type,
+ incoming?x.quantity:"—",incoming?"—":x.quantity,[x.reference_no,x.notes].filter(Boolean).join(" / "),x.serial_number||"—"
  ].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);});body.appendChild(tr);});
  table.appendChild(body);target.replaceChildren(table);
 }
+async function loadStockLedgerHistory(){return loadStockMovementHistory("ledger");}
+
 function printStockView(view, title) {
  const panel = document.getElementById("stockView" + view.charAt(0).toUpperCase() + view.slice(1));
  if (!panel) { alert("Stock section not found."); return; }
@@ -2121,9 +2128,8 @@ function printStockView(view, title) {
 }
 
 function searchStockHistoryNotice(view) {
-  const messages = {purchase:"Purchase search requires saved purchase invoices and stock ledger records.",manual:"Adjustment search requires saved manual stock ledger entries.",transfer:"Transfer search requires saved transfer vouchers and receiving confirmations.",returns:"Return search requires saved return / damage records.",ledger:"Date-wise search requires the stock movement ledger.",reports:"Date-wise reports require purchase, transfer, return and stock movement records."};
-  const ids = {purchase:"stockPurchaseHistory",manual:"stockManualHistory",transfer:"stockTransferHistory",returns:"stockReturnHistory",ledger:"stockLedgerHistory",reports:"stockReportHistory"};
-  const target=document.getElementById(ids[view]); if(target) target.textContent=messages[view]||"History unavailable.";
+ if(["purchase","manual","transfer","returns","ledger"].includes(view)){loadStockMovementHistory(view);return;}
+ if(view==="reports"){loadStockBranchReport();return;}
 }
 function filterCurrentStockRows() {
   const term=(document.getElementById("stockCurrentSearch")?.value||"").trim().toLowerCase();
@@ -2344,7 +2350,7 @@ async function saveStockReturn(){
  msg.textContent="Return / damage entry saved.";document.getElementById("stockReturnQty").value="";await refreshStockViews();
  }catch(e){msg.textContent="Save error: "+e.message;}
 }
-async function refreshStockViews(){await Promise.all([loadStockLedgerHistory(),loadStockBranchReport(),loadStockCurrentSummary()]);}
+async function refreshStockViews(){await Promise.all([loadStockLedgerHistory(),loadStockMovementHistory("purchase"),loadStockMovementHistory("manual"),loadStockMovementHistory("transfer"),loadStockMovementHistory("returns"),loadStockBranchReport(),loadStockCurrentSummary()]);}
 function showStockView(view, button) {
   const module = document.getElementById("stockManagementModule");
   if (!module) return;
