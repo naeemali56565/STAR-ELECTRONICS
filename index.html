@@ -2334,7 +2334,7 @@ function printSaleInquiryReport() {
     '<div class="meta">From: ' + date(report.fromDate) + ' &nbsp; To: ' + date(report.toDate) +
     ' &nbsp; | &nbsp; User: ' + safe(report.user) +
     ' &nbsp; | &nbsp; Printed: ' + new Date().toLocaleString("en-GB") + '</div>' +
-    '<table><thead><tr><th>Machine ID</th><th>Code</th><th>Employee Name</th><th>Designation</th><th>Department</th><th>Station</th><th>Marketing</th><th>Marketing Inc</th><th>Inquiry</th><th>Inquiry Inc</th><th>Cash Sale</th><th>Cash Inc</th></tr></thead><tbody>' + rows +
+    '<table><thead><tr><th>Code</th><th>Employee Name</th><th>Designation</th><th>Marketing</th><th>Marketing Inc</th><th>Inquiry</th><th>Inquiry Inc</th><th>Cash Sale</th><th>Cash Inc</th></tr></thead><tbody>' + rows +
     '</tbody><tfoot><tr><td colspan="6">BRANCH TOTAL</td><td>' + money(t.marketing) + '</td><td>' + money(t.marketingIncentive) +
     '</td><td>' + money(t.inquiry) + '</td><td>' + money(t.inquiryIncentive) + '</td><td>' + money(t.cashSale) +
     '</td><td>' + money(t.cashSaleIncentive) + '</td></tr></tfoot></table>' +
