@@ -2241,12 +2241,9 @@ async function searchSaleInquiryReport() {
     const reportRows = Object.values(totalsByEmployee).map(item => {
       const emp = item.employee || {};
       return {
-        machineId: emp.machine_id || emp.machineid || emp.device_id || "-",
         code: emp.employee_code || emp.emp_code || emp.employee_id || "-",
         name: emp.employee_name || emp.full_name || "Employee",
         designation: emp.designation || "-",
-        department: departmentName(emp),
-        station: branch.branch_name || "-",
         marketing: item.marketing,
         marketingIncentive: item.marketing * 0.01,
         inquiry: item.inquiry,
@@ -2281,21 +2278,20 @@ async function searchSaleInquiryReport() {
     }[ch]));
     let html = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:1150px;">';
     html += '<thead><tr style="background:#e8f5ef;">' +
-      '<th>Machine ID</th><th>Code</th><th>Employee Name</th><th>Designation</th><th>Department</th><th>Station</th>' +
+      '<th>Code</th><th>Employee Name</th><th>Designation</th>' +
       '<th>Marketing</th><th>Marketing Inc (1%)</th><th>Inquiry</th><th>Inquiry Inc (1%)</th><th>Cash Sale</th><th>Cash Inc (1%)</th>' +
       '</tr></thead><tbody>';
 
     reportRows.forEach(row => {
       html += '<tr>' +
-        '<td>' + safe(row.machineId) + '</td><td>' + safe(row.code) + '</td><td>' + safe(row.name) + '</td>' +
-        '<td>' + safe(row.designation) + '</td><td>' + safe(row.department) + '</td><td>' + safe(row.station) + '</td>' +
+        '<td>' + safe(row.code) + '</td><td>' + safe(row.name) + '</td><td>' + safe(row.designation) + '</td>' +
         '<td>' + money(row.marketing) + '</td><td>' + money(row.marketingIncentive) + '</td>' +
         '<td>' + money(row.inquiry) + '</td><td>' + money(row.inquiryIncentive) + '</td>' +
         '<td>' + money(row.cashSale) + '</td><td>' + money(row.cashSaleIncentive) + '</td></tr>';
     });
 
     html += '<tr style="background:#d1e7dd;font-weight:bold;border-top:2px solid #198754;">' +
-      '<td colspan="6">BRANCH TOTAL</td>' +
+      '<td colspan="3">BRANCH TOTAL</td>' +
       '<td>' + money(totals.marketing) + '</td><td>' + money(totals.marketingIncentive) + '</td>' +
       '<td>' + money(totals.inquiry) + '</td><td>' + money(totals.inquiryIncentive) + '</td>' +
       '<td>' + money(totals.cashSale) + '</td><td>' + money(totals.cashSaleIncentive) + '</td></tr>';
@@ -2326,8 +2322,7 @@ function printSaleInquiryReport() {
   const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK");
   const date = value => value ? value.split("-").reverse().join("/") : "-";
   const rows = report.rows.map(row => '<tr>' +
-    '<td>' + safe(row.machineId) + '</td><td>' + safe(row.code) + '</td><td>' + safe(row.name) + '</td>' +
-    '<td>' + safe(row.designation) + '</td><td>' + safe(row.department) + '</td><td>' + safe(row.station) + '</td>' +
+    '<td>' + safe(row.code) + '</td><td>' + safe(row.name) + '</td><td>' + safe(row.designation) + '</td>' +
     '<td>' + money(row.marketing) + '</td><td>' + money(row.marketingIncentive) + '</td>' +
     '<td>' + money(row.inquiry) + '</td><td>' + money(row.inquiryIncentive) + '</td>' +
     '<td>' + money(row.cashSale) + '</td><td>' + money(row.cashSaleIncentive) + '</td></tr>'
@@ -2337,7 +2332,7 @@ function printSaleInquiryReport() {
     '@page{size:A4 landscape;margin:8mm}body{font-family:Arial,sans-serif;color:#172033;font-size:9px}h1{text-align:center;color:#123b32;font-size:19px;margin:0 auto 2px;display:table;border-bottom:1px solid #123b32;padding-bottom:2px}h2{text-align:center;font-size:14px;margin:4px 0 7px}.meta{text-align:center;font-size:10px;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:8px}th,td{border:1px solid #8b9a93;padding:5px 3px;text-align:center}th{background:#e8f5ef;-webkit-print-color-adjust:exact;print-color-adjust:exact}tfoot td{font-weight:bold;background:#d1e7dd;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '</style></head><body><h1>STAR ELECTRONICS</h1><h2>EMPLOYEE SALE INCENTIVE REPORT</h2>' +
     '<div class="meta">From: ' + date(report.fromDate) + ' &nbsp; To: ' + date(report.toDate) +
-    ' &nbsp; | &nbsp; Station: ' + safe(report.branchName) + ' &nbsp; | &nbsp; User: ' + safe(report.user) +
+    ' &nbsp; | &nbsp; User: ' + safe(report.user) +
     ' &nbsp; | &nbsp; Printed: ' + new Date().toLocaleString("en-GB") + '</div>' +
     '<table><thead><tr><th>Machine ID</th><th>Code</th><th>Employee Name</th><th>Designation</th><th>Department</th><th>Station</th><th>Marketing</th><th>Marketing Inc</th><th>Inquiry</th><th>Inquiry Inc</th><th>Cash Sale</th><th>Cash Inc</th></tr></thead><tbody>' + rows +
     '</tbody><tfoot><tr><td colspan="6">BRANCH TOTAL</td><td>' + money(t.marketing) + '</td><td>' + money(t.marketingIncentive) +
