@@ -3784,7 +3784,7 @@ db.auth.onAuthStateChange((event,session)=>{
 
 }
   
-async function forgotPassword(){
+window.forgotPassword = async function(){
   const email = document.getElementById("email").value.trim();
 
   if(!email){
