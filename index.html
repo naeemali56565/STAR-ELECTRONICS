@@ -975,11 +975,8 @@ SAVE NEW SALE
 
     <hr>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <button type="button" onclick="saveAllProductSetup()">SAVE ALL</button>
-      <button type="button" onclick="editSelectedProductSetup()">EDIT PRODUCT</button>
+      <button type="button" onclick="saveAllProductSetup()" style="grid-column:1 / -1;">SAVE PLAN</button>
       <button type="button" onclick="editSelectedPlanSetup()">EDIT PLAN</button>
-      <button type="button" onclick="resetAllProductSetup()" style="background:#64748b;">CANCEL</button>
-      <button type="button" onclick="deleteSelectedProductSetup()" style="background:#dc2626;">DELETE PRODUCT</button>
       <button type="button" onclick="deleteSelectedPlanSetup()" style="background:#dc2626;">DELETE PLAN</button>
     </div>
     <p id="rateProductMessage"></p>
