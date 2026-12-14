@@ -62,6 +62,7 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 .stock-view{display:none}
 .stock-view.active{display:block}
 .stock-info{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-top:10px;line-height:1.6}
+.stock-history-tools{display:grid;grid-template-columns:1fr;gap:6px;margin:12px 0;padding:12px;border:1px solid #dbe4ee;border-radius:10px;background:#f8fafc}.stock-history-tools input{margin-bottom:5px}.stock-history-tools button{margin:4px 0}.stock-view table{border-collapse:collapse}.stock-view th,.stock-view td{border:1px solid #dbe4ee;padding:7px;text-align:left}.stock-view th{background:#eef3f8}
 @media(max-width:649px){.stock-module-layout{grid-template-columns:116px minmax(0,1fr);gap:8px}.stock-module-menu{padding:7px;position:static}.stock-module-menu h3{font-size:12px}.stock-menu-button{font-size:11px;padding:10px 6px;overflow-wrap:anywhere}.stock-module-content h3{font-size:16px}}
 .report-module-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
 .report-module-menu{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px}
@@ -192,12 +193,12 @@ FORGOT PASSWORD?
         <button type="button" class="stock-menu-button" onclick="showStockView('reports',this)">📊 Stock Reports</button>
       </aside>
       <div class="stock-module-content">
-        <div id="stockViewPurchase" class="stock-view active card">
+        <div id="stockViewPurchase" class="stock-view active card"><div class="stock-history-tools"><label>Purchase Date</label><input type="date" id="stockPurchaseDate"><label>Search Previous Purchases</label><input type="search" id="stockPurchaseSearch" placeholder="Supplier, invoice, product, branch"><button type="button" onclick="searchStockHistoryNotice('purchase')">SEARCH PURCHASE HISTORY</button><div id="stockPurchaseHistory" class="stock-info">Purchase history will appear here after Purchase Entry is connected to the stock ledger.</div></div>
           <h3>🛒 PURCHASE ENTRY</h3>
           <p>Supplier purchase and incoming stock record.</p>
           <div class="stock-info">Supplier • Invoice Number • Purchase Date • Product • Quantity • Purchase Rate • Total Amount • Payment Method • Invoice Attachment</div>
         </div>
-        <div id="stockViewManual" class="stock-view card">
+        <div id="stockViewManual" class="stock-view card"><div class="stock-history-tools"><label>Entry Date</label><input type="date" id="stockManualDate"><label>Search Stock Adjustments</label><input type="search" id="stockManualSearch" placeholder="Product, reason, branch, reference"><button type="button" onclick="searchStockHistoryNotice('manual')">SEARCH ENTRY HISTORY</button><div id="stockManualHistory" class="stock-info">Adjustment history will appear here after the stock ledger is connected.</div></div>
           <h3>✍️ MANUAL STOCK ENTRY</h3>
           <p>Super Admin only. Initial stock and approved stock adjustments.</p>
           <div class="stock-info">Branch • Product • Quantity • Entry Type (Opening / Increase / Decrease) • Reason • Date • Remarks • Audit History</div>
@@ -205,19 +206,19 @@ FORGOT PASSWORD?
         <div id="stockViewCurrent" class="stock-view card">
           <h3>📦 CURRENT STOCK</h3>
           <p>Serial / IMEI tracked stock from the existing stock database.</p>
-          <div class="stock-stock-filters">
+          <div class="stock-stock-filters"><div class="stock-history-tools"><label>As of Date</label><input type="date" id="stockCurrentDate"><label>Find Product</label><input type="search" id="stockCurrentSearch" placeholder="Search product / model" oninput="filterCurrentStockRows()"></div><button type="button" onclick="printCurrentStock()">PRINT STOCK WITH LOGO</button>
             <label>Branch</label><select id="stockCurrentBranch"><option value="">Loading branches...</option></select>
             <button type="button" onclick="loadStockCurrentSummary()">REFRESH STOCK</button>
           </div>
           <div id="stockCurrentSummary" class="stock-info">Stock summary will appear here.</div>
           <small>Note: This view counts units recorded in Serial / IMEI. Non-serial quantity stock will be connected after its stock ledger is added.</small>
         </div>
-        <div id="stockViewTransfer" class="stock-view card">
+        <div id="stockViewTransfer" class="stock-view card"><div class="stock-history-tools"><label>Transfer Date</label><input type="date" id="stockTransferDate"><label>Search Transfer History</label><input type="search" id="stockTransferSearch" placeholder="Transfer no., product, from/to branch"><button type="button" onclick="searchStockHistoryNotice('transfer')">SEARCH TRANSFERS</button><div id="stockTransferHistory" class="stock-info">Transfer history will appear here after transfer workflow is connected.</div></div>
           <h3>🔁 PRODUCT TRANSFER</h3>
           <p>Choose the sending and receiving branch, then select the exact serial numbers being transferred.</p>
           <div class="stock-info">From Branch • To Branch • Product • Available Serial / IMEI Selection • Auto-calculated Quantity • Transfer Date • Remarks • In Transit / Received Status • Receiving Confirmation</div>
         </div>
-        <div id="stockViewSerial" class="stock-view card">
+        <div id="stockViewSerial" class="stock-view card"><div class="stock-history-tools"><label>Serial Entry Date</label><input type="date" id="stockSerialDate"><label>Search Serial / IMEI</label><input type="search" id="stockSerialSearch" placeholder="Search serial / IMEI" oninput="filterStockManagerSerials()"></div>
           <h3>🔢 SERIAL NUMBER / IMEI MANAGEMENT</h3>
           <p>Add and view serial numbers using the existing Star Electronics serial stock records.</p>
           <label>Branch</label><select id="stockManagerBranch"><option value="">Loading branches...</option></select>
@@ -228,17 +229,17 @@ FORGOT PASSWORD?
           <p id="stockManagerMessage"></p>
           <div id="stockManagerList" class="stock-info">Select a branch and product to view serials.</div>
         </div>
-        <div id="stockViewReturns" class="stock-view card">
+        <div id="stockViewReturns" class="stock-view card"><div class="stock-history-tools"><label>Return / Damage Date</label><input type="date" id="stockReturnDate"><label>Search Return / Damage History</label><input type="search" id="stockReturnSearch" placeholder="Product, serial, reason, reference"><button type="button" onclick="searchStockHistoryNotice('returns')">SEARCH RETURNS</button><div id="stockReturnHistory" class="stock-info">Return history will appear here after return records are connected.</div></div>
           <h3>↩️ STOCK RETURN / DAMAGE</h3>
           <p>Separate records for supplier returns, customer returns, damaged goods and warranty replacement.</p>
           <div class="stock-info">Return Type • Product • Serial Number • Quantity • Reason • Branch • Date • Supporting Notes</div>
         </div>
-        <div id="stockViewLedger" class="stock-view card">
+        <div id="stockViewLedger" class="stock-view card"><div class="stock-history-tools"><label>From Date</label><input type="date" id="stockLedgerFrom"><label>To Date</label><input type="date" id="stockLedgerTo"><label>Search Ledger</label><input type="search" id="stockLedgerSearch" placeholder="Product, voucher, branch, movement"><button type="button" onclick="searchStockHistoryNotice('ledger')">SEARCH LEDGER</button><div id="stockLedgerHistory" class="stock-info">Ledger history will appear here after stock transaction tables are added.</div></div>
           <h3>📒 STOCK LEDGER</h3>
           <p>Complete chronological record of every stock movement.</p>
           <div class="stock-info">Date • Reference / Voucher • Branch • Product • Stock In • Stock Out • Balance • Movement Type • User</div>
         </div>
-        <div id="stockViewReports" class="stock-view card">
+        <div id="stockViewReports" class="stock-view card"><div class="stock-history-tools"><label>From Date</label><input type="date" id="stockReportFrom"><label>To Date</label><input type="date" id="stockReportTo"><label>Search Reports</label><input type="search" id="stockReportSearch" placeholder="Product, branch, supplier, voucher"><button type="button" onclick="searchStockHistoryNotice('reports')">SEARCH REPORTS</button><div id="stockReportHistory" class="stock-info">Date-wise reports will be available when purchase, transfer, return and movement records are connected.</div></div>
           <h3>📊 STOCK REPORTS</h3>
           <p>Individual reports will open here, without mixing multiple forms on one page.</p>
           <div class="stock-info">Stock In • Stock Out • Branch-wise Stock • Product-wise Ledger • Purchase History • Sales History • Stock Valuation • Low Stock • Damaged Stock</div>
@@ -1974,6 +1975,28 @@ async function saveStockSerialNumbers() {
   await loadStockSerialList();
 }
 
+function searchStockHistoryNotice(view) {
+  const messages = {purchase:"Purchase search requires saved purchase invoices and stock ledger records.",manual:"Adjustment search requires saved manual stock ledger entries.",transfer:"Transfer search requires saved transfer vouchers and receiving confirmations.",returns:"Return search requires saved return / damage records.",ledger:"Date-wise search requires the stock movement ledger.",reports:"Date-wise reports require purchase, transfer, return and stock movement records."};
+  const ids = {purchase:"stockPurchaseHistory",manual:"stockManualHistory",transfer:"stockTransferHistory",returns:"stockReturnHistory",ledger:"stockLedgerHistory",reports:"stockReportHistory"};
+  const target=document.getElementById(ids[view]); if(target) target.textContent=messages[view]||"History unavailable.";
+}
+function filterCurrentStockRows() {
+  const term=(document.getElementById("stockCurrentSearch")?.value||"").trim().toLowerCase();
+  document.querySelectorAll("#stockCurrentSummary tbody tr").forEach(row=>row.style.display=row.textContent.toLowerCase().includes(term)?"":"none");
+}
+function filterStockManagerSerials() {
+  const term=(document.getElementById("stockSerialSearch")?.value||"").trim().toLowerCase();
+  document.querySelectorAll("#stockManagerList [data-stock-serial-row]").forEach(row=>row.style.display=row.textContent.toLowerCase().includes(term)?"":"none");
+}
+function printCurrentStock() {
+  const target=document.getElementById("stockCurrentSummary");
+  if(!target || !target.querySelector("table")) { alert("Please load Current Stock before printing."); return; }
+  const popup=window.open("","_blank"); if(!popup) { alert("Please allow pop-ups to print the stock report."); return; }
+  const date=document.getElementById("stockCurrentDate")?.value || new Date().toLocaleDateString("en-CA");
+  const html='<!DOCTYPE html><html><head><title>Stock Report</title><style>body{font-family:Arial,sans-serif;padding:20px}table{width:100%;border-collapse:collapse;margin-top:15px}th,td{border:1px solid #999;padding:8px;text-align:left}th{background:#eef2f7}</style></head><body><h2>STOCK REPORT</h2><p>Report Date: '+date+'</p>'+target.innerHTML+'</body></html>';
+  starWritePrintDocument(popup.document,html); popup.document.close(); popup.focus(); setTimeout(()=>popup.print(),400);
+}
+
 async function loadStockManagementData() {
   if (!db) return;
   const message = document.getElementById("stockManagerMessage");
@@ -2079,6 +2102,7 @@ async function loadStockManagerSerialList() {
   rows.forEach(row => {
     const line = document.createElement("div");
     line.style.cssText = "padding:6px 0;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;gap:8px";
+    line.dataset.stockSerialRow = "1";
     const serial = document.createElement("span"); serial.textContent = row.serial_number;
     const status = document.createElement("b"); status.textContent = String(row.status || "unknown").toUpperCase();
     line.append(serial,status); target.appendChild(line);
