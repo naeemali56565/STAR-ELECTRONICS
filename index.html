@@ -218,7 +218,7 @@ FORGOT PASSWORD?
           <p>Choose the sending and receiving branch, then select the exact serial numbers being transferred.</p>
           <div class="stock-info">From Branch • To Branch • Product • Available Serial / IMEI Selection • Auto-calculated Quantity • Transfer Date • Remarks • In Transit / Received Status • Receiving Confirmation</div>
         </div>
-        <div id="stockViewSerial" class="stock-view card"><div class="stock-history-tools"><label>Serial Entry Date</label><input type="date" id="stockSerialDate"><label>Search Serial / IMEI</label><input type="search" id="stockSerialSearch" placeholder="Search serial / IMEI" oninput="filterStockManagerSerials()"></div>
+        <div id="stockViewSerial" class="stock-view card"><div class="stock-history-tools"><label>Serial Entry Date</label><input type="date" id="stockSerialDate"><label>Search Serial / IMEI</label><input type="search" id="stockSerialSearch" placeholder="Search serial / IMEI" oninput="filterStockManagerSerials()"><button type='button' onclick='printStockView("serial","SERIAL / IMEI REGISTER")'>PRINT / SAVE PDF</button></div>
           <h3>🔢 SERIAL NUMBER / IMEI MANAGEMENT</h3>
           <p>Add and view serial numbers using the existing Star Electronics serial stock records.</p>
           <label>Branch</label><select id="stockManagerBranch"><option value="">Loading branches...</option></select>
