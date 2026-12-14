@@ -2273,6 +2273,25 @@ async function saveStockManagerSerials() {
   await Promise.all([loadStockManagerSerialList(),loadStockCurrentSummary()]);
 }
 
+async function recordStarSaleStockMovements(branchId,items,accountNumber,saleDate){
+ const warnings=[];
+ for(const item of (items||[])){
+  const serials=item.serial_numbers||[];
+  const records=serials.length?serials.map(serial=>({quantity:1,serial})):
+   [{quantity:Number(item.quantity||0),serial:null}];
+  for(const rec of records){
+   const {error}=await db.rpc("star_record_stock_movement",{
+    p_movement_date:saleDate||new Date().toLocaleDateString("en-CA"),
+    p_branch_id:branchId,p_product_id:item.product_id,
+    p_movement_type:"sale",p_quantity:rec.quantity,
+    p_reference_no:accountNumber||"SALE",p_notes:"Automatic entry from saved sale",
+    p_related_branch_id:null,p_serial_number:rec.serial
+   });
+   if(error)warnings.push(error.message);
+  }
+ }
+ return warnings;
+}
 async function recordStockMovementFromForm(cfg){
  const {data,error}=await db.rpc("star_record_stock_movement",{
   p_movement_date:cfg.date||new Date().toLocaleDateString("en-CA"),
@@ -5459,7 +5478,8 @@ p_recovery_person_id: null
       );
     }
 
-    const postSaveWarnings = [];
+    const stockLedgerWarnings = await recordStarSaleStockMovements(branchId,items,data.account_number,saleDate);
+    const postSaveWarnings = stockLedgerWarnings.map(message=>"Stock Ledger warning: "+message);
     let customerPhotoPath = null;
     const photoInput = document.getElementById("saleCustomerPhoto");
     if (photoInput?.files?.length) {
@@ -5611,6 +5631,7 @@ async function saveNewCashSale() {
     });
     if (error) throw Error(error.message);
     if (!data || data.success !== true) throw Error(data?.message || "Cash Sale could not be saved.");
+    const stockLedgerWarnings = await recordStarSaleStockMovements(branch,items,data.account_number,date);
     const products = items.map(item => {
       const p = window.starSaleProducts.find(x => x.id === item.product_id);
       const enteredPrice = Number(item.entered_sale_price || 0);
@@ -5631,7 +5652,7 @@ async function saveNewCashSale() {
       method, products, total:Number(data.total_amount || total), remarks:saleField("saleRemarks") || "-"
     };
     printCashSaleReceipt(w); w = null;
-    saleMessage("CASH SALE SAVED! Account: " + data.account_number + " | Receipt: " + data.receipt_number + " | Total: Rs " + total.toLocaleString("en-PK") + " | Balance: Rs 0");
+    saleMessage("CASH SALE SAVED! Account: " + data.account_number + " | Receipt: " + data.receipt_number + " | Total: Rs " + total.toLocaleString("en-PK") + " | Balance: Rs 0" + (stockLedgerWarnings.length ? " | Stock Ledger warning: " + stockLedgerWarnings.join("; ") : ""));
   } catch (e) {
     if (w && !w.closed) w.close();
     saleMessage("CASH SALE FAILED: " + e.message, true);
