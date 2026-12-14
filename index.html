@@ -2166,7 +2166,7 @@ async function loadStockManagementData() {
     const el = document.getElementById(id);
     if (!el) return;
     el.innerHTML = "";
-    if (window.starCurrentUserRole === "super_admin") {
+    if (window.starCurrentUserRole === "super_admin" && ["stockCurrentBranch","stockReportBranch"].includes(id)) {
       const all = document.createElement("option"); all.value = "all"; all.textContent = "ALL BRANCHES"; el.appendChild(all);
     }
     branches.forEach(branch => {
@@ -2208,7 +2208,7 @@ async function loadStockManagementData() {
   ["stockCurrentAllBranches","stockReportAllBranches"].forEach(id=>{const el=document.getElementById(id);if(el&&window.starCurrentUserRole!=="super_admin"){const label=el.parentElement;if(label)label.style.display="none";el.checked=false;}});
   const rd=document.getElementById("stockReportDate"); if(rd&&!rd.value) rd.value=new Date().toLocaleDateString("en-CA");
   const cd=document.getElementById("stockCurrentDate"); if(cd&&!cd.value) cd.value=new Date().toLocaleDateString("en-CA");
-  await Promise.all([loadStockCurrentSummary(), loadStockManagerSerialList(), loadStockBranchReport()]);
+  await Promise.all([loadStockCurrentSummary(), loadStockManagerSerialList(), loadStockBranchReport(),loadStockLedgerHistory(),loadStockMovementHistory("purchase"),loadStockMovementHistory("manual"),loadStockMovementHistory("transfer"),loadStockMovementHistory("returns")]);
 }
 
 async function loadStockCurrentSummary() {
