@@ -2296,7 +2296,7 @@ async function searchSaleInquiryReport() {
       '<td>' + money(totals.inquiry) + '</td><td>' + money(totals.inquiryIncentive) + '</td>' +
       '<td>' + money(totals.cashSale) + '</td><td>' + money(totals.cashSaleIncentive) + '</td></tr>';
     html += '</tbody></table></div>';
-    html += '    target.innerHTML = html;
+    target.innerHTML = html;
     message.textContent = "Branch: " + branch.branch_name + " | " + (sales || []).length + " sales records | رپورٹ تیار ہے۔";
   } catch (error) {
     console.error("Sale & Inquiry Report Error:", error);
