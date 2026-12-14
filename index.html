@@ -2268,7 +2268,18 @@ async function saveStockManagerSerials() {
   message.textContent = "Saving serial stock...";
   const {data,error} = await db.rpc("add_star_stock_serials",{p_branch_id:branchId,p_product_id:productId,p_serial_numbers:serials});
   if (error) { message.textContent = "Save error: " + error.message; return; }
-  message.textContent = Number(data || 0) + " serial(s) added.";
+  const savedCount=Number(data||0);
+  const movementWarnings=[];
+  for(const serial of serials){
+    const {error:movementError}=await db.rpc("star_record_stock_movement",{
+      p_movement_date:stockField("stockSerialDate")||new Date().toLocaleDateString("en-CA"),
+      p_branch_id:branchId,p_product_id:productId,p_movement_type:"opening",
+      p_quantity:1,p_reference_no:"SERIAL-OPENING",p_notes:"Opening stock from Serial / IMEI entry",
+      p_related_branch_id:null,p_serial_number:serial
+    });
+    if(movementError)movementWarnings.push(movementError.message);
+  }
+  message.textContent = savedCount + " serial(s) added." + (movementWarnings.length ? " Ledger warning: "+movementWarnings.join("; ") : "");
   box.value = "";
   await Promise.all([loadStockManagerSerialList(),loadStockCurrentSummary()]);
 }
