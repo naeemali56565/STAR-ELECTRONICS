@@ -2112,7 +2112,7 @@ function universalPrintReport(sectionIds, reportTitle) {
     return;
   }
 
-  w.document.write(`
+  starWritePrintDocument(w.document, `
     <!DOCTYPE html>
     <html>
     <head>
@@ -2354,7 +2354,7 @@ function printSaleInquiryReport() {
     '</td><td>' + money(t.cashSaleIncentive) + '</td></tr></tfoot></table>' +
     '<script>window.onload=function(){window.print();};<\/script></body></html>';
   w.document.open();
-  w.document.write(html);
+  starWritePrintDocument(w.document, html);
   w.document.close();
 }
 
@@ -2394,7 +2394,7 @@ function printCollectionReport() {
     reportHTML +
     '<script>window.onload=function(){window.print();};<\/script>' +
     '</body></html>';
-  w.document.write(page);
+  starWritePrintDocument(w.document, page);
   w.document.close();
 }
 
@@ -2740,7 +2740,7 @@ function vpnPrintPage(title, records, type){
     return;
   }
 
-  w.document.write(`
+  starWritePrintDocument(w.document, `
     <!DOCTYPE html>
     <html>
     <head>
@@ -2786,7 +2786,7 @@ function printVPNGuarantorHistory(){
 async function printVPNLedger(saleId){
   const w = window.open("", "_blank", "width=1100,height=900");
   if (!w) { alert("Please allow pop-ups to print the customer statement."); return; }
-  w.document.write("<p style='font-family:Arial;padding:24px'>Loading full Customer Account Statement...</p>");
+  starWritePrintDocument(w.document, "<p style='font-family:Arial;padding:24px'>Loading full Customer Account Statement...</p>");
   const safe = v => String(v ?? "-").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money = v => Number(v || 0).toLocaleString("en-PK");
   const photoUrlFor = async value => {
@@ -2850,7 +2850,7 @@ async function printVPNLedger(saleId){
     const scheduleRows = (installmentsResult.data || []).map(i=>"<tr><td>"+safe(i.installment_number)+"</td><td>"+safe(i.due_date)+"</td><td>Rs "+money(i.installment_amount)+"</td><td>Rs "+money(i.paid_amount)+"</td><td>"+safe(i.installment_status)+"</td></tr>").join("");
     const collectionRows = (paymentsResult.data || []).map(p=>"<tr><td>"+safe(p.payment_date)+"</td><td>"+safe(p.receipt_number)+"</td><td>"+safe(p.payment_type)+"</td><td>"+safe(p.payment_method)+"</td><td>Rs "+money(p.received_amount)+"</td><td>"+safe(p.remarks)+"</td></tr>").join("");
     const html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Customer Account Statement</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:11px Arial;color:#172033;margin:0}.sheet{max-width:900px;margin:auto}.head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #123b32;padding-bottom:10px}.brand{font-size:24px;font-weight:bold;color:#123b32}.photo{width:105px;height:120px;object-fit:cover;border:1px solid #777}.photo-empty{width:105px;height:120px;border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#777}.title{text-align:center;font-size:17px;font-weight:bold;margin:12px 0;color:#123b32}h3{background:#eaf0ed;color:#123b32;padding:7px;margin:12px 0 5px;font-size:12px}table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#f3f5f4}.grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}.field{padding:4px;border-bottom:1px dotted #bbb}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.box{border:1px solid #aaa;padding:8px}.sign{display:flex;justify-content:space-between;margin-top:42px}.sign span{width:28%;border-top:1px solid #555;text-align:center;padding-top:6px}</style></head><body><main class="sheet"><div class="head"><div><div class="brand">★ STAR ELECTRONICS</div><div>'+safe(sale.branch_name)+'</div></div>'+(photoUrl?'<img class="photo" src="'+safe(photoUrl)+'" alt="Customer Photo">':'<div class="photo-empty">Customer Photo</div>')+'</div><div class="title">CUSTOMER ACCOUNT STATEMENT</div><h3>ACCOUNT & CUSTOMER INFORMATION</h3><div class="grid"><div class="field"><b>Account No:</b> '+safe(sale.account_number)+'</div><div class="field"><b>Customer Code:</b> '+safe(sale.customer_code)+'</div><div class="field"><b>Customer Name:</b> '+safe(customer.full_name || sale.customer_name_snapshot)+'</div><div class="field"><b>Father Name:</b> '+safe(customer.father_name || sale.customer_father_name_snapshot)+'</div><div class="field"><b>CNIC:</b> '+safe(customer.cnic || sale.customer_cnic_snapshot)+'</div><div class="field"><b>Mobile:</b> '+safe(customer.mobile_1 || sale.customer_mobile_snapshot)+'</div><div class="field"><b>Other Mobile:</b> '+safe(customer.mobile_2)+'</div><div class="field"><b>Official Mobile:</b> '+safe(customer.official_mobile)+'</div><div class="field"><b>Account Date:</b> '+safe(sale.sale_date)+'</div><div class="field"><b>Status:</b> '+safe(sale.sale_status)+'</div><div class="field"><b>Home Address:</b> '+safe(customer.home_address || sale.customer_address_snapshot)+'</div><div class="field"><b>Official Address:</b> '+safe(customer.official_address || sale.customer_official_address_snapshot)+'</div><div class="field"><b>Occupation:</b> '+safe(customer.occupation)+'</div><div class="field"><b>Designation:</b> '+safe(customer.designation)+'</div><div class="field"><b>Monthly Income:</b> Rs '+money(customer.monthly_income)+'</div></div><h3>PRODUCT & INSTALLMENT PLAN</h3><table><tr><th>Company</th><th>Product</th><th>Model</th><th>Serial No.</th><th>Qty</th><th>Line Price</th></tr>'+ (productRows || '<tr><td colspan="6">No product details found.</td></tr>') +'</table><div class="summary"><div class="box"><b>Total Price</b><br>Rs '+money(sale.total_amount)+'</div><div class="box"><b>Advance</b><br>Rs '+money(sale.advance_amount)+'</div><div class="box"><b>Remaining Balance</b><br>Rs '+money(sale.remaining_balance)+'</div><div class="box"><b>Monthly Installment</b><br>Rs '+money(sale.monthly_installment)+'</div><div class="box"><b>Plan Duration</b><br>'+safe(sale.total_installments)+' Months</div><div class="box"><b>Due Day</b><br>'+safe(sale.installment_due_day)+'</div></div><h3>MARKETING & DELIVERY STAFF</h3><div class="grid"><div class="field"><b>Sales By:</b> '+safe(sale.sales_person_name)+'</div><div class="field"><b>Marketing By:</b> '+safe(sale.marketing_person_name)+'</div><div class="field"><b>Inquiry By:</b> '+safe(sale.inquiry_person_name)+'</div><div class="field"><b>Delivered By:</b> '+safe(sale.delivery_person_name)+'</div><div class="field"><b>Recovery Officer:</b> '+safe(sale.recovery_person_name)+'</div></div><h3>GUARANTOR INFORMATION</h3><table><tr><th>#</th><th>Name</th><th>Father Name</th><th>CNIC</th><th>Mobile</th><th>Address</th></tr>'+ (guarantorRows || '<tr><td colspan="6">No guarantor details found.</td></tr>') +'</table><h3>INSTALLMENT SCHEDULE</h3><table><tr><th>No.</th><th>Due Date</th><th>Installment</th><th>Paid</th><th>Status</th></tr>'+ (scheduleRows || '<tr><td colspan="5">No installment schedule found.</td></tr>') +'</table><h3>INSTALLMENT COLLECTION HISTORY</h3><table><tr><th>Date</th><th>Receipt No.</th><th>Type</th><th>Method</th><th>Received</th><th>Remarks</th></tr>'+ (collectionRows || '<tr><td colspan="6">No collection records found.</td></tr>') +'</table><div class="sign"><span>Prepared By</span><span>Customer Signature</span><span>Authorized Signature</span></div></main><script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>';
-    w.document.open(); w.document.write(html); w.document.close();
+    w.document.open(); starWritePrintDocument(w.document, html); w.document.close();
   } catch(error) {
     w.document.body.innerHTML = "<p style='font-family:Arial;color:#b42318;padding:20px'>Statement Error: "+safe(error.message || error)+"</p>";
   }
@@ -3693,7 +3693,7 @@ button.textContent = "SAVE INSTALLMENT";
 
   const money = value => Number(value || 0).toLocaleString("en-PK");
 
-  printWindow.document.write(`
+  starWritePrintDocument(printWindow.document, `
     <!DOCTYPE html>
     <html>
     <head>
@@ -5072,7 +5072,7 @@ async function saveNewCashSale() {
   if (!db) { saleMessage("Database connection is not available.", true); return; }
   w = window.open("", "_blank", "width=850,height=900");
   if (!w) { saleMessage("Cash Sale محفوظ کرنے سے پہلے اس سائٹ کے Pop-ups کی اجازت دیں۔", true); alert("براہ کرم Star Electronics کے لیے Pop-ups کی اجازت دیں، پھر Cash Sale دوبارہ Save کریں۔"); return; }
-  w.document.write("<!doctype html><html><head><title>Star Electronics Receipt</title></head><body style='font-family:Arial;padding:24px'>Cash Sale محفوظ ہو رہی ہے، رسید تیار کی جا رہی ہے...</body></html>");
+  starWritePrintDocument(w.document, "<!doctype html><html><head><title>Star Electronics Receipt</title></head><body style='font-family:Arial;padding:24px'>Cash Sale محفوظ ہو رہی ہے، رسید تیار کی جا رہی ہے...</body></html>");
   if (btn) { btn.disabled = true; btn.textContent = "PLEASE WAIT..."; }
   try {
     const branch = saleField("saleBranch"), name = saleField("saleCustomerName"), marketing = saleField("saleMarketing") || null;
@@ -5177,7 +5177,7 @@ function printCashSaleReceipt(existing) {
   h += '<h1>★ STAR ELECTRONICS</h1><h2>CASH SALE RECEIPT</h2><div class="grid">';
   [["Receipt No",r.receipt],["Account No",r.account],["Date",r.date],["Branch",r.branch],["Marketing Person",r.marketing],["Customer Code",r.code],["Customer",r.name],["Father Name",r.father],["Mobile",r.mobile],["CNIC",r.cnic]].forEach(x => h += '<div class="field"><b>'+x[0]+':</b> '+esc(x[1])+'</div>');
   h += '</div><table><tr><th>#</th><th>COMPANY / BRAND</th><th>PRODUCT</th><th>MODEL</th><th>SERIAL NUMBER(S)</th><th>QTY</th><th>SALE PRICE / PC</th><th>LINE DISCOUNT</th><th>NET LINE TOTAL</th></tr>'+rows+'</table><div class="total">TOTAL RECEIVED<br>Rs. '+money(r.total)+'</div><p><b>Payment Method:</b> '+esc(r.method)+' &nbsp; <b>Balance:</b> Rs. 0</p><p><b>Remarks:</b> '+esc(r.remarks)+'</p><div class="sign"><span>Prepared by</span><span>Checked by</span><span>Customer Signature</span></div><p><b>Terms & Policy:</b> Warranty and service according to Star Electronics policy.</p></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
-  w.document.open(); w.document.write(h); w.document.close(); w.focus();
+  w.document.open(); starWritePrintDocument(w.document, h); w.document.close(); w.focus();
 }
 
 
@@ -5186,7 +5186,7 @@ async function printCustomerAccountStatement() {
   if (!slip) { alert("پہلے Installment Sale محفوظ کریں۔"); return; }
   const w = window.open("", "_blank", "width=1100,height=900");
   if (!w) { alert("براہ کرم Pop-ups کی اجازت دیں۔"); return; }
-  w.document.write("<p style='font-family:Arial;padding:24px'>Customer Account Statement تیار ہو رہا ہے...</p>");
+  starWritePrintDocument(w.document, "<p style='font-family:Arial;padding:24px'>Customer Account Statement تیار ہو رہا ہے...</p>");
   try {
     const { data: sale, error: saleError } = await db.from("star_sales")
       .select("id,account_number,customer_id,total_amount,advance_amount,remaining_balance,sale_date,branch_name,monthly_installment,total_installments,due_day,sale_status")
@@ -5228,7 +5228,7 @@ async function printCustomerAccountStatement() {
     const collectionRows = (payments || []).filter(p => !p.is_reversed).map(p => "<tr><td>"+safe(p.payment_date)+"</td><td>"+safe(p.receipt_number)+"</td><td>"+safe(p.payment_type)+"</td><td>"+safe(p.payment_method)+"</td><td>Rs "+money(p.received_amount)+"</td><td>"+safe(p.remarks)+"</td></tr>").join("");
     const scheduleRows = (installments || []).map(i => "<tr><td>"+safe(i.installment_number)+"</td><td>"+safe(i.due_date)+"</td><td>Rs "+money(i.installment_amount)+"</td><td>Rs "+money(i.paid_amount)+"</td><td>"+safe(i.installment_status)+"</td></tr>").join("");
     const html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Customer Account Statement</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:11px Arial;color:#172033;margin:0}.sheet{max-width:900px;margin:auto}.head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #123b32;padding-bottom:10px}.brand{font-size:24px;font-weight:bold;color:#123b32}.photo{width:105px;height:120px;object-fit:cover;border:1px solid #777}.photo-empty{width:105px;height:120px;border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#777}.title{text-align:center;font-size:17px;font-weight:bold;margin:12px 0;color:#123b32}h3{background:#eaf0ed;color:#123b32;padding:7px;margin:12px 0 5px;font-size:12px}table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#f3f5f4}.grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}.field{padding:4px;border-bottom:1px dotted #bbb}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.box{border:1px solid #aaa;padding:8px}.sign{display:flex;justify-content:space-between;margin-top:42px}.sign span{width:28%;border-top:1px solid #555;text-align:center;padding-top:6px}@media print{.actions{display:none}}</style></head><body><main class="sheet"><div class="head"><div><div class="brand">★ STAR ELECTRONICS</div><div>'+safe(sale.branch_name || slip.branchName)+'</div></div>'+(photoUrl?'<img class="photo" src="'+safe(photoUrl)+'" alt="Customer Photo">':'<div class="photo-empty">Customer Photo</div>')+'</div><div class="title">CUSTOMER ACCOUNT STATEMENT</div><h3>ACCOUNT & CUSTOMER INFORMATION</h3><div class="grid"><div class="field"><b>Account No:</b> '+safe(sale.account_number)+'</div><div class="field"><b>Customer Code:</b> '+safe(slip.customerCode)+'</div><div class="field"><b>Customer Name:</b> '+safe(slip.customerName)+'</div><div class="field"><b>Father Name:</b> '+safe(slip.fatherName)+'</div><div class="field"><b>CNIC:</b> '+safe(slip.cnic)+'</div><div class="field"><b>Mobile:</b> '+safe(slip.mobile)+'</div><div class="field"><b>Account Date:</b> '+safe(sale.sale_date)+'</div><div class="field"><b>Status:</b> '+safe(sale.sale_status)+'</div><div class="field"><b>Address:</b> '+safe(slip.address)+'</div></div><h3>PRODUCT & INSTALLMENT PLAN</h3><table><tr><th>Company</th><th>Product</th><th>Model</th><th>Serial No.</th><th>Qty</th><th>Line Price</th></tr>'+productRows+'</table><div class="summary"><div class="box"><b>Total Price</b><br>Rs '+money(sale.total_amount)+'</div><div class="box"><b>Advance</b><br>Rs '+money(sale.advance_amount)+'</div><div class="box"><b>Remaining Balance</b><br>Rs '+money(sale.remaining_balance)+'</div><div class="box"><b>Monthly Installment</b><br>Rs '+money(sale.monthly_installment ?? slip.monthlyInstallment)+'</div><div class="box"><b>Plan Duration</b><br>'+safe(sale.total_installments ?? slip.duration)+' Months</div><div class="box"><b>Due Day</b><br>'+safe(sale.due_day ?? slip.dueDay)+'</div></div><h3>MARKETING & DELIVERY STAFF</h3><div class="grid"><div class="field"><b>Marketing By:</b> '+safe(slip.marketingPerson)+'</div><div class="field"><b>Inquiry By:</b> '+safe(slip.inquiryPerson)+'</div><div class="field"><b>Delivered By:</b> '+safe(slip.deliveryPerson)+'</div><div class="field"><b>Recovery Officer:</b> '+safe(slip.recoveryPerson)+'</div></div><h3>GUARANTOR INFORMATION</h3><table><tr><th>#</th><th>Name</th><th>Father Name</th><th>CNIC</th><th>Mobile</th><th>Address</th></tr>'+guarantorRows+'</table><h3>INSTALLMENT SCHEDULE</h3><table><tr><th>No.</th><th>Due Date</th><th>Installment</th><th>Paid</th><th>Status</th></tr>'+scheduleRows+'</table><h3>INSTALLMENT COLLECTION HISTORY</h3><table><tr><th>Date</th><th>Receipt No.</th><th>Type</th><th>Method</th><th>Received</th><th>Remarks</th></tr>'+collectionRows+'</table><div class="sign"><span>Prepared By</span><span>Customer Signature</span><span>Authorized Signature</span></div></main><script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>';
-    w.document.open(); w.document.write(html); w.document.close();
+    w.document.open(); starWritePrintDocument(w.document, html); w.document.close();
   } catch (error) {
     w.document.body.innerHTML = "<p style='font-family:Arial;color:#b42318;padding:20px'>Statement Error: "+String(error.message || error)+"</p>";
   }
@@ -5259,7 +5259,7 @@ function printDeliverySlip(existingWindow) {
   h += '<h3>GUARANTORS</h3><table><tr><th>#</th><th>Name</th><th>CNIC</th><th>Mobile</th></tr>'+(guarantors || '<tr><td colspan="4">No guarantor</td></tr>')+'</table>';
   h += '<h3>STAFF DETAILS</h3><div class="grid"><div class="field">Marketing: '+safe(slip.marketingPerson)+'</div><div class="field">Inquiry: '+safe(slip.inquiryPerson)+'</div><div class="field">Delivery BM: '+safe(slip.deliveryPerson)+'</div><div class="field">Recovery: '+safe(slip.recoveryPerson)+'</div></div>';
   h += '<div class="sign"><span>Customer Signature</span><span>Delivered By</span><span>Authorized Signature</span></div></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
-  w.document.open();w.document.write(h);w.document.close();w.focus();
+  w.document.open();starWritePrintDocument(w.document, h);w.document.close();w.focus();
 }
 
   // ==================================
@@ -6961,43 +6961,25 @@ async function setupBlockedCnicPermissions() {
 }
 // END BLOCK / UNBLOCK CNIC
 
-/* STAR ELECTRONICS: shared premium branding for every print/PDF popup */
-(function installStarPrintBranding(){
-  if (window.__starPrintBrandingInstalled) return;
-  window.__starPrintBrandingInstalled = true;
-  const nativeOpen = window.open;
-  const logoHeader = '<div class="star-print-brand" style="display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;padding:4px 0 10px;margin:0 auto 12px;border-bottom:2px solid #c99527;color:#092451;">' +
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 76" role="img" aria-label="Star Electronics logo" style="width:76px;height:58px;flex:none">' +
-    '<defs><linearGradient id="starGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe28a"/><stop offset="1" stop-color="#b87908"/></linearGradient></defs>' +
-    '<path d="M28 4 L37 25 L60 25 L42 39 L49 62 L28 48 L7 62 L14 39 L0 25 L22 25 Z" fill="url(#starGold)"/>' +
-    '<path d="M29 17 Q72 -2 94 19 Q80 43 42 56 Q72 35 78 20 Q57 12 29 28 Z" fill="#092451"/>' +
-    '<text x="29" y="43" font-family="Arial,sans-serif" font-size="22" font-weight="900" fill="#092451">SE</text></svg>' +
-    '<div><div style="font-family:Arial,sans-serif;font-size:27px;line-height:1;font-weight:900;letter-spacing:1.5px;color:#092451">STAR ELECTRONICS</div>' +
-    '<div style="font-family:Georgia,serif;font-style:italic;font-size:14px;letter-spacing:.25px;color:#a87512;margin-top:5px">Where Trust Meets Convenience</div></div></div>';
-  window.open = function(){
-    const popup = nativeOpen.apply(window, arguments);
-    if (!popup) return popup;
-    try {
-      const doc = popup.document;
-      if (!doc || doc.__starPrintWriterPatched) return popup;
-      doc.__starPrintWriterPatched = true;
-      const originalWrite = doc.write.bind(doc);
-      doc.write = function(){
-        let content = Array.from(arguments).join("");
-        if (new RegExp("<html", "i").test(content) && new RegExp("<body", "i").test(content) && new RegExp("</body>", "i").test(content)) {
-          const printLike = /STAR ELECTRONICS|receipt|statement|report|delivery slip|account history|outstanding|vpn/i.test(content);
-          if (printLike && !content.includes("star-print-brand")) {
-            content = content.replace(new RegExp("<h1[^>]*>\\s*★?\\s*STAR ELECTRONICS\\s*</h1>", "gi"), "");
-            content = content.replace(new RegExp('<div class="brand">\\s*★?\\s*STAR ELECTRONICS\\s*</div>', "gi"), "");
-            content = content.replace(/<body([^>]*)>/i, function(match){ return match + logoHeader; });
-          }
-        }
-        return originalWrite(content);
-      };
-    } catch(e) {}
-    return popup;
-  };
-})();
+/* Shared, explicit print branding: injected into each generated print/PDF document. */
+function starWritePrintDocument(doc, content) {
+  let page = String(content ?? "");
+  if (/<body[^>]*>/i.test(page) && /<\/body>/i.test(page) && !page.includes("star-print-brand")) {
+    page = page.replace(/<h1[^>]*>\s*★?\s*STAR ELECTRONICS\s*<\/h1>/gi, "");
+    page = page.replace(/<div class="brand">\s*★?\s*STAR ELECTRONICS\s*<\/div>/gi, "");
+    const brand = '<header class="star-print-brand" style="display:flex;align-items:center;justify-content:flex-start;gap:9px;text-align:left;width:100%;box-sizing:border-box;padding:0 0 7px;margin:0 0 10px;border-bottom:2px solid #c99527;color:#092451;">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 76" role="img" aria-label="Star Electronics" style="width:52px;height:42px;flex:none">' +
+      '<defs><linearGradient id="starGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe28a"/><stop offset="1" stop-color="#b87908"/></linearGradient></defs>' +
+      '<path d="M28 4 L37 25 L60 25 L42 39 L49 62 L28 48 L7 62 L14 39 L0 25 L22 25 Z" fill="url(#starGold)"/>' +
+      '<path d="M29 17 Q72 -2 94 19 Q80 43 42 56 Q72 35 78 20 Q57 12 29 28 Z" fill="#092451"/>' +
+      '<text x="29" y="43" font-family="Arial,sans-serif" font-size="22" font-weight="900" fill="#092451">SE</text></svg>' +
+      '<div><div style="font-family:Arial,sans-serif;font-size:21px;line-height:1.05;font-weight:900;letter-spacing:1px;color:#092451">STAR ELECTRONICS</div>' +
+      '<div style="font-family:Georgia,serif;font-style:italic;font-size:11px;letter-spacing:.2px;color:#a87512;margin-top:3px">Where Trust Meets Convenience</div></div></header>';
+    page = page.replace(/<body([^>]*)>/i, function(match){ return match + brand; });
+  }
+  doc.write(page);
+}
+
 </script>
 </body>
 </html>
