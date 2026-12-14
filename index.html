@@ -2091,7 +2091,7 @@ async function saveStockManagerSerials() {
   const productId = document.getElementById("stockManagerProduct")?.value;
   const box = document.getElementById("stockManagerSerials");
   const message = document.getElementById("stockManagerMessage");
-  const serials = (box?.value || "").split(/[\\n,;]+/).map(v=>v.trim()).filter(Boolean);
+  const serials = (box?.value || "").split(/[\n,;]+/).map(v=>v.trim()).filter(Boolean);
   if (!branchId || branchId === "all" || !productId) { message.textContent = "Select one branch and one product."; return; }
   if (!serials.length) { message.textContent = "Enter at least one Serial / IMEI."; return; }
   if (new Set(serials.map(v=>v.toLowerCase())).size !== serials.length) { message.textContent = "Duplicate serial number found in your entry."; return; }
