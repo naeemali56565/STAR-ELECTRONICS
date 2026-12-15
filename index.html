@@ -156,7 +156,7 @@ FORGOT PASSWORD?
 <div class="tile" onclick="openModule('Installment Collection')"><span>💰</span><b>Installment Collection</b></div>
 <div class="tile" onclick="openModule('Outstanding')"><span>📋</span><b>Outstanding</b></div>
 <div class="tile" onclick="openModule('Products & Rates')"><span>📦</span><b>Products & Rates</b></div>
-<div class="tile" onclick="openModule('Stock Management')"><span>🏬</span><b>Stock Management</b></div>
+<div class="tile" onclick="openModule('Inventory Management')"><span>🏬</span><b>Inventory Management</b></div>
 <div class="tile" onclick="openModule('Expenses')"><span>💳</span><b>Expenses</b></div>
 <div class="tile" onclick="openModule('VPN Search')"><span>🔎</span><b>VPN Search</b></div>
 <div class="tile" onclick="openModule('Employees')"><span>👨‍💼</span><b>Employees</b></div>
@@ -182,7 +182,7 @@ FORGOT PASSWORD?
   <div id="stockManagementModule" style="display:none;">
     <div class="stock-module-layout">
       <aside class="stock-module-menu">
-        <h3>STOCK MENU</h3>
+        <h3>INVENTORY MENU</h3>
         <button type="button" class="stock-menu-button active" onclick="showStockView('purchase',this)">🛒 Purchase Entry</button>
         <button type="button" class="stock-menu-button" onclick="showStockView('manual',this)">✍️ Manual Stock Entry</button>
         <button type="button" class="stock-menu-button" onclick="showStockView('current',this)">📦 Current Stock</button>
@@ -2384,8 +2384,8 @@ if (blockHeading) {
 }
 
   document.getElementById("stockManagementModule").style.display =
-    name === "Stock Management" ? "block" : "none";
-  if (name === "Stock Management") {
+    name === "Inventory Management" ? "block" : "none";
+  if (name === "Inventory Management") {
     const firstStockButton = document.querySelector("#stockManagementModule .stock-menu-button");
     showStockView("purchase", firstStockButton);
     loadStockManagementData();
