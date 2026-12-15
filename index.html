@@ -854,10 +854,6 @@ FORGOT PASSWORD?
       <label>Available Serial Number(s) — quantity کے مطابق منتخب کریں</label>
       <select class="p-serial-select" multiple size="5" style="min-height:120px;background:#fff;color:#172033;border:1px solid #94a3b8;"></select>
       <small class="p-serial-status" style="display:block;margin-top:6px;">Select a product first.</small>
-      <div class="p-manual-serial-box" style="display:none;margin-top:10px;">
-        <label>Serial Number(s) (اگر اس پروڈکٹ کا serial stock درج نہیں کیا گیا)</label>
-        <textarea class="p-serial-manual" rows="3" placeholder="ہر serial number نئی لائن میں لکھیں"></textarea>
-      </div>
     </div>
     <div class="cash-product-fields" style="display:none;margin-top:12px;padding:12px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;">
       <label>Company / Brand</label><input class="p-company" readonly placeholder="Company name will appear here">
@@ -1051,23 +1047,7 @@ SAVE NEW SALE
     </div>
 
     <hr>
-    <h4>2. Branch Stock & Serial Numbers</h4>
-    <label>Branch</label>
-    <select id="stockSerialBranch"><option value="">Select Branch</option></select>
-    <label>Product / Model (for viewing and editing saved serials)</label>
-    <select id="stockSerialProduct"><option value="">Select Product</option></select>
-    <div id="stockSerialRows" style="display:flex;flex-direction:column;gap:7px;margin:8px 0;">
-      <div class="stock-serial-row" style="display:flex;gap:6px;align-items:center;">
-        <input class="stock-serial-input" placeholder="Enter serial number" style="flex:1;min-width:0;">
-        <button type="button" onclick="removeStockSerialRow(this)" style="background:#dc2626;width:auto;padding:8px 12px;">−</button>
-      </div>
-    </div>
-    <button type="button" onclick="addStockSerialRow()" style="background:#2563eb;">＋ ADD SERIAL</button>
-    <div id="stockSerialList" style="margin-top:10px;"></div>
-    <p id="stockSerialMessage"></p>
-
-    <hr>
-    <h4>3. Installment Plan</h4>
+    <h4>2. Installment Plan</h4>
     <label>Plan Duration (1–24 Months)</label>
     <select id="planDuration" onchange="calculatePlanMonthlyPreview()">
       <option value="">Select Plan Duration</option>
@@ -1347,7 +1327,6 @@ function getEnteredStockSerials() {
 async function saveAllProductSetup() {
   const productMessage = document.getElementById("rateProductMessage");
   const planMessage = document.getElementById("planMessage");
-  const serialMessage = document.getElementById("stockSerialMessage");
   try {
     const {data: role, error: roleError} = await db.rpc("current_user_role");
     if (roleError || role !== "super_admin") throw Error("Only Super Admin can manage products, stock and plans.");
@@ -1371,28 +1350,6 @@ async function saveAllProductSetup() {
     if (productResult.error) throw productResult.error;
     const savedProductId = productResult.data.id;
 
-    const branchId = document.getElementById("stockSerialBranch").value;
-    const serials = getEnteredStockSerials();
-    if (serials.length) {
-      if (!branchId) throw Error("Select a Branch before saving serial numbers. Product was saved; serials are still pending.");
-      if (new Set(serials.map(v => v.toLowerCase())).size !== serials.length) throw Error("Duplicate serial number found. Remove duplicates and save again.");
-      serialMessage.textContent = "Saving serial numbers...";
-      const {error} = await db.rpc("add_star_stock_serials", {
-        p_branch_id: branchId, p_product_id: savedProductId, p_serial_numbers: serials
-      });
-      if (error) throw Error("Product saved, but serial save failed: " + error.message);
-      for(const serial of serials){
-        const {error:ledgerError}=await db.rpc("star_record_stock_movement",{
-          p_movement_date:new Date().toLocaleDateString("en-CA"),
-          p_branch_id:branchId,p_product_id:savedProductId,p_movement_type:"opening",
-          p_quantity:1,p_reference_no:"PRODUCT-SETUP-SERIAL",
-          p_notes:"Opening stock from product setup serial entry",
-          p_related_branch_id:null,p_serial_number:serial
-        });
-        if(ledgerError)throw Error("Product/serials saved, but stock ledger entry failed: "+ledgerError.message);
-      }
-    }
-
     const duration = Number(document.getElementById("planDuration").value || 0);
     const amount = Number(document.getElementById("planAmount").value || 0);
     const advance = Number(document.getElementById("planAdvance").value || 0);
@@ -1407,8 +1364,7 @@ async function saveAllProductSetup() {
         : await db.from("star_rate_lists").insert(planData);
       if (planResult.error) throw Error("Product/serials saved, but plan save failed: " + planResult.error.message);
     }
-    productMessage.textContent = "Product, stock serials and plan saved successfully.";
-    if (serialMessage) serialMessage.textContent = serials.length ? serials.length + " serial number(s) added." : "No new serials entered.";
+    productMessage.textContent = "Product and installment plan saved successfully.";
     await loadProductsAndRates();
     resetAllProductSetup();
   } catch (error) {
@@ -1428,17 +1384,10 @@ function editSelectedPlanSetup() {
 function resetAllProductSetup() {
   resetRateProductForm();
   resetPlanForm();
-  const rows = document.getElementById("stockSerialRows");
-  if (rows) rows.innerHTML = "";
-  addStockSerialRow();
-  const serialMessage = document.getElementById("stockSerialMessage");
-  if (serialMessage) serialMessage.textContent = "";
   const productMessage = document.getElementById("rateProductMessage");
   if (productMessage) productMessage.textContent = "";
   const planMessage = document.getElementById("planMessage");
   if (planMessage) planMessage.textContent = "";
-  const list = document.getElementById("stockSerialList");
-  if (list) list.textContent = "";
 }
 async function deleteSelectedProductSetup() {
   const id = document.getElementById("rateProductId").value;
@@ -1808,32 +1757,6 @@ async function loadProductsAndRates() {
   const products = productsResult.data || [];
   const plans = plansResult.data || [];
   const branches = branchesResult.data || [];
-
-  const serialBranchSelect = document.getElementById("stockSerialBranch");
-  const serialProductSelect = document.getElementById("stockSerialProduct");
-  if (serialBranchSelect) {
-    serialBranchSelect.innerHTML = '<option value="">Select Branch</option>';
-    branches.forEach(branch => {
-      const option = document.createElement("option");
-      option.value = branch.id;
-      option.textContent = branch.branch_name;
-      serialBranchSelect.appendChild(option);
-    });
-    if (window.starSelectedBranchId && window.starSelectedBranchId !== "all") serialBranchSelect.value = window.starSelectedBranchId;
-  }
-  if (serialProductSelect) {
-    serialProductSelect.innerHTML = '<option value="">Select Product</option>';
-    products.forEach(product => {
-      const option = document.createElement("option");
-      option.value = product.id;
-      option.textContent = product.product_name + (product.model_number ? " - " + product.model_number : "");
-      serialProductSelect.appendChild(option);
-    });
-    serialProductSelect.onchange = loadStockSerialList;
-    if (serialBranchSelect) serialBranchSelect.onchange = loadStockSerialList;
-  }
-  const serialCard = document.getElementById("stockSerialEntryCard");
-  if (serialCard) serialCard.style.display = isAdmin ? "block" : "none";
 
   window.starRateProducts = products;
   window.starRatePlans = plans;
@@ -4428,40 +4351,45 @@ async function loadAvailableSaleSerials(row) {
   const box = row?.querySelector(".p-serial-box");
   const select = row?.querySelector(".p-serial-select");
   const status = row?.querySelector(".p-serial-status");
-  const manualBox = row?.querySelector(".p-manual-serial-box");
   if (!box || !select || !status) return;
   const productId = row.querySelector(".p-product")?.value;
   const branchId = saleField("saleBranch");
   select.innerHTML = "";
+  box.dataset.serialTracked = "false";
   if (!productId || !branchId) { box.style.display = "none"; return; }
-  box.style.display = "block";
-  status.textContent = "Loading available serial numbers...";
-  if (manualBox) manualBox.style.display = "none";
+
+  status.textContent = "Checking Inventory Management...";
   const { data, error } = await db.from("star_product_serials")
-    .select("serial_number,status").eq("branch_id", branchId).eq("product_id", productId).order("serial_number");
-  if (error) { status.textContent = "Serial loading error: " + error.message; return; }
+    .select("serial_number,status")
+    .eq("branch_id", branchId)
+    .eq("product_id", productId)
+    .order("serial_number");
+  if (error) { box.style.display = "block"; status.textContent = "Inventory serial loading error: " + error.message; return; }
+
   const rows = data || [];
   const available = rows.filter(item => item.status === "available");
+  if (!rows.length) {
+    box.style.display = "none";
+    return;
+  }
+
+  box.dataset.serialTracked = "true";
+  box.style.display = "block";
+  select.style.display = "block";
   available.forEach(item => {
     const option = document.createElement("option");
-    option.value = item.serial_number; option.textContent = item.serial_number; select.appendChild(option);
+    option.value = item.serial_number;
+    option.textContent = item.serial_number;
+    select.appendChild(option);
   });
-  if (rows.length === 0) {
-    status.textContent = "اس پروڈکٹ کا serial stock درج نہیں؛ یہاں دستی طور پر serial number درج کریں۔";
-    select.style.display = "none";
-    if (manualBox) manualBox.style.display = "block";
-  } else {
-    select.style.display = "block";
-    status.textContent = available.length ? available.length + " serial number(s) available. Quantity کے مطابق منتخب کریں۔" : "اس برانچ میں کوئی serial available نہیں۔";
-  }
+  status.textContent = available.length
+    ? available.length + " available serial(s) in Inventory. Select exactly according to quantity."
+    : "Inventory میں اس پروڈکٹ کا کوئی Available Serial باقی نہیں۔";
 }
 
 function selectedSaleSerials(row) {
-  const select = row.querySelector(".p-serial-select");
-  const selected = select ? Array.from(select.selectedOptions).map(option => option.value) : [];
-  if (selected.length) return selected;
-  const manual = row.querySelector(".p-serial-manual");
-  return manual ? manual.value.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean) : [];
+  const select = row?.querySelector(".p-serial-select");
+  return select ? Array.from(select.selectedOptions).map(option => option.value) : [];
 }
 
 function renderSaleProductDetailsFromOption(select) {
@@ -5313,11 +5241,10 @@ async function saveNewSale() {
 advance += Number(selectedPlan.advance_amount || 0) * quantity;
 
         const serialNumbers = selectedSaleSerials(row);
-        const serialSelect = row.querySelector(".p-serial-select");
-        const trackedSerials = row.querySelector(".p-serial-box")?.style.display !== "none" &&
-          serialSelect && serialSelect.style.display !== "none";
-        if (trackedSerials && serialSelect.options.length > 0 && serialNumbers.length !== quantity) {
-          throw new Error("Select exactly " + quantity + " available serial number(s) for " + (product.product_name || "this product") + ".");
+        const serialBox = row.querySelector(".p-serial-box");
+        const trackedSerials = serialBox?.dataset.serialTracked === "true";
+        if (trackedSerials && serialNumbers.length !== quantity) {
+          throw new Error("Inventory میں " + (product.product_name || "اس پروڈکٹ") + " کے لیے Quantity کے مطابق بالکل " + quantity + " Available Serial/IMEI منتخب کریں۔");
         }
         if (serialNumbers.length && serialNumbers.length !== quantity) {
           throw new Error("Serial number count must match quantity for " + (product.product_name || "this product") + ".");
@@ -5598,7 +5525,11 @@ async function saveNewCashSale() {
       const unitPrice = Number(row.querySelector(".p-sale-price").value || 0);
       if (!Number.isFinite(unitPrice) || unitPrice <= 0) throw Error("Enter a valid Sale Price in row " + (index + 1) + ".");
       const serials = selectedSaleSerials(row);
-      if (serials.length !== quantity) throw Error("Row " + (index + 1) + ": " + quantity + " serial number(s) required; selected/entered " + serials.length + ".");
+      const serialBox = row.querySelector(".p-serial-box");
+      const trackedSerials = serialBox?.dataset.serialTracked === "true";
+      if (trackedSerials && serials.length !== quantity) {
+        throw Error("Row " + (index + 1) + ": Inventory سے Quantity کے مطابق بالکل " + quantity + " Available Serial/IMEI منتخب کریں۔");
+      }
       for (const serial of serials) {
         const key = serial.toUpperCase();
         if (serialSet.has(key)) throw Error("Duplicate Serial Number: " + serial);
@@ -5615,7 +5546,7 @@ async function saveNewCashSale() {
       const netUnitPrice = lineTotal / quantity;
       items.push({ product_id: id, quantity, unit_sale_price: netUnitPrice, entered_sale_price: unitPrice, serial_numbers: serials, line_discount: lineDiscount });
     });
-    if (!items.length || total <= 0) throw Error("Add at least one product with valid sale price and serial number(s).");
+    if (!items.length || total <= 0) throw Error("Add at least one product with a valid sale price and available Inventory stock.");
     const cnic = saleField("saleCnic").replace(/\D/g, "");
     if (cnic && cnic.length !== 13) throw Error("Customer CNIC must contain exactly 13 digits.");
     if (cnic.length === 13) {
