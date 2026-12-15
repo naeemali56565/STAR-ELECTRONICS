@@ -1019,7 +1019,7 @@ SAVE NEW SALE
 <!-- PRODUCTS & RATES MODULE -->
 <div id="productsModule" style="display:none;">
   <div class="card">
-    <h3>📦 PRODUCTS, STOCK SERIALS & INSTALLMENT PLAN</h3>
+    <h3>📦 PRODUCTS, RATES & INSTALLMENT PLANS</h3>
     <div id="productAdminNotice"></div>
 
     <input type="hidden" id="rateProductId">
@@ -1356,13 +1356,13 @@ async function saveAllProductSetup() {
     const planId = document.getElementById("planId").value;
     if (duration || amount) {
       if (!Number.isInteger(duration) || duration < 1 || duration > 24 || amount <= 0 || advance < 0 || advance >= amount) {
-        throw Error("Product and serials saved, but installment plan details are invalid. Please correct the plan and press SAVE ALL again.");
+        throw Error("Product saved, but installment plan details are invalid. Please correct the plan and press SAVE ALL again.");
       }
       const planData = {product_id:savedProductId, rate_type:"installment", duration_months:duration, rate_amount:amount, advance_amount:advance};
       const planResult = planId
         ? await db.from("star_rate_lists").update(planData).eq("id", planId)
         : await db.from("star_rate_lists").insert(planData);
-      if (planResult.error) throw Error("Product/serials saved, but plan save failed: " + planResult.error.message);
+      if (planResult.error) throw Error("Product saved, but plan save failed: " + planResult.error.message);
     }
     productMessage.textContent = "Product and installment plan saved successfully.";
     await loadProductsAndRates();
@@ -1728,16 +1728,14 @@ async function loadProductsAndRates() {
       ? "Super Admin: You can manage products and prices."
       : "View Only: Only Super Admin can change products and prices.";
 
-  const [productsResult, plansResult, branchesResult] = await Promise.all([
+  const [productsResult, plansResult] = await Promise.all([
     db.from("star_products")
       .select("id,company_name,product_name,model_number,product_cost,cash_price,installment_price")
       .order("product_name"),
 
     db.from("star_rate_lists")
       .select("id,product_id,rate_type,duration_months,rate_amount,advance_amount")
-      .order("duration_months"),
-
-    db.from("star_branches").select("id,branch_name").order("branch_name")
+      .order("duration_months")
   ]);
 
   if (productsResult.error) {
@@ -1749,14 +1747,8 @@ async function loadProductsAndRates() {
     planMessage.textContent = "Plan Error: " + plansResult.error.message;
     return;
   }
-  if (branchesResult.error) {
-    message.textContent = "Branch Error: " + branchesResult.error.message;
-    return;
-  }
-
   const products = productsResult.data || [];
   const plans = plansResult.data || [];
-  const branches = branchesResult.data || [];
 
   window.starRateProducts = products;
   window.starRatePlans = plans;
