@@ -79,7 +79,18 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 .grid{grid-template-columns:repeat(4,1fr)}
 .stats{grid-template-columns:repeat(4,1fr)}
 }
-.stock-entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}.stock-entry-grid label{display:block;font-weight:600;font-size:13px}.stock-entry-grid input,.stock-entry-grid select{margin-top:5px}@media(max-width:600px){.stock-entry-grid{grid-template-columns:1fr}}\n</style>
+.stock-entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}.stock-entry-grid label{display:block;font-weight:600;font-size:13px}.stock-entry-grid input,.stock-entry-grid select{margin-top:5px}@media(max-width:600px){.stock-entry-grid{grid-template-columns:1fr}}\n
+.purchase-lines-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 10px}
+.purchase-add-button{width:auto;padding:10px 14px;background:#123b32}
+.purchase-line{border:1px solid #dbe4ee;border-radius:10px;padding:12px;margin:10px 0;background:#fbfdff}
+.purchase-line-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.purchase-line label{display:block;font-size:13px;font-weight:700}
+.purchase-line input,.purchase-line select,.purchase-line textarea{margin:5px 0 8px}
+.purchase-line textarea{width:100%;min-height:76px;padding:10px;border:1px solid #ccd5df;border-radius:8px;font:14px Arial}
+.purchase-remove-button{width:auto;background:#b42318;padding:8px 12px;margin-top:4px}
+.purchase-total{text-align:right;font-size:17px;padding:12px;background:#e8f5ef;border-radius:8px;margin:12px 0}
+@media(max-width:600px){.purchase-lines-heading{align-items:stretch;flex-direction:column}.purchase-add-button{width:100%}}
+</style>
 </head>
 <body>
 
@@ -193,20 +204,29 @@ FORGOT PASSWORD?
         <button type="button" class="stock-menu-button" onclick="showStockView('reports',this)">📊 Stock Reports</button>
       </aside>
       <div class="stock-module-content">
-        <div id="stockViewPurchase" class="stock-view active card"><div class="stock-history-tools"><label>Purchase Date</label><input type="date" id="stockPurchaseDate"><label>Search Previous Purchases</label><input type="search" id="stockPurchaseSearch" placeholder="Supplier, invoice, product, branch"><button type="button" onclick="searchStockHistoryNotice('purchase')">SEARCH PURCHASE HISTORY</button><button type='button' onclick='printStockView("purchase","PURCHASE HISTORY")'>PRINT / SAVE PDF</button><div id="stockPurchaseHistory" class="stock-info">Purchase history will appear here after Purchase Entry is connected to the stock ledger.</div></div>
-          <h3>🛒 PURCHASE ENTRY</h3>
-          <p>Supplier purchase and incoming stock record.</p>
-          <div class="stock-entry-grid">
-          <label>Branch<select id="stockPurchaseBranch"></select></label>
-          <label>Product<select id="stockPurchaseProduct"></select></label>
-          <label>Supplier<input id="stockPurchaseSupplier" placeholder="Supplier name"></label>
-          <label>Invoice Number<input id="stockPurchaseInvoice" placeholder="Invoice / voucher no."></label>
-          <label>Quantity<input id="stockPurchaseQty" type="number" min="0.01" step="0.01" placeholder="Quantity"></label>
-          <label>Purchase Rate<input id="stockPurchaseRate" type="number" min="0" step="0.01" placeholder="Unit purchase rate"></label>
-          <label>Payment Method<select id="stockPurchaseMethod"><option>Cash</option><option>Bank</option><option>EasyPaisa</option><option>JazzCash</option><option>Credit</option></select></label>
-          <label>Remarks<input id="stockPurchaseNotes" placeholder="Notes"></label>
+        <div id="stockViewPurchase" class="stock-view active card">
+          <div class="stock-history-tools">
+            <label>Search Previous Purchases</label>
+            <input type="search" id="stockPurchaseSearch" placeholder="Vendor, invoice, product, branch or reference">
+            <button type="button" onclick="searchStockHistoryNotice('purchase')">SEARCH PURCHASE HISTORY</button>
+            <button type="button" onclick='printStockView("purchase","PURCHASE HISTORY")'>PRINT / SAVE PDF</button>
+            <div id="stockPurchaseHistory" class="stock-info">Purchase history will appear here after purchase records are loaded.</div>
           </div>
-          <button type="button" onclick="saveStockPurchase()">SAVE PURCHASE & STOCK IN</button>
+          <h3>🛒 PURCHASE STOCK</h3>
+          <p>One invoice can contain multiple products from different companies and categories.</p>
+          <div class="stock-entry-grid">
+            <label>Branch<select id="stockPurchaseBranch"></select></label>
+            <label>Purchase Date<input type="date" id="stockPurchaseDate"></label>
+            <label>Stock Received Date<input type="date" id="stockPurchaseReceivedDate"></label>
+            <label>Vendor Name<input id="stockPurchaseSupplier" placeholder="Dealer / shopkeeper / factory"></label>
+            <label>Supplier Invoice Number<input id="stockPurchaseInvoice" placeholder="Vendor invoice number (optional)"></label>
+            <label>Payment Method<select id="stockPurchaseMethod"><option value="Cash">Cash</option><option value="Bank">Bank</option><option value="EasyPaisa">EasyPaisa</option><option value="JazzCash">JazzCash</option><option value="Credit">Credit</option></select></label>
+            <label>Remarks<input id="stockPurchaseNotes" placeholder="Optional notes"></label>
+          </div>
+          <div class="purchase-lines-heading"><b>INVOICE PRODUCTS</b><button type="button" class="purchase-add-button" onclick="addStockPurchaseLine()">+ ADD PRODUCT</button></div>
+          <div id="stockPurchaseLines"></div>
+          <div class="purchase-total">Invoice Total: <strong id="stockPurchaseTotal">Rs 0</strong></div>
+          <button type="button" onclick="saveStockPurchase()">SAVE PURCHASE INVOICE & ADD STOCK</button>
           <p id="stockPurchaseMessage" class="stock-info"></p>
         </div>
         <div id="stockViewManual" class="stock-view card"><div class="stock-history-tools"><label>Entry Date</label><input type="date" id="stockManualDate"><label>Search Stock Adjustments</label><input type="search" id="stockManualSearch" placeholder="Product, reason, branch, reference"><button type="button" onclick="searchStockHistoryNotice('manual')">SEARCH ENTRY HISTORY</button><button type='button' onclick='printStockView("manual","MANUAL STOCK ENTRY")'>PRINT / SAVE PDF</button><div id="stockManualHistory" class="stock-info">Adjustment history will appear here after the stock ledger is connected.</div></div>
@@ -1748,6 +1768,7 @@ async function loadProductsAndRates() {
     return;
   }
   const products = productsResult.data || [];
+  window.starPurchaseProducts = products;
   const plans = plansResult.data || [];
 
   window.starRateProducts = products;
@@ -2068,7 +2089,7 @@ async function loadStockManagementData() {
   const message = document.getElementById("stockManagerMessage");
   const [branchesResult, productsResult] = await Promise.all([
     db.from("star_branches").select("id,branch_name").order("branch_name"),
-    db.from("star_products").select("id,product_name,model_number,product_cost").order("product_name")
+    db.from("star_products").select("id,company_name,product_name,model_number,product_cost,track_serial").order("product_name")
   ]);
   if (branchesResult.error || productsResult.error) {
     if (message) message.textContent = "Load error: " + (branchesResult.error || productsResult.error).message;
@@ -2105,7 +2126,7 @@ async function loadStockManagementData() {
     if(window.starCurrentUserRole!=="super_admin"&&window.starSelectedBranchId)el.value=window.starSelectedBranchId;
   });
   const today= new Date().toLocaleDateString("en-CA");
-  ["stockPurchaseDate","stockManualDate","stockTransferDate","stockReturnDate","stockSerialDate"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=today;});
+  ["stockPurchaseDate","stockPurchaseReceivedDate","stockManualDate","stockTransferDate","stockReturnDate","stockSerialDate"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=today;});
   const productSelect = document.getElementById("stockManagerProduct");
   if (productSelect) {
     productSelect.innerHTML = '<option value="">Select Product</option>';
@@ -2123,6 +2144,7 @@ async function loadStockManagementData() {
   ["stockCurrentAllBranches","stockReportAllBranches"].forEach(id=>{const el=document.getElementById(id);if(el&&window.starCurrentUserRole!=="super_admin"){const label=el.parentElement;if(label)label.style.display="none";el.checked=false;}});
   const rd=document.getElementById("stockReportDate"); if(rd&&!rd.value) rd.value=new Date().toLocaleDateString("en-CA");
   const cd=document.getElementById("stockCurrentDate"); if(cd&&!cd.value) cd.value=new Date().toLocaleDateString("en-CA");
+  if(!document.querySelector("#stockPurchaseLines .purchase-line"))addStockPurchaseLine();
   await Promise.all([loadStockCurrentSummary(), loadStockManagerSerialList(), loadStockBranchReport(),loadStockLedgerHistory(),loadStockMovementHistory("purchase"),loadStockMovementHistory("manual"),loadStockMovementHistory("transfer"),loadStockMovementHistory("returns")]);
 }
 
@@ -2232,15 +2254,128 @@ function validateStockForm(branch,product,qty){
  if(!product)throw Error("Please select a product.");
  if(!Number.isFinite(Number(qty))||Number(qty)<=0)throw Error("Enter a quantity greater than zero.");
 }
+function formatPurchaseMoney(value){
+ return "Rs " + Number(value || 0).toLocaleString("en-PK",{maximumFractionDigits:2});
+}
+function updateStockPurchaseTotal(){
+ const total=[...document.querySelectorAll(".purchase-line")].reduce((sum,row)=>{
+  return sum + (Number(row.querySelector(".purchase-qty")?.value||0)*Number(row.querySelector(".purchase-rate")?.value||0));
+ },0);
+ const target=document.getElementById("stockPurchaseTotal");
+ if(target)target.textContent=formatPurchaseMoney(total);
+}
+function updateStockPurchaseLineSerial(row){
+ const productId=row.querySelector(".purchase-product")?.value;
+ const product=(window.starPurchaseProducts||[]).find(p=>p.id===productId);
+ const holder=row.querySelector(".purchase-serial-holder");
+ if(!holder)return;
+ if(product?.track_serial){
+  holder.style.display="block";
+  holder.innerHTML='<label>Serial Number / IMEI (one per unit, one per line)<textarea class="purchase-serials" placeholder="Enter each IMEI / serial on a new line"></textarea></label>';
+ }else{
+  holder.style.display="none";
+  holder.innerHTML="";
+ }
+}
+function addStockPurchaseLine(){
+ const holder=document.getElementById("stockPurchaseLines");
+ if(!holder)return;
+ const row=document.createElement("div");
+ row.className="purchase-line";
+ const grid=document.createElement("div");
+ grid.className="purchase-line-grid";
+ const productLabel=document.createElement("label");
+ productLabel.textContent="Product";
+ const productSelect=document.createElement("select");
+ productSelect.className="purchase-product";
+ const placeholder=document.createElement("option");
+ placeholder.value="";placeholder.textContent="Select Product";
+ productSelect.appendChild(placeholder);
+ (window.starPurchaseProducts||[]).forEach(product=>{
+  const option=document.createElement("option");
+  option.value=product.id;
+  option.textContent=(product.company_name?product.company_name+" | ":"")+product.product_name+(product.model_number?" - "+product.model_number:"")+(product.track_serial?" (IMEI)":"");
+  productSelect.appendChild(option);
+ });
+ productLabel.appendChild(productSelect);
+ const qtyLabel=document.createElement("label");
+ qtyLabel.textContent="Quantity";
+ const qty=document.createElement("input");
+ qty.type="number";qty.min="1";qty.step="1";qty.value="1";qty.className="purchase-qty";
+ qtyLabel.appendChild(qty);
+ const rateLabel=document.createElement("label");
+ rateLabel.textContent="Unit Purchase Rate";
+ const rate=document.createElement("input");
+ rate.type="number";rate.min="0";rate.step="0.01";rate.placeholder="Purchase rate";rate.className="purchase-rate";
+ rateLabel.appendChild(rate);
+ grid.append(productLabel,qtyLabel,rateLabel);
+ const serialHolder=document.createElement("div");
+ serialHolder.className="purchase-serial-holder";
+ const remove=document.createElement("button");
+ remove.type="button";remove.className="purchase-remove-button";remove.textContent="REMOVE PRODUCT";
+ remove.onclick=()=>{row.remove();updateStockPurchaseTotal();};
+ row.append(grid,serialHolder,remove);
+ holder.appendChild(row);
+ productSelect.onchange=()=>updateStockPurchaseLineSerial(row);
+ qty.oninput=updateStockPurchaseTotal;
+ rate.oninput=updateStockPurchaseTotal;
+ updateStockPurchaseTotal();
+}
 async function saveStockPurchase(){
  const msg=document.getElementById("stockPurchaseMessage");
- try{const branch=stockField("stockPurchaseBranch"),product=stockField("stockPurchaseProduct"),qty=stockField("stockPurchaseQty");validateStockForm(branch,product,qty);
- const ref=stockField("stockPurchaseInvoice")||("PUR-"+Date.now());
- const notes=["Supplier: "+stockField("stockPurchaseSupplier"),"Rate: "+stockField("stockPurchaseRate"),"Payment: "+stockField("stockPurchaseMethod"),stockField("stockPurchaseNotes")].filter(Boolean).join(" | ");
- await recordStockMovementFromForm({date:stockField("stockPurchaseDate"),branch,product,type:"purchase",quantity:qty,reference:ref,notes});
- msg.textContent="Purchase and stock-in entry saved.";document.getElementById("stockPurchaseQty").value="";
- await refreshStockViews();
- }catch(e){msg.textContent="Save error: "+e.message;}
+ try{
+  const branch=stockField("stockPurchaseBranch");
+  if(!branch||branch==="all")throw Error("Please select one branch.");
+  const vendor=stockField("stockPurchaseSupplier");
+  if(!vendor)throw Error("Enter Vendor Name.");
+  const purchaseDate=stockField("stockPurchaseDate");
+  const receivedDate=stockField("stockPurchaseReceivedDate")||purchaseDate;
+  if(!purchaseDate||!receivedDate)throw Error("Enter Purchase Date and Stock Received Date.");
+  const rows=[...document.querySelectorAll("#stockPurchaseLines .purchase-line")];
+  if(!rows.length)throw Error("Add at least one product.");
+  const items=rows.map((row,index)=>{
+   const productId=row.querySelector(".purchase-product")?.value;
+   const qty=Number(row.querySelector(".purchase-qty")?.value);
+   const rate=Number(row.querySelector(".purchase-rate")?.value);
+   const product=(window.starPurchaseProducts||[]).find(p=>p.id===productId);
+   if(!product)throw Error("Select a product in line "+(index+1)+".");
+   if(!Number.isInteger(qty)||qty<=0)throw Error("Quantity must be a whole number in line "+(index+1)+".");
+   if(!Number.isFinite(rate)||rate<0)throw Error("Enter a valid purchase rate in line "+(index+1)+".");
+   const serialText=row.querySelector(".purchase-serials")?.value||"";
+   const serials=serialText.split(/[\n,;]+/).map(v=>v.trim()).filter(Boolean);
+   if(product.track_serial&&serials.length!==qty){
+    throw Error(product.product_name+": enter exactly "+qty+" serial/IMEI numbers.");
+   }
+   if(!product.track_serial&&serials.length){
+    throw Error(product.product_name+" does not require serial numbers.");
+   }
+   if(new Set(serials.map(v=>v.toLowerCase())).size!==serials.length){
+    throw Error("Duplicate serial number in "+product.product_name+".");
+   }
+   return {product_id:productId,quantity:qty,unit_purchase_rate:rate,serial_numbers:serials};
+  });
+  msg.textContent="Saving purchase invoice...";
+  const {data,error}=await db.rpc("create_star_purchase",{
+   p_branch_id:branch,
+   p_purchase_date:purchaseDate,
+   p_received_date:receivedDate,
+   p_vendor_name:vendor,
+   p_supplier_invoice_number:stockField("stockPurchaseInvoice")||null,
+   p_payment_method:stockField("stockPurchaseMethod")||null,
+   p_remarks:stockField("stockPurchaseNotes")||null,
+   p_items:items
+  });
+  if(error)throw error;
+  msg.textContent="Purchase invoice saved successfully. Reference: "+data;
+  document.getElementById("stockPurchaseSupplier").value="";
+  document.getElementById("stockPurchaseInvoice").value="";
+  document.getElementById("stockPurchaseNotes").value="";
+  document.getElementById("stockPurchaseLines").innerHTML="";
+  addStockPurchaseLine();
+  await refreshStockViews();
+ }catch(e){
+  msg.textContent="Save error: "+e.message;
+ }
 }
 async function saveStockManualEntry(){
  const msg=document.getElementById("stockManualMessage");
