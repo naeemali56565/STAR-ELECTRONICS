@@ -205,31 +205,35 @@ FORGOT PASSWORD?
       </aside>
       <div class="stock-module-content">
         <div id="stockViewPurchase" class="stock-view active card">
-          <div class="stock-history-tools">
-            <label>Search Previous Purchases</label>
-            <input type="search" id="stockPurchaseSearch" placeholder="Vendor, invoice, product, branch or reference">
-            <button type="button" onclick="searchStockHistoryNotice('purchase')">SEARCH PURCHASE HISTORY</button>
-            <button type="button" onclick='printStockView("purchase","PURCHASE HISTORY")'>PRINT / SAVE PDF</button>
-            <div id="stockPurchaseHistory" class="stock-info">Purchase history will appear here after purchase records are loaded.</div>
-          </div>
-          <h3>🛒 PURCHASE STOCK</h3>
-          <p>One invoice can contain multiple products from different companies and categories.</p>
-          <div class="stock-entry-grid">
-            <label>Branch<select id="stockPurchaseBranch"></select></label>
-            <label>Purchase Date<input type="date" id="stockPurchaseDate"></label>
-            <label>Stock Received Date<input type="date" id="stockPurchaseReceivedDate"></label>
-            <label>Vendor Name<input id="stockPurchaseSupplier" placeholder="Dealer / shopkeeper / factory"></label>
-            <label>Supplier Invoice Number<input id="stockPurchaseInvoice" placeholder="Vendor invoice number (optional)"></label>
-            <label>Payment Method<select id="stockPurchaseMethod"><option value="Cash">Cash</option><option value="Bank">Bank</option><option value="EasyPaisa">EasyPaisa</option><option value="JazzCash">JazzCash</option><option value="Credit">Credit</option></select></label>
-            <label>Remarks<input id="stockPurchaseNotes" placeholder="Optional notes"></label>
-          </div>
-          <div class="purchase-lines-heading"><b>INVOICE PRODUCTS</b><button type="button" class="purchase-add-button" onclick="addStockPurchaseLine()">+ ADD PRODUCT</button></div>
-          <div id="stockPurchaseLines"></div>
-          <div class="purchase-total">Invoice Total: <strong id="stockPurchaseTotal">Rs 0</strong></div>
-          <button type="button" onclick="saveStockPurchase()">SAVE PURCHASE INVOICE & ADD STOCK</button>
-          <p id="stockPurchaseMessage" class="stock-info"></p>
-        </div>
-        <div id="stockViewManual" class="stock-view card"><div class="stock-history-tools"><label>Entry Date</label><input type="date" id="stockManualDate"><label>Search Stock Adjustments</label><input type="search" id="stockManualSearch" placeholder="Product, reason, branch, reference"><button type="button" onclick="searchStockHistoryNotice('manual')">SEARCH ENTRY HISTORY</button><button type='button' onclick='printStockView("manual","MANUAL STOCK ENTRY")'>PRINT / SAVE PDF</button><div id="stockManualHistory" class="stock-info">Adjustment history will appear here after the stock ledger is connected.</div></div>
+ <h3>🧾 PURCHASE HISTORY</h3>
+ <p>پچھلی خریداری تاریخ کے حساب سے دیکھیں۔</p>
+ <div class="stock-entry-grid">
+  <label>From Date<input type="date" id="purchaseHistoryFrom"></label>
+  <label>To Date<input type="date" id="purchaseHistoryTo"></label>
+  <label>Search Vendor / Invoice / Product<input type="search" id="stockPurchaseSearch" placeholder="نام، انوائس یا پروڈکٹ"></label>
+ </div>
+ <button type="button" onclick="loadStockPurchaseHistory()">SEARCH HISTORY</button>
+ <button type="button" onclick='printStockView("purchase","PURCHASE HISTORY")'>PRINT / SAVE PDF</button>
+ <div id="stockPurchaseHistory" class="stock-info">تاریخ منتخب کریں اور Search History دبائیں۔</div>
+ <hr>
+ <h3>➕ NEW PURCHASE</h3>
+ <p>ایک ہی بل میں کئی مصنوعات شامل کر سکتے ہیں۔</p>
+ <div class="stock-entry-grid">
+  <label>Branch<select id="stockPurchaseBranch"></select></label>
+  <label>Purchase Date<input type="date" id="stockPurchaseDate"></label>
+  <label>Stock Received Date<input type="date" id="stockPurchaseReceivedDate"></label>
+  <label>Vendor Name<input id="stockPurchaseSupplier" placeholder="جس دکاندار / فیکٹری سے سامان لیا"></label>
+  <label>Supplier Invoice No. (Optional)<input id="stockPurchaseInvoice" placeholder="بل نمبر"></label>
+  <label>Payment Method<select id="stockPurchaseMethod"><option value="Cash">Cash</option><option value="Bank">Bank</option><option value="EasyPaisa">EasyPaisa</option><option value="JazzCash">JazzCash</option><option value="Credit">Credit</option></select></label>
+  <label>Remarks (Optional)<input id="stockPurchaseNotes" placeholder="اضافی تفصیل"></label>
+ </div>
+ <div class="purchase-lines-heading"><b>PRODUCT DETAILS</b><button type="button" class="purchase-add-button" onclick="addStockPurchaseLine()">+ ADD PRODUCT</button></div>
+ <div id="stockPurchaseLines"></div>
+ <div class="purchase-total">Total: <strong id="stockPurchaseTotal">Rs 0</strong></div>
+ <button type="button" onclick="saveStockPurchase()">SAVE PURCHASE</button>
+ <p id="stockPurchaseMessage" class="stock-info"></p>
+</div>
+<div id="stockViewManual" class="stock-view card"><div class="stock-history-tools"><label>Entry Date</label><input type="date" id="stockManualDate"><label>Search Stock Adjustments</label><input type="search" id="stockManualSearch" placeholder="Product, reason, branch, reference"><button type="button" onclick="searchStockHistoryNotice('manual')">SEARCH ENTRY HISTORY</button><button type='button' onclick='printStockView("manual","MANUAL STOCK ENTRY")'>PRINT / SAVE PDF</button><div id="stockManualHistory" class="stock-info">Adjustment history will appear here after the stock ledger is connected.</div></div>
           <h3>✍️ MANUAL STOCK ENTRY</h3>
           <p>Super Admin only. Initial stock and approved stock adjustments.</p>
           <div class="stock-entry-grid">
@@ -2018,7 +2022,61 @@ async function searchStockSerialGlobally(){
  }catch(e){target.textContent="Serial search error: "+e.message;}
 }
 
+async function loadStockPurchaseHistory(){
+ const target=document.getElementById("stockPurchaseHistory");
+ if(!target||!db)return;
+ const from=stockField("purchaseHistoryFrom"),to=stockField("purchaseHistoryTo");
+ const term=stockField("stockPurchaseSearch").toLowerCase();
+ if(from&&to&&from>to){target.textContent="From Date cannot be after To Date.";return;}
+ target.textContent="Loading purchase invoices...";
+ try{
+  let q=db.from("star_purchases").select("id,branch_id,purchase_date,received_date,vendor_name,supplier_invoice_number,internal_reference,payment_method,remarks,total_amount,created_at").order("purchase_date",{ascending:false}).order("created_at",{ascending:false});
+  if(from)q=q.gte("purchase_date",from);
+  if(to)q=q.lte("purchase_date",to);
+  const {data:headers,error}=await q;
+  if(error)throw error;
+  const rows=headers||[];
+  const [br,pr]=await Promise.all([
+   db.from("star_branches").select("id,branch_name"),
+   db.from("star_products").select("id,company_name,product_name,model_number")
+  ]);
+  if(br.error)throw br.error;if(pr.error)throw pr.error;
+  const branchMap=Object.fromEntries((br.data||[]).map(x=>[x.id,x.branch_name]));
+  const productMap=Object.fromEntries((pr.data||[]).map(x=>[x.id,[x.company_name,x.product_name,x.model_number].filter(Boolean).join(" / ")]));
+  const ids=rows.map(x=>x.id);
+  let items=[];
+  if(ids.length){
+   const ir=await db.from("star_purchase_items").select("purchase_id,product_id,quantity,unit_purchase_rate,line_total").in("purchase_id",ids);
+   if(ir.error)throw ir.error;items=ir.data||[];
+  }
+  const filtered=rows.filter(p=>{
+   const its=items.filter(i=>i.purchase_id===p.id);
+   const hay=[p.vendor_name,p.supplier_invoice_number,p.internal_reference,branchMap[p.branch_id],...its.map(i=>productMap[i.product_id])].join(" ").toLowerCase();
+   return hay.includes(term);
+  });
+  if(!filtered.length){target.textContent="اس تاریخ / سرچ کے مطابق کوئی خریداری نہیں ملی۔";return;}
+  target.innerHTML="";
+  filtered.forEach(p=>{
+   const card=document.createElement("div");card.className="purchase-line";
+   const title=document.createElement("h4");title.textContent=(p.purchase_date||"")+" | "+(p.vendor_name||"Vendor");
+   const meta=document.createElement("p");meta.textContent="Branch: "+(branchMap[p.branch_id]||"—")+" | Received: "+(p.received_date||"—")+" | Invoice: "+(p.supplier_invoice_number||"—")+" | Ref: "+(p.internal_reference||"—")+" | Payment: "+(p.payment_method||"—");
+   const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Product</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>";
+   const body=document.createElement("tbody");
+   items.filter(i=>i.purchase_id===p.id).forEach(i=>{
+    const tr=document.createElement("tr");
+    [productMap[i.product_id]||"Product",i.quantity,formatPurchaseMoney(i.unit_purchase_rate),formatPurchaseMoney(i.line_total)].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);});
+    body.appendChild(tr);
+   });
+   table.appendChild(body);
+   const total=document.createElement("strong");total.textContent="Invoice Total: "+formatPurchaseMoney(p.total_amount);
+   card.append(title,meta,table,total);
+   if(p.remarks){const note=document.createElement("p");note.textContent="Remarks: "+p.remarks;card.appendChild(note);}
+   target.appendChild(card);
+  });
+ }catch(e){target.textContent="Purchase history error: "+e.message;}
+}
 async function loadStockMovementHistory(view){
+ if(view==="purchase"){return loadStockPurchaseHistory();}
  const targetIds={purchase:"stockPurchaseHistory",manual:"stockManualHistory",transfer:"stockTransferHistory",returns:"stockReturnHistory",ledger:"stockLedgerHistory"};
  const target=document.getElementById(targetIds[view]||targetIds.ledger);if(!target||!db)return;
  const dateIds={purchase:"stockPurchaseDate",manual:"stockManualDate",transfer:"stockTransferDate",returns:"stockReturnDate"};
@@ -2064,7 +2122,7 @@ function printStockView(view, title) {
 }
 
 function searchStockHistoryNotice(view) {
- if(["purchase","manual","transfer","returns","ledger"].includes(view)){loadStockMovementHistory(view);return;}
+ if(view==="purchase"){loadStockPurchaseHistory();return;} if(["manual","transfer","returns","ledger"].includes(view)){loadStockMovementHistory(view);return;}
  if(view==="reports"){loadStockBranchReport();return;}
 }
 function filterCurrentStockRows() {
@@ -2126,6 +2184,10 @@ async function loadStockManagementData() {
     if(window.starCurrentUserRole!=="super_admin"&&window.starSelectedBranchId)el.value=window.starSelectedBranchId;
   });
   const today= new Date().toLocaleDateString("en-CA");
+  const firstDay=today.slice(0,8)+"01";
+  ["purchaseHistoryFrom"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=firstDay;});
+  ["purchaseHistoryTo"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=today;});
+
   ["stockPurchaseDate","stockPurchaseReceivedDate","stockManualDate","stockTransferDate","stockReturnDate","stockSerialDate"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=today;});
   const productSelect = document.getElementById("stockManagerProduct");
   if (productSelect) {
@@ -2145,7 +2207,7 @@ async function loadStockManagementData() {
   const rd=document.getElementById("stockReportDate"); if(rd&&!rd.value) rd.value=new Date().toLocaleDateString("en-CA");
   const cd=document.getElementById("stockCurrentDate"); if(cd&&!cd.value) cd.value=new Date().toLocaleDateString("en-CA");
   if(!document.querySelector("#stockPurchaseLines .purchase-line"))addStockPurchaseLine();
-  await Promise.all([loadStockCurrentSummary(), loadStockManagerSerialList(), loadStockBranchReport(),loadStockLedgerHistory(),loadStockMovementHistory("purchase"),loadStockMovementHistory("manual"),loadStockMovementHistory("transfer"),loadStockMovementHistory("returns")]);
+  await Promise.all([loadStockCurrentSummary(), loadStockManagerSerialList(), loadStockBranchReport(),loadStockLedgerHistory(),loadStockPurchaseHistory(),loadStockMovementHistory("manual"),loadStockMovementHistory("transfer"),loadStockMovementHistory("returns")]);
 }
 
 async function loadStockCurrentSummary() {
