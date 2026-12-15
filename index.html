@@ -99,6 +99,7 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 .purchase-remove-button{width:auto;background:#b42318;padding:8px 12px;margin-top:4px}
 .purchase-total{text-align:right;font-size:17px;padding:12px;background:#e8f5ef;border-radius:8px;margin:12px 0}
 @media(max-width:600px){.purchase-lines-heading{align-items:stretch;flex-direction:column}.purchase-add-button{width:100%}}
+.purchase-serial-holder{margin-top:10px}.purchase-serial-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.purchase-add-serial{width:auto;padding:7px 12px;background:#155e48}.purchase-serial-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px}.purchase-serial-entry{display:flex;gap:5px;align-items:center}.purchase-serial-entry input{flex:1;min-width:0;padding:9px}.purchase-serial-delete{width:auto;padding:7px 11px;background:#b42318}.purchase-history-serials{font-size:12px;line-height:1.7;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -219,7 +220,7 @@ FORGOT PASSWORD?
  <div class="stock-entry-grid">
   <label>From Date<input type="date" id="purchaseHistoryFrom"></label>
   <label>To Date<input type="date" id="purchaseHistoryTo"></label>
-  <label>Search Vendor / Invoice / Product<input type="search" id="stockPurchaseSearch" placeholder="نام، انوائس یا پروڈکٹ"></label>
+  <label>Search Bill No. / Vendor / Product<input type="search" id="stockPurchaseSearch" placeholder="PUR bill number, vendor, invoice or product"></label>
  </div>
  <button type="button" onclick="loadStockPurchaseHistory()">SEARCH HISTORY</button>
  <button type="button" onclick='printStockView("purchase","PURCHASE HISTORY")'>PRINT / SAVE PDF</button>
@@ -2046,13 +2047,14 @@ async function loadStockPurchaseHistory(){
   invoices.forEach(p=>{
    const card=document.createElement("div");card.className="purchase-line";
    const title=document.createElement("h4");title.textContent=(p.purchase_date||"")+" | "+(p.vendor_name||"Vendor");
-   const meta=document.createElement("p");meta.textContent="Branch: "+(p.branch_name||"—")+" | Received: "+(p.received_date||"—")+" | Vendor Invoice: "+(p.supplier_invoice_number||"—")+" | Ref: "+(p.internal_reference||"—")+" | Payment: "+(p.payment_method||"—");
+   const meta=document.createElement("p");meta.textContent="BILL NO: "+(p.internal_reference||"—")+" | Branch: "+(p.branch_name||"—")+" | RECEIVED: "+(p.received_date||"—")+" | Vendor Invoice: "+(p.supplier_invoice_number||"—")+" | Payment: "+(p.payment_method||"—");
    const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Company</th><th>Product</th><th>Model</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>";
    const body=document.createElement("tbody");
    (p.items||[]).forEach(i=>{
     const tr=document.createElement("tr");
     [i.company_name||"—",i.product_name||"—",i.model_number||"—",i.quantity,formatPurchaseMoney(i.unit_purchase_rate),formatPurchaseMoney(i.line_total)].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.appendChild(td);});
     body.appendChild(tr);
+    if(Array.isArray(i.serials)&&i.serials.length){const serialTr=document.createElement("tr");const serialTd=document.createElement("td");serialTd.colSpan=6;const serialBox=document.createElement("div");serialBox.className="purchase-history-serials";serialBox.textContent="Serials: "+i.serials.map(x=>x.serial_number+" ["+(String(x.status||"").toLowerCase()==="available"?"AVAILABLE":"SOLD / "+x.status)+"]").join(" | ");serialTd.appendChild(serialBox);serialTr.appendChild(serialTd);body.appendChild(serialTr);}
    });
    table.appendChild(body);
    const total=document.createElement("strong");total.textContent="Invoice Total: "+formatPurchaseMoney(p.total_amount);
@@ -2315,47 +2317,42 @@ function updateStockPurchaseTotal(){
  const target=document.getElementById("stockPurchaseTotal");
  if(target)target.textContent=formatPurchaseMoney(total);
 }
+function renderPurchaseSerialInputs(row,count){
+ const holder=row.querySelector(".purchase-serial-holder");if(!holder)return;
+ const product=(window.starPurchaseProducts||[]).find(p=>p.id===row.querySelector(".purchase-product")?.value);
+ if(!product?.track_serial){holder.style.display="none";holder.innerHTML="";return;}
+ holder.style.display="block";
+ holder.innerHTML='<div class="purchase-serial-head"><b>IMEI / SERIAL NUMBERS</b><button type="button" class="purchase-add-serial">+ ADD SERIAL</button></div><div class="purchase-serial-list"></div>';
+ const list=holder.querySelector(".purchase-serial-list");
+ const add=(value="")=>{const wrap=document.createElement("div");wrap.className="purchase-serial-entry";const input=document.createElement("input");input.type="text";input.className="purchase-serial-input";input.placeholder="Enter IMEI / Serial Number";input.value=value;const del=document.createElement("button");del.type="button";del.textContent="×";del.className="purchase-serial-delete";del.onclick=()=>{wrap.remove();row.querySelector(".purchase-qty").value=list.children.length;updateStockPurchaseTotal();};wrap.append(input,del);list.appendChild(wrap);};
+ for(let n=0;n<count;n++)add();
+ holder.querySelector(".purchase-add-serial").onclick=()=>{add();row.querySelector(".purchase-qty").value=list.children.length;updateStockPurchaseTotal();};
+}
 function updateStockPurchaseLineSerial(row){
  const productId=row.querySelector(".purchase-product")?.value;
  const product=(window.starPurchaseProducts||[]).find(p=>p.id===productId);
  row.querySelector(".purchase-company").value=product?.company_name||"";
  row.querySelector(".purchase-model").value=product?.model_number||"";
- const holder=row.querySelector(".purchase-serial-holder");
- if(!holder)return;
- if(product?.track_serial){
-  holder.style.display="block";
-  holder.innerHTML='<label>Serial Number / IMEI (one per unit, one per line)<textarea class="purchase-serials" placeholder="Enter each IMEI / serial on a new line"></textarea></label>';
- }else{holder.style.display="none";holder.innerHTML="";}
+ if(product?.track_serial)renderPurchaseSerialInputs(row,Math.max(1,Number(row.querySelector(".purchase-qty")?.value||1)));
+ else{const holder=row.querySelector(".purchase-serial-holder");if(holder){holder.style.display="none";holder.innerHTML="";}}
 }
 function addStockPurchaseLine(){
  const holder=document.getElementById("stockPurchaseLines");if(!holder)return;
  const row=document.createElement("div");row.className="purchase-line";
  const grid=document.createElement("div");grid.className="purchase-line-grid";
- function field(labelText,cls,type,placeholder,readonly){
-  const label=document.createElement("label");label.textContent=labelText;
-  const input=document.createElement(type==="select"?"select":"input");
-  if(type!=="select"){input.type=type||"text";input.placeholder=placeholder||"";}
-  if(cls)input.className=cls;if(readonly)input.readOnly=true;
-  label.appendChild(input);grid.appendChild(label);return input;
- }
- const company=field("Company","purchase-company","text","Auto",true);
- const productSelect=field("Product","purchase-product","select");
- const first=document.createElement("option");first.value="";first.textContent="Select Product";productSelect.appendChild(first);
- (window.starPurchaseProducts||[]).forEach(p=>{
-  const o=document.createElement("option");o.value=p.id;o.textContent=p.product_name+(p.track_serial?" (IMEI)":"");productSelect.appendChild(o);
- });
- const model=field("Model","purchase-model","text","Auto",true);
+ function field(labelText,cls,type,placeholder,readonly){const label=document.createElement("label");label.textContent=labelText;const input=document.createElement(type==="select"?"select":"input");if(type!=="select"){input.type=type||"text";input.placeholder=placeholder||"";}if(cls)input.className=cls;if(readonly)input.readOnly=true;label.appendChild(input);grid.appendChild(label);return input;}
+ field("Company","purchase-company","text","Auto",true);
+ const productSelect=field("Product","purchase-product","select");const first=document.createElement("option");first.value="";first.textContent="Select Product";productSelect.appendChild(first);
+ (window.starPurchaseProducts||[]).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.product_name+(p.track_serial?" (IMEI)":"");productSelect.appendChild(o);});
+ field("Model","purchase-model","text","Auto",true);
  const qty=field("Qty","purchase-qty","number","1");qty.min="1";qty.step="1";qty.value="1";
  const rate=field("Purchase Rate","purchase-rate","number","Rate");rate.min="0";rate.step="0.01";
- const amount=field("Amount","purchase-amount","text","Rs 0",true);
- const remove=document.createElement("button");remove.type="button";remove.className="purchase-remove-button";remove.textContent="Delete";
- remove.onclick=()=>{row.remove();updateStockPurchaseTotal();};
- grid.appendChild(remove);
- const serialHolder=document.createElement("div");serialHolder.className="purchase-serial-holder";
- row.append(grid,serialHolder);holder.appendChild(row);
+ field("Amount","purchase-amount","text","Rs 0",true);
+ const remove=document.createElement("button");remove.type="button";remove.className="purchase-remove-button";remove.textContent="Delete";remove.onclick=()=>{row.remove();updateStockPurchaseTotal();};grid.appendChild(remove);
+ const serialHolder=document.createElement("div");serialHolder.className="purchase-serial-holder";row.append(grid,serialHolder);holder.appendChild(row);
  productSelect.onchange=()=>updateStockPurchaseLineSerial(row);
- qty.oninput=updateStockPurchaseTotal;rate.oninput=updateStockPurchaseTotal;
- updateStockPurchaseTotal();
+ qty.oninput=()=>{const product=(window.starPurchaseProducts||[]).find(p=>p.id===productSelect.value);if(product?.track_serial){const current=row.querySelector(".purchase-serial-list")?.children.length||0;const wanted=Math.max(1,Math.min(500,Number(qty.value)||1));if(wanted!==current)renderPurchaseSerialInputs(row,wanted);}updateStockPurchaseTotal();};
+ rate.oninput=updateStockPurchaseTotal;updateStockPurchaseTotal();
 }
 async function saveStockPurchase(){
  const msg=document.getElementById("stockPurchaseMessage");
