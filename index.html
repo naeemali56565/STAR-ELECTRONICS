@@ -2374,8 +2374,7 @@ async function saveStockPurchase(){
    if(!product)throw Error("Select a product in line "+(index+1)+".");
    if(!Number.isInteger(qty)||qty<=0)throw Error("Quantity must be a whole number in line "+(index+1)+".");
    if(!Number.isFinite(rate)||rate<0)throw Error("Enter a valid purchase rate in line "+(index+1)+".");
-   const serialText=row.querySelector(".purchase-serials")?.value||"";
-   const serials=serialText.split(/[\n,;]+/).map(v=>v.trim()).filter(Boolean);
+   const serials=[...row.querySelectorAll(".purchase-serial-input")].map(input=>input.value.trim()).filter(Boolean);
    if(product.track_serial&&serials.length!==qty){
     throw Error(product.product_name+": enter exactly "+qty+" serial/IMEI numbers.");
    }
