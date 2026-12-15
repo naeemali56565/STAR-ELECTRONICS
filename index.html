@@ -84,6 +84,15 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 .purchase-add-button{width:auto;padding:10px 14px;background:#123b32}
 .purchase-line{border:1px solid #dbe4ee;border-radius:10px;padding:12px;margin:10px 0;background:#fbfdff}
 .purchase-line-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.purchase-line{padding:10px;margin:9px 0}
+.purchase-line-grid{display:grid;grid-template-columns:1.05fr 1.15fr .9fr .55fr .85fr .9fr auto;gap:7px;align-items:end}
+.purchase-line label{min-width:0;font-size:12px}
+.purchase-line input,.purchase-line select{width:100%;min-width:0;box-sizing:border-box;padding:9px 7px}
+.purchase-line .purchase-company,.purchase-line .purchase-model{background:#f1f5f9;color:#334155}
+.purchase-line .purchase-amount{font-weight:700;background:#edf8f1}
+.purchase-line .purchase-remove-button{margin:0;padding:9px 10px;white-space:nowrap}
+@media(max-width:700px){.purchase-line{overflow-x:auto}.purchase-line-grid{min-width:760px}.purchase-line .purchase-remove-button{width:auto}}
+
 .purchase-line label{display:block;font-size:13px;font-weight:700}
 .purchase-line input,.purchase-line select,.purchase-line textarea{margin:5px 0 8px}
 .purchase-line textarea{width:100%;min-height:76px;padding:10px;border:1px solid #ccd5df;border-radius:8px;font:14px Arial}
@@ -2023,48 +2032,26 @@ async function searchStockSerialGlobally(){
 }
 
 async function loadStockPurchaseHistory(){
- const target=document.getElementById("stockPurchaseHistory");
- if(!target||!db)return;
- const from=stockField("purchaseHistoryFrom"),to=stockField("purchaseHistoryTo");
- const term=stockField("stockPurchaseSearch").toLowerCase();
+ const target=document.getElementById("stockPurchaseHistory");if(!target||!db)return;
+ const from=stockField("purchaseHistoryFrom")||null,to=stockField("purchaseHistoryTo")||null;
+ const term=stockField("stockPurchaseSearch").trim();
  if(from&&to&&from>to){target.textContent="From Date cannot be after To Date.";return;}
  target.textContent="Loading purchase invoices...";
  try{
-  let q=db.from("star_purchases").select("id,branch_id,purchase_date,received_date,vendor_name,supplier_invoice_number,internal_reference,payment_method,remarks,total_amount,created_at").order("purchase_date",{ascending:false}).order("created_at",{ascending:false});
-  if(from)q=q.gte("purchase_date",from);
-  if(to)q=q.lte("purchase_date",to);
-  const {data:headers,error}=await q;
+  const {data,error}=await db.rpc("get_star_purchase_history",{p_from:from,p_to:to,p_search:term||null});
   if(error)throw error;
-  const rows=headers||[];
-  const [br,pr]=await Promise.all([
-   db.from("star_branches").select("id,branch_name"),
-   db.from("star_products").select("id,company_name,product_name,model_number")
-  ]);
-  if(br.error)throw br.error;if(pr.error)throw pr.error;
-  const branchMap=Object.fromEntries((br.data||[]).map(x=>[x.id,x.branch_name]));
-  const productMap=Object.fromEntries((pr.data||[]).map(x=>[x.id,[x.company_name,x.product_name,x.model_number].filter(Boolean).join(" / ")]));
-  const ids=rows.map(x=>x.id);
-  let items=[];
-  if(ids.length){
-   const ir=await db.from("star_purchase_items").select("purchase_id,product_id,quantity,unit_purchase_rate,line_total").in("purchase_id",ids);
-   if(ir.error)throw ir.error;items=ir.data||[];
-  }
-  const filtered=rows.filter(p=>{
-   const its=items.filter(i=>i.purchase_id===p.id);
-   const hay=[p.vendor_name,p.supplier_invoice_number,p.internal_reference,branchMap[p.branch_id],...its.map(i=>productMap[i.product_id])].join(" ").toLowerCase();
-   return hay.includes(term);
-  });
-  if(!filtered.length){target.textContent="اس تاریخ / سرچ کے مطابق کوئی خریداری نہیں ملی۔";return;}
+  const invoices=Array.isArray(data)?data:[];
+  if(!invoices.length){target.textContent="اس تاریخ / سرچ کے مطابق کوئی خریداری نہیں ملی۔";return;}
   target.innerHTML="";
-  filtered.forEach(p=>{
+  invoices.forEach(p=>{
    const card=document.createElement("div");card.className="purchase-line";
    const title=document.createElement("h4");title.textContent=(p.purchase_date||"")+" | "+(p.vendor_name||"Vendor");
-   const meta=document.createElement("p");meta.textContent="Branch: "+(branchMap[p.branch_id]||"—")+" | Received: "+(p.received_date||"—")+" | Invoice: "+(p.supplier_invoice_number||"—")+" | Ref: "+(p.internal_reference||"—")+" | Payment: "+(p.payment_method||"—");
-   const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Product</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>";
+   const meta=document.createElement("p");meta.textContent="Branch: "+(p.branch_name||"—")+" | Received: "+(p.received_date||"—")+" | Vendor Invoice: "+(p.supplier_invoice_number||"—")+" | Ref: "+(p.internal_reference||"—")+" | Payment: "+(p.payment_method||"—");
+   const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Company</th><th>Product</th><th>Model</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>";
    const body=document.createElement("tbody");
-   items.filter(i=>i.purchase_id===p.id).forEach(i=>{
+   (p.items||[]).forEach(i=>{
     const tr=document.createElement("tr");
-    [productMap[i.product_id]||"Product",i.quantity,formatPurchaseMoney(i.unit_purchase_rate),formatPurchaseMoney(i.line_total)].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);});
+    [i.company_name||"—",i.product_name||"—",i.model_number||"—",i.quantity,formatPurchaseMoney(i.unit_purchase_rate),formatPurchaseMoney(i.line_total)].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.appendChild(td);});
     body.appendChild(tr);
    });
    table.appendChild(body);
@@ -2321,7 +2308,9 @@ function formatPurchaseMoney(value){
 }
 function updateStockPurchaseTotal(){
  const total=[...document.querySelectorAll(".purchase-line")].reduce((sum,row)=>{
-  return sum + (Number(row.querySelector(".purchase-qty")?.value||0)*Number(row.querySelector(".purchase-rate")?.value||0));
+  const amount=Number(row.querySelector(".purchase-qty")?.value||0)*Number(row.querySelector(".purchase-rate")?.value||0);
+  const out=row.querySelector(".purchase-amount");if(out)out.value=formatPurchaseMoney(amount);
+  return sum+amount;
  },0);
  const target=document.getElementById("stockPurchaseTotal");
  if(target)target.textContent=formatPurchaseMoney(total);
@@ -2329,58 +2318,43 @@ function updateStockPurchaseTotal(){
 function updateStockPurchaseLineSerial(row){
  const productId=row.querySelector(".purchase-product")?.value;
  const product=(window.starPurchaseProducts||[]).find(p=>p.id===productId);
+ row.querySelector(".purchase-company").value=product?.company_name||"";
+ row.querySelector(".purchase-model").value=product?.model_number||"";
  const holder=row.querySelector(".purchase-serial-holder");
  if(!holder)return;
  if(product?.track_serial){
   holder.style.display="block";
   holder.innerHTML='<label>Serial Number / IMEI (one per unit, one per line)<textarea class="purchase-serials" placeholder="Enter each IMEI / serial on a new line"></textarea></label>';
- }else{
-  holder.style.display="none";
-  holder.innerHTML="";
- }
+ }else{holder.style.display="none";holder.innerHTML="";}
 }
 function addStockPurchaseLine(){
- const holder=document.getElementById("stockPurchaseLines");
- if(!holder)return;
- const row=document.createElement("div");
- row.className="purchase-line";
- const grid=document.createElement("div");
- grid.className="purchase-line-grid";
- const productLabel=document.createElement("label");
- productLabel.textContent="Product";
- const productSelect=document.createElement("select");
- productSelect.className="purchase-product";
- const placeholder=document.createElement("option");
- placeholder.value="";placeholder.textContent="Select Product";
- productSelect.appendChild(placeholder);
- (window.starPurchaseProducts||[]).forEach(product=>{
-  const option=document.createElement("option");
-  option.value=product.id;
-  option.textContent=(product.company_name?product.company_name+" | ":"")+product.product_name+(product.model_number?" - "+product.model_number:"")+(product.track_serial?" (IMEI)":"");
-  productSelect.appendChild(option);
+ const holder=document.getElementById("stockPurchaseLines");if(!holder)return;
+ const row=document.createElement("div");row.className="purchase-line";
+ const grid=document.createElement("div");grid.className="purchase-line-grid";
+ function field(labelText,cls,type,placeholder,readonly){
+  const label=document.createElement("label");label.textContent=labelText;
+  const input=document.createElement(type==="select"?"select":"input");
+  if(type!=="select"){input.type=type||"text";input.placeholder=placeholder||"";}
+  if(cls)input.className=cls;if(readonly)input.readOnly=true;
+  label.appendChild(input);grid.appendChild(label);return input;
+ }
+ const company=field("Company","purchase-company","text","Auto",true);
+ const productSelect=field("Product","purchase-product","select");
+ const first=document.createElement("option");first.value="";first.textContent="Select Product";productSelect.appendChild(first);
+ (window.starPurchaseProducts||[]).forEach(p=>{
+  const o=document.createElement("option");o.value=p.id;o.textContent=p.product_name+(p.track_serial?" (IMEI)":"");productSelect.appendChild(o);
  });
- productLabel.appendChild(productSelect);
- const qtyLabel=document.createElement("label");
- qtyLabel.textContent="Quantity";
- const qty=document.createElement("input");
- qty.type="number";qty.min="1";qty.step="1";qty.value="1";qty.className="purchase-qty";
- qtyLabel.appendChild(qty);
- const rateLabel=document.createElement("label");
- rateLabel.textContent="Unit Purchase Rate";
- const rate=document.createElement("input");
- rate.type="number";rate.min="0";rate.step="0.01";rate.placeholder="Purchase rate";rate.className="purchase-rate";
- rateLabel.appendChild(rate);
- grid.append(productLabel,qtyLabel,rateLabel);
- const serialHolder=document.createElement("div");
- serialHolder.className="purchase-serial-holder";
- const remove=document.createElement("button");
- remove.type="button";remove.className="purchase-remove-button";remove.textContent="REMOVE PRODUCT";
+ const model=field("Model","purchase-model","text","Auto",true);
+ const qty=field("Qty","purchase-qty","number","1");qty.min="1";qty.step="1";qty.value="1";
+ const rate=field("Purchase Rate","purchase-rate","number","Rate");rate.min="0";rate.step="0.01";
+ const amount=field("Amount","purchase-amount","text","Rs 0",true);
+ const remove=document.createElement("button");remove.type="button";remove.className="purchase-remove-button";remove.textContent="Delete";
  remove.onclick=()=>{row.remove();updateStockPurchaseTotal();};
- row.append(grid,serialHolder,remove);
- holder.appendChild(row);
+ grid.appendChild(remove);
+ const serialHolder=document.createElement("div");serialHolder.className="purchase-serial-holder";
+ row.append(grid,serialHolder);holder.appendChild(row);
  productSelect.onchange=()=>updateStockPurchaseLineSerial(row);
- qty.oninput=updateStockPurchaseTotal;
- rate.oninput=updateStockPurchaseTotal;
+ qty.oninput=updateStockPurchaseTotal;rate.oninput=updateStockPurchaseTotal;
  updateStockPurchaseTotal();
 }
 async function saveStockPurchase(){
