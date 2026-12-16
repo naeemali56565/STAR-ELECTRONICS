@@ -2363,19 +2363,11 @@ async function saveStockManagerSerials() {
   const {data,error} = await db.rpc("add_star_stock_serials",{p_branch_id:branchId,p_product_id:productId,p_serial_numbers:serials});
   if (error) { message.textContent = "Save error: " + error.message; return; }
   const savedCount=Number(data||0);
-  const movementWarnings=[];
-  for(const serial of serials){
-    const {error:movementError}=await db.rpc("star_record_stock_movement",{
-      p_movement_date:stockField("stockSerialDate")||new Date().toLocaleDateString("en-CA"),
-      p_branch_id:branchId,p_product_id:productId,p_movement_type:"opening",
-      p_quantity:1,p_reference_no:"SERIAL-OPENING",p_notes:"Opening stock from Serial / IMEI entry",
-      p_related_branch_id:null,p_serial_number:serial
-    });
-    if(movementError)movementWarnings.push(movementError.message);
-  }
-  message.textContent = savedCount + " serial(s) added." + (movementWarnings.length ? " Ledger warning: "+movementWarnings.join("; ") : "");
+  // add_star_stock_serials already writes one IN movement per serial.
+  // Do not create a second opening movement here or stock history will double-count.
+  message.textContent = savedCount + " serial(s) added successfully. Stock ledger updated.";
   box.value = "";
-  await Promise.all([loadStockManagerSerialList(),loadStockCurrentSummary()]);
+  await Promise.all([loadStockManagerSerialList(),loadStockCurrentSummary(),loadStockBranchReport(),loadStockLedgerHistory()]);
 }
 
 async function recordStarSaleStockMovements(branchId,items,accountNumber,saleDate){
