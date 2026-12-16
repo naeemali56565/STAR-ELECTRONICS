@@ -2039,27 +2039,71 @@ async function loadStockPurchaseHistory(){
  if(from&&to&&from>to){target.textContent="From Date cannot be after To Date.";return;}
  target.textContent="Loading purchase invoices...";
  try{
-  const {data,error}=await db.rpc("get_star_purchase_history",{p_from:from,p_to:to,p_search:term||null});
+  const [{data,error},{data:role,error:roleError}]=await Promise.all([
+   db.rpc("get_star_purchase_history",{p_from:from,p_to:to,p_search:term||null}),
+   db.rpc("current_user_role")
+  ]);
   if(error)throw error;
+  if(roleError)throw roleError;
   const invoices=Array.isArray(data)?data:[];
   if(!invoices.length){target.textContent="اس تاریخ / سرچ کے مطابق کوئی خریداری نہیں ملی۔";return;}
   target.innerHTML="";
   invoices.forEach(p=>{
    const card=document.createElement("div");card.className="purchase-line";
-   const title=document.createElement("h4");title.textContent=(p.purchase_date||"")+" | "+(p.vendor_name||"Vendor");
-   const meta=document.createElement("p");meta.textContent="BILL NO: "+(p.internal_reference||"—")+" | Branch: "+(p.branch_name||"—")+" | RECEIVED: "+(p.received_date||"—")+" | Vendor Invoice: "+(p.supplier_invoice_number||"—")+" | Payment: "+(p.payment_method||"—");
-   const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Company</th><th>Product</th><th>Model</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>";
+   const cancelled=String(p.status||"active").toLowerCase()!=="active";
+   const title=document.createElement("h4");
+   title.textContent=(p.purchase_date||"")+" | "+(p.vendor_name||"Vendor")+(cancelled?" | CANCELLED":"");
+   if(cancelled)title.style.color="#b42318";
+   const meta=document.createElement("p");
+   meta.textContent="BILL NO: "+(p.internal_reference||"—")+" | Branch: "+(p.branch_name||"—")+" | RECEIVED: "+(p.received_date||"—")+" | Vendor Invoice: "+(p.supplier_invoice_number||"—")+" | Payment: "+(p.payment_method||"—")+" | Status: "+(p.status||"active");
+   const table=document.createElement("table");table.style.width="100%";
+   table.innerHTML="<thead><tr><th>Company</th><th>Product</th><th>Model</th><th>Qty</th><th>Rate</th><th>Amount</th><th>Status</th></tr></thead>";
    const body=document.createElement("tbody");
    (p.items||[]).forEach(i=>{
     const tr=document.createElement("tr");
-    [i.company_name||"—",i.product_name||"—",i.model_number||"—",i.quantity,formatPurchaseMoney(i.unit_purchase_rate),formatPurchaseMoney(i.line_total)].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.appendChild(td);});
+    [i.company_name||"—",i.product_name||"—",i.model_number||"—",i.quantity,formatPurchaseMoney(i.unit_purchase_rate),formatPurchaseMoney(i.line_total),i.is_voided?"REMOVED":"ACTIVE"].forEach(v=>{
+     const td=document.createElement("td");td.textContent=String(v??"");if(i.is_voided){td.style.color="#b42318";td.style.textDecoration="line-through";}tr.appendChild(td);
+    });
     body.appendChild(tr);
-    if(Array.isArray(i.serials)&&i.serials.length){const serialTr=document.createElement("tr");const serialTd=document.createElement("td");serialTd.colSpan=6;const serialBox=document.createElement("div");serialBox.className="purchase-history-serials";serialBox.textContent="Serials: "+i.serials.map(x=>x.serial_number+" ["+(String(x.status||"").toLowerCase()==="available"?"AVAILABLE":"SOLD / "+x.status)+"]").join(" | ");serialTd.appendChild(serialBox);serialTr.appendChild(serialTd);body.appendChild(serialTr);}
+    if(Array.isArray(i.serials)&&i.serials.length){
+     const serialTr=document.createElement("tr"),serialTd=document.createElement("td"),serialBox=document.createElement("div");
+     serialTd.colSpan=7;serialBox.className="purchase-history-serials";
+     serialBox.textContent="Serials: "+i.serials.map(x=>x.serial_number+" ["+(String(x.status||"").toLowerCase()==="available"?"AVAILABLE":String(x.status||"").toUpperCase())+"]").join(" | ");
+     serialTd.appendChild(serialBox);serialTr.appendChild(serialTd);body.appendChild(serialTr);
+    }
    });
    table.appendChild(body);
    const total=document.createElement("strong");total.textContent="Invoice Total: "+formatPurchaseMoney(p.total_amount);
    card.append(title,meta,table,total);
    if(p.remarks){const note=document.createElement("p");note.textContent="Remarks: "+p.remarks;card.appendChild(note);}
+   if(role==="super_admin"&&!cancelled){
+    const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="8px";actions.style.flexWrap="wrap";actions.style.marginTop="10px";
+    const edit=document.createElement("button");edit.type="button";edit.textContent="EDIT BILL DETAILS";edit.style.width="auto";edit.style.background="#155e48";
+    edit.onclick=async()=>{
+     const purchaseDate=prompt("Purchase Date (YYYY-MM-DD):",p.purchase_date||"");if(purchaseDate===null)return;
+     const receivedDate=prompt("Stock Received Date (YYYY-MM-DD):",p.received_date||"");if(receivedDate===null)return;
+     const vendor=prompt("Vendor Name:",p.vendor_name||"");if(vendor===null)return;
+     const invoice=prompt("Supplier Invoice Number:",p.supplier_invoice_number||"");if(invoice===null)return;
+     const method=prompt("Payment Method:",p.payment_method||"Cash");if(method===null)return;
+     const remarks=prompt("Remarks:",p.remarks||"");if(remarks===null)return;
+     if(!vendor.trim()){alert("Vendor Name is required.");return;}
+     try{
+      const {error}=await db.rpc("edit_star_purchase",{p_purchase_id:p.id,p_purchase_date:purchaseDate,p_received_date:receivedDate,p_vendor_name:vendor.trim(),p_supplier_invoice_number:invoice.trim()||null,p_payment_method:method.trim()||null,p_remarks:remarks.trim()||null});
+      if(error)throw error;alert("Purchase bill details updated.");await loadStockPurchaseHistory();
+     }catch(e){alert("Edit Error: "+e.message);}
+    };
+    const cancel=document.createElement("button");cancel.type="button";cancel.textContent="CANCEL PURCHASE";cancel.style.width="auto";cancel.style.background="#b42318";
+    cancel.onclick=async()=>{
+     const reason=prompt("Enter reason for cancelling this purchase:");if(reason===null)return;
+     if(!reason.trim()){alert("Cancellation reason is required.");return;}
+     if(!confirm("Cancel this complete purchase invoice? Stock will be reversed only if sufficient available stock remains, and used/sold serials will block cancellation."))return;
+     try{
+      const {error}=await db.rpc("cancel_star_purchase",{p_purchase_id:p.id,p_reason:reason.trim()});
+      if(error)throw error;alert("Purchase cancelled successfully.");await refreshStockViews();
+     }catch(e){alert("Cancellation blocked: "+e.message);}
+    };
+    actions.append(edit,cancel);card.appendChild(actions);
+   }
    target.appendChild(card);
   });
  }catch(e){target.textContent="Purchase history error: "+e.message;}
