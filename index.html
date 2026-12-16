@@ -2421,11 +2421,12 @@ function renderPurchaseSerialInputs(row,count){
  const holder=row.querySelector(".purchase-serial-holder");if(!holder)return;
  const product=(window.starPurchaseProducts||[]).find(p=>p.id===row.querySelector(".purchase-product")?.value);
  if(!product?.track_serial){holder.style.display="none";holder.innerHTML="";return;}
+ const existing=[...holder.querySelectorAll(".purchase-serial-input")].map(input=>input.value);
  holder.style.display="block";
  holder.innerHTML='<div class="purchase-serial-head"><b>IMEI / SERIAL NUMBERS</b><button type="button" class="purchase-add-serial">+ ADD SERIAL</button></div><div class="purchase-serial-list"></div>';
  const list=holder.querySelector(".purchase-serial-list");
  const add=(value="")=>{const wrap=document.createElement("div");wrap.className="purchase-serial-entry";const input=document.createElement("input");input.type="text";input.className="purchase-serial-input";input.placeholder="Enter IMEI / Serial Number";input.value=value;const del=document.createElement("button");del.type="button";del.textContent="×";del.className="purchase-serial-delete";del.onclick=()=>{wrap.remove();row.querySelector(".purchase-qty").value=list.children.length;updateStockPurchaseTotal();};wrap.append(input,del);list.appendChild(wrap);};
- for(let n=0;n<count;n++)add();
+ for(let n=0;n<count;n++)add(existing[n]||"");
  holder.querySelector(".purchase-add-serial").onclick=()=>{add();row.querySelector(".purchase-qty").value=list.children.length;updateStockPurchaseTotal();};
 }
 function updateStockPurchaseLineSerial(row){
