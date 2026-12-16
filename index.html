@@ -2141,6 +2141,21 @@ async function loadStockPurchaseHistory(){
     };
     const editProducts=document.createElement("button");editProducts.type="button";editProducts.textContent="EDIT PRODUCTS / QTY / RATE / SERIALS";editProducts.style.width="auto";editProducts.style.background="#1d4ed8";
     editProducts.onclick=()=>editStockPurchaseProducts(p);
+    const removeProduct=document.createElement("button");removeProduct.type="button";removeProduct.textContent="REMOVE PRODUCT";removeProduct.style.width="auto";removeProduct.style.background="#b45309";
+    removeProduct.onclick=async()=>{
+     const active=(p.items||[]).filter(i=>!i.is_voided);
+     if(!active.length){alert("No active product lines.");return;}
+     const choices=active.map((i,n)=>(n+1)+". "+i.product_name+" | Qty: "+i.quantity+" | "+(i.model_number||"")).join("\\n");
+     const pick=prompt("Select product line number to remove:\\n"+choices);if(pick===null)return;
+     const item=active[Number(pick)-1];if(!item){alert("Invalid product selection.");return;}
+     const reason=prompt("Reason for removing "+item.product_name+":");if(reason===null)return;
+     if(!reason.trim()){alert("Removal reason is required.");return;}
+     if(!confirm("Remove this product line? Stock will be reversed only when the quantity and serials are still available."))return;
+     try{
+      const {error}=await db.rpc("remove_star_purchase_item",{p_purchase_item_id:item.id,p_reason:reason.trim()});
+      if(error)throw error;alert("Product line removed. Audit history retained.");await refreshStockViews();
+     }catch(e){alert("Product removal blocked: "+e.message);}
+    };
     const cancel=document.createElement("button");cancel.type="button";cancel.textContent="CANCEL PURCHASE";cancel.style.width="auto";cancel.style.background="#b42318";
     cancel.onclick=async()=>{
      const reason=prompt("Enter reason for cancelling this purchase:");if(reason===null)return;
@@ -2151,7 +2166,7 @@ async function loadStockPurchaseHistory(){
       if(error)throw error;alert("Purchase cancelled successfully.");await refreshStockViews();
      }catch(e){alert("Cancellation blocked: "+e.message);}
     };
-    actions.append(edit,editProducts,cancel);card.appendChild(actions);
+    actions.append(edit,editProducts,removeProduct,cancel);card.appendChild(actions);
    }
    target.appendChild(card);
   });
