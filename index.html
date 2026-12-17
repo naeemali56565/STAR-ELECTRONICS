@@ -261,7 +261,7 @@ FORGOT PASSWORD?
         <div id="stockViewCurrent" class="stock-view card">
           <h3>📦 CURRENT STOCK</h3>
           <p>Serial / IMEI tracked stock from the existing stock database.</p>
-          <div class="stock-stock-filters"><div class="stock-history-tools"><label>Report Date</label><input type="date" id="stockCurrentDate" onchange="loadStockCurrentSummary()"><label>Find Product</label><input type="search" id="stockCurrentSearch" placeholder="Search product / model" oninput="filterCurrentStockRows()"></div><button type="button" onclick="printStockView('current','BRANCH-WISE CURRENT STOCK REPORT')">PRINT / SAVE PDF</button><label><input type="checkbox" id="stockCurrentAllBranches" checked onchange="toggleStockAllBranches('current')"> ALL BRANCHES</label><label>Branch</label><select id="stockCurrentBranch" style="display:none"><option value="">Loading branches...</option></select><button type="button" onclick="loadStockCurrentSummary()">SHOW STOCK</button></div>
+          <div class="stock-stock-filters"><div class="stock-history-tools"><label>Report Date</label><input type="date" id="stockCurrentDate" onchange="loadStockCurrentSummary()"><label>Find Product</label><input type="search" id="stockCurrentSearch" placeholder="Search product / model" oninput="filterCurrentStockRows()"></div><button type="button" onclick="printCurrentStock()">PRINT / SAVE PDF</button><label><input type="checkbox" id="stockCurrentAllBranches" checked onchange="toggleStockAllBranches('current')"> ALL BRANCHES</label><label>Branch</label><select id="stockCurrentBranch" style="display:none"><option value="">Loading branches...</option></select><button type="button" onclick="loadStockCurrentSummary()">SHOW STOCK</button></div>
           <div id="stockCurrentSummary" class="stock-info">Stock summary will appear here.</div>
           <small>Note: This view counts units recorded in Serial / IMEI. Non-serial quantity stock will be connected after its stock ledger is added.</small>
         </div>
@@ -2246,8 +2246,8 @@ function printCurrentStock() {
   const target=document.getElementById("stockCurrentSummary");
   if(!target || !target.querySelector("table")) { alert("Please load Current Stock before printing."); return; }
   const popup=window.open("","_blank"); if(!popup) { alert("Please allow pop-ups to print the stock report."); return; }
-  const date=document.getElementById("stockCurrentDate")?.value || new Date().toLocaleDateString("en-CA");
-  const html='<!DOCTYPE html><html><head><title>Stock Report</title><style>body{font-family:Arial,sans-serif;padding:20px}table{width:100%;border-collapse:collapse;margin-top:15px}th,td{border:1px solid #999;padding:8px;text-align:left}th{background:#eef2f7}</style></head><body><h2>STOCK REPORT</h2><p>Report Date: '+date+'</p>'+target.innerHTML+'</body></html>';
+  const date=new Date().toLocaleDateString("en-GB");
+  const html='<!DOCTYPE html><html><head><title>Star Electronics - Available Stock</title><style>body{font-family:Arial,sans-serif;padding:20px;color:#111}h2{text-align:center;margin-bottom:4px}p{text-align:center;margin-top:4px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #777;padding:9px;text-align:left}th{background:#eef2f7}@media print{body{padding:5mm}}</style></head><body><h2>STAR ELECTRONICS</h2><p>REMAINING AVAILABLE STOCK REPORT</p><p>Report Date: '+date+'</p>'+target.innerHTML+'</body></html>';
   starWritePrintDocument(popup.document,html); popup.document.close(); popup.focus(); setTimeout(()=>popup.print(),400);
 }
 
@@ -2326,19 +2326,52 @@ async function loadStockCurrentSummary() {
  const target=document.getElementById("stockCurrentSummary");if(!target||!db)return;
  const all=document.getElementById("stockCurrentAllBranches")?.checked&&window.starCurrentUserRole==="super_admin";
  const branchId=document.getElementById("stockCurrentBranch")?.value||null;
- const date=document.getElementById("stockCurrentDate")?.value||new Date().toLocaleDateString("en-CA");
- target.textContent="Loading current stock from Stock Ledger...";
- const {data,error}=await db.rpc("star_stock_report_as_of",{
-  p_report_date:date,p_all_branches:!!all,p_branch_id:all?null:branchId
- });
- if(error){target.textContent="Stock load error: "+error.message;return;}
+ const date=new Date().toLocaleDateString("en-CA");
  const term=(document.getElementById("stockCurrentSearch")?.value||"").trim().toLowerCase();
- const rows=(data||[]).filter(x=>[x.branch_name,x.product_name,x.model_number].join(" ").toLowerCase().includes(term));
- if(!rows.length){target.textContent="No stock movement recorded for this date. Enter Opening Stock to establish inventory.";return;}
- const caption=document.createElement("p");caption.textContent="Stock as of "+date+" | Branches: "+new Set(rows.map(x=>x.branch_id)).size+" | Product rows: "+rows.length;
- const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Branch</th><th>Product / Model</th><th>Total In</th><th>Total Out</th><th>Available Balance</th></tr></thead>";
+ target.textContent="Loading remaining available stock...";
+ const [{data:ledger,error:ledgerError},{data:products,error:productsError},{data:branches,error:branchesError}]=await Promise.all([
+  db.rpc("star_stock_report_as_of",{p_report_date:date,p_all_branches:!!all,p_branch_id:all?null:branchId}),
+  db.from("star_products").select("id,company_name,product_name,model_number,track_serial").order("product_name"),
+  db.from("star_branches").select("id,branch_name").order("branch_name")
+ ]);
+ if(ledgerError||productsError||branchesError){target.textContent="Stock load error: "+(ledgerError||productsError||branchesError).message;return;}
+ const productMap=new Map((products||[]).map(p=>[p.id,p]));
+ const branchMap=new Map((branches||[]).map(b=>[b.id,b.branch_name]));
+ const rowsByKey=new Map();
+ (ledger||[]).forEach(x=>{
+  const p=productMap.get(x.product_id);
+  if(p&&p.track_serial)return;
+  const qty=Number(x.balance||0);
+  if(qty<=0)return;
+  rowsByKey.set(x.branch_id+"|"+x.product_id,{branch_id:x.branch_id,branch_name:x.branch_name,product_id:x.product_id,product_name:x.product_name,model_number:x.model_number,available:qty});
+ });
+ // Serial/IMEI-tracked products use the live available serial records as the source of truth.
+ // Fetch in pages so accounts with more than 1,000 serials are counted correctly.
+ let offset=0,serialRows=[];
+ while(true){
+  let query=db.from("star_product_serials").select("branch_id,product_id").eq("status","available").range(offset,offset+999);
+  if(!all&&branchId)query=query.eq("branch_id",branchId);
+  const {data,error}=await query;
+  if(error){target.textContent="Available serial load error: "+error.message;return;}
+  const page=data||[];serialRows=serialRows.concat(page);
+  if(page.length<1000)break;
+  offset+=1000;
+ }
+ const serialCounts=new Map();
+ serialRows.forEach(s=>{const key=s.branch_id+"|"+s.product_id;serialCounts.set(key,(serialCounts.get(key)||0)+1);});
+ serialCounts.forEach((qty,key)=>{
+  const [bId,pId]=key.split("|"),p=productMap.get(pId);
+  if(!p||!p.track_serial||qty<=0)return;
+  rowsByKey.set(key,{branch_id:bId,branch_name:branchMap.get(bId)||"Branch",product_id:pId,product_name:p.product_name,model_number:p.model_number,available:qty});
+ });
+ const rows=[...rowsByKey.values()].filter(x=>[x.branch_name,x.product_name,x.model_number].join(" ").toLowerCase().includes(term)).sort((a,b)=>(a.branch_name||"").localeCompare(b.branch_name||"")||(a.product_name||"").localeCompare(b.product_name||""));
+ if(!rows.length){target.textContent="No remaining available stock found for the selected branch.";return;}
+ const caption=document.createElement("p");
+ caption.textContent="Available stock now | Branches: "+new Set(rows.map(x=>x.branch_id)).size+" | Products: "+rows.length+" | Sold stock excluded";
+ const table=document.createElement("table");table.style.width="100%";
+ table.innerHTML="<thead><tr><th>Branch</th><th>Product / Model</th><th>Remaining Available Qty</th></tr></thead>";
  const body=document.createElement("tbody");
- rows.forEach(x=>{const tr=document.createElement("tr");[x.branch_name,x.product_name+(x.model_number?" / "+x.model_number:""),x.stock_in,x.stock_out,x.balance].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.appendChild(td);});body.appendChild(tr);});
+ rows.forEach(x=>{const tr=document.createElement("tr");[x.branch_name,x.product_name+(x.model_number?" / "+x.model_number:""),x.available].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.appendChild(td);});body.appendChild(tr);});
  table.appendChild(body);target.replaceChildren(caption,table);
 }
 async function loadStockManagerSerialList() {
