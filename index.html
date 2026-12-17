@@ -2594,7 +2594,7 @@ function updateStockTransferSerialCount(){
  const qty=Number(stockField("stockTransferQty")||0),selected=document.querySelectorAll(".stock-transfer-serial:checked").length,count=document.getElementById("stockTransferSerialCount");
  if(count)count.textContent="Selected: "+selected+" / Required: "+qty;
 }
-async async function saveStockTransfer(){
+async function saveStockTransfer(){
  const msg=document.getElementById("stockTransferMessage");
  let receiptWindow=null;
  try{
