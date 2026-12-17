@@ -1321,7 +1321,10 @@ if(salesResult.error || customersResult.error ||
 function showLogin(){
 document.getElementById("loginArea").style.display="block";
 document.getElementById("dashboard").style.display="none";
-document.getElementById("moduleArea").style.display="none";
+const moduleArea=document.getElementById("moduleArea");
+if(moduleArea)moduleArea.style.display="none";
+// Always hide standalone modules when no authenticated session is active.
+["newSaleModule","customerModule","employeesModule","recoveryModule","stockManagementModule","vpnModule","blockCnicModule","productsModule","expensesModule","reportsModule","settingsModule"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display="none";});
 document.getElementById("userRole").textContent="LOGIN";
 }
 
