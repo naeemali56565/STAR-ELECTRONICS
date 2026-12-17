@@ -2447,8 +2447,7 @@ function updateStockPurchaseLineSerial(row){
  const product=(window.starPurchaseProducts||[]).find(p=>p.id===productId);
  row.querySelector(".purchase-company").value=product?.company_name||"";
  row.querySelector(".purchase-model").value=product?.model_number||"";
- if(product)renderPurchaseSerialInputs(row,Math.max(1,Number(row.querySelector(".purchase-qty")?.value||1)));
- else{const holder=row.querySelector(".purchase-serial-holder");if(holder){holder.style.display="none";holder.innerHTML="";}}
+ renderPurchaseSerialInputs(row,Math.max(1,Number(row.querySelector(".purchase-qty")?.value||1)));
 }
 function addStockPurchaseLine(){
  const holder=document.getElementById("stockPurchaseLines");if(!holder)return;
@@ -2464,8 +2463,9 @@ function addStockPurchaseLine(){
  field("Line Total (Qty × Unit Rate)","purchase-amount","text","Auto calculated",true);
  const remove=document.createElement("button");remove.type="button";remove.className="purchase-remove-button";remove.textContent="Delete";remove.onclick=()=>{row.remove();updateStockPurchaseTotal();};grid.appendChild(remove);
  const serialHolder=document.createElement("div");serialHolder.className="purchase-serial-holder";row.append(grid,serialHolder);holder.appendChild(row);
+ renderPurchaseSerialInputs(row,1);
  productSelect.onchange=()=>updateStockPurchaseLineSerial(row);
- qty.oninput=()=>{if(productSelect.value){const current=row.querySelector(".purchase-serial-list")?.children.length||0;const wanted=Math.max(1,Math.min(500,Number(qty.value)||1));if(wanted!==current)renderPurchaseSerialInputs(row,wanted);}updateStockPurchaseTotal();};
+ qty.oninput=()=>{const current=row.querySelector(".purchase-serial-list")?.children.length||0;const wanted=Math.max(1,Math.min(500,Number(qty.value)||1));if(wanted!==current)renderPurchaseSerialInputs(row,wanted);updateStockPurchaseTotal();};
  rate.oninput=updateStockPurchaseTotal;updateStockPurchaseTotal();
 }
 async function saveStockPurchase(){
