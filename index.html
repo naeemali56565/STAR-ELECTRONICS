@@ -2571,6 +2571,7 @@ function openModule(name){
   }
 
   document.getElementById("dashboard").style.display="none";
+  hideAllAppModules();
   document.getElementById("moduleArea").style.display="block";
   
 const moduleTitle = document.getElementById("moduleTitle");
@@ -3104,18 +3105,27 @@ function printCollectionReport() {
   w.document.close();
 }
 
+function hideAllAppModules(){
+  ["newSaleModule","customerModule","employeesModule","recoveryModule","stockManagementModule","vpnModule","outstandingModule","blockCnicModule","collectionReportModule","productsModule","expensesModule","settingsModule"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.style.display="none";
+  });
+  const area=document.getElementById("moduleArea");
+  if(area)area.style.display="none";
+}
+
 function closeModule(){
+  hideAllAppModules();
   if(moduleHistoryActive){
+    moduleHistoryActive=false;
     history.back();
-  } else {
-    document.getElementById("moduleArea").style.display="none";
-    document.getElementById("dashboard").style.display="block";
   }
+  document.getElementById("dashboard").style.display="block";
 }
 
 window.addEventListener("popstate", function(){
   moduleHistoryActive = false;
-  document.getElementById("moduleArea").style.display="none";
+  hideAllAppModules();
   document.getElementById("dashboard").style.display="block";
 });
 
