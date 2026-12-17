@@ -2450,7 +2450,7 @@ function addStockPurchaseLine(){
  function field(labelText,cls,type,placeholder,readonly){const label=document.createElement("label");label.textContent=labelText;const input=document.createElement(type==="select"?"select":"input");if(type!=="select"){input.type=type||"text";input.placeholder=placeholder||"";}if(cls)input.className=cls;if(readonly)input.readOnly=true;label.appendChild(input);grid.appendChild(label);return input;}
  field("Company (Auto from Product Setup)","purchase-company","text","Select product first",true);
  const productSelect=field("Product","purchase-product","select");const first=document.createElement("option");first.value="";first.textContent="Select Product";productSelect.appendChild(first);
- (window.starPurchaseProducts||[]).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.product_name+(p.track_serial?" (IMEI)":"");productSelect.appendChild(o);});
+ (window.starPurchaseProducts||[]).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.product_name+(p.track_serial?" (SERIAL / IMEI REQUIRED)":"");productSelect.appendChild(o);});
  field("Model (Auto from Product Setup)","purchase-model","text","Select product first",true);
  const qty=field("Qty","purchase-qty","number","1");qty.min="1";qty.step="1";qty.value="1";
  const rate=field("Unit Purchase Rate (Per Piece)","purchase-rate","number","Enter rate per 1 piece (Rs)");rate.min="0";rate.step="0.01";
