@@ -1160,10 +1160,14 @@ let db = null;
 if(window.supabase &&
 SUPABASE_URL.startsWith("https://") &&
 SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY"){
-db = window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_ANON_KEY
-);
+  try {
+    db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
+  } catch (connectionError) {
+    console.error("Supabase initialization error:", connectionError);
+  }
 }
 
 window.login = async function(){
