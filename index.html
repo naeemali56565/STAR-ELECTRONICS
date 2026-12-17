@@ -271,7 +271,8 @@ FORGOT PASSWORD?
           <label>From Branch<select id="stockTransferFrom"></select></label>
           <label>To Branch<select id="stockTransferTo"></select></label>
           <label>Product<select id="stockTransferProduct"></select></label>
-          <label>Quantity<input id="stockTransferQty" type="number" min="0.01" step="0.01"></label>
+          <label>Quantity<input id="stockTransferQty" type="number" min="1" step="1"></label>
+          <div id="stockTransferSerialWrap" style="display:none;grid-column:1/-1;"><label>Available Serial / IMEI — required quantity ke mutabiq select karein</label><div id="stockTransferSerialList" class="stock-info">Pehle From Branch aur Product select karein.</div><small id="stockTransferSerialCount"></small></div>
           <label>Transfer Voucher<input id="stockTransferRef" placeholder="Optional voucher no."></label>
           <label>Remarks<input id="stockTransferNotes" placeholder="Notes"></label>
           </div>
@@ -2286,11 +2287,13 @@ async function loadStockManagementData() {
       if (id === "stockCurrentBranch") loadStockCurrentSummary();
       if (id === "stockReportBranch") loadStockBranchReport();
       if (id === "stockManagerBranch") loadStockManagerSerialList();
+      if (id === "stockTransferFrom") loadStockTransferSerials();
     };
   });
   ["stockPurchaseProduct","stockManualProduct","stockTransferProduct","stockReturnProduct"].forEach(id=>{
     const el=document.getElementById(id);if(!el)return;el.innerHTML='<option value="">Select Product</option>';
-    products.forEach(product=>{const option=document.createElement("option");option.value=product.id;option.textContent=product.product_name+(product.model_number?" - "+product.model_number:"");el.appendChild(option);});
+    products.forEach(product=>{const option=document.createElement("option");option.value=product.id;option.textContent=product.product_name+(product.model_number?" - "+product.model_number:"");if(id==="stockTransferProduct")option.dataset.trackSerial=String(!!product.track_serial);el.appendChild(option);});
+    if(id==="stockTransferProduct")el.onchange=loadStockTransferSerials;
   });
   ["stockPurchaseBranch","stockManualBranch","stockTransferFrom","stockTransferTo","stockReturnBranch"].forEach(id=>{
     const el=document.getElementById(id);if(!el)return;
@@ -2568,12 +2571,37 @@ async function saveStockManualEntry(){
  msg.textContent="Manual stock entry saved.";document.getElementById("stockManualQty").value="";await refreshStockViews();
  }catch(e){msg.textContent="Save error: "+e.message;}
 }
+async function loadStockTransferSerials(){
+ const wrap=document.getElementById("stockTransferSerialWrap"),list=document.getElementById("stockTransferSerialList"),count=document.getElementById("stockTransferSerialCount");
+ const branch=stockField("stockTransferFrom"),product=stockField("stockTransferProduct"),option=document.querySelector("#stockTransferProduct option:checked");
+ if(!wrap||!list)return;
+ if(!branch||!product||!option||option.dataset.trackSerial!=="true"){wrap.style.display="none";list.innerHTML="";return;}
+ wrap.style.display="block";list.textContent="Loading available serial numbers...";
+ const {data,error}=await db.from("star_product_serials").select("serial_number").eq("branch_id",branch).eq("product_id",product).eq("status","available").order("serial_number");
+ if(error){list.textContent="Serial load error: "+error.message;return;}
+ const rows=data||[];list.innerHTML="";
+ if(!rows.length){list.textContent="Is branch mein koi available serial nahi.";if(count)count.textContent="";return;}
+ rows.forEach(row=>{const label=document.createElement("label");label.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0;";const cb=document.createElement("input");cb.type="checkbox";cb.className="stock-transfer-serial";cb.value=row.serial_number;cb.addEventListener("change",updateStockTransferSerialCount);label.append(cb,document.createTextNode(row.serial_number));list.appendChild(label);});
+ updateStockTransferSerialCount();
+}
+function updateStockTransferSerialCount(){
+ const qty=Number(stockField("stockTransferQty")||0),selected=document.querySelectorAll(".stock-transfer-serial:checked").length,count=document.getElementById("stockTransferSerialCount");
+ if(count)count.textContent="Selected: "+selected+" / Required: "+qty;
+}
 async function saveStockTransfer(){
  const msg=document.getElementById("stockTransferMessage");
- try{const from=stockField("stockTransferFrom"),to=stockField("stockTransferTo"),product=stockField("stockTransferProduct"),qty=stockField("stockTransferQty");
- validateStockForm(from,product,qty);if(!to||to==="all"||to===from)throw Error("Choose a different receiving branch.");
- const {data,error}=await db.rpc("star_record_stock_transfer",{p_transfer_date:stockField("stockTransferDate")||new Date().toLocaleDateString("en-CA"),p_from_branch_id:from,p_to_branch_id:to,p_product_id:product,p_quantity:Number(qty),p_reference_no:stockField("stockTransferRef")||null,p_notes:stockField("stockTransferNotes")||null});
- if(error)throw error;msg.textContent="Transfer recorded successfully. Voucher: "+data;document.getElementById("stockTransferQty").value="";await refreshStockViews();
+ try{
+  const from=stockField("stockTransferFrom"),to=stockField("stockTransferTo"),product=stockField("stockTransferProduct"),qty=stockField("stockTransferQty");
+  validateStockForm(from,product,qty);if(!to||to==="all"||to===from)throw Error("Choose a different receiving branch.");
+  const option=document.querySelector("#stockTransferProduct option:checked"),isSerial=option&&option.dataset.trackSerial==="true";
+  const serials=Array.from(document.querySelectorAll(".stock-transfer-serial:checked")).map(x=>x.value);
+  if(isSerial&&serials.length!==Number(qty))throw Error("Quantity "+qty+" hai, isi quantity ke serial numbers select karein. Selected: "+serials.length);
+  if(!isSerial&&serials.length)throw Error("Serial selection is not applicable to this product.");
+  const {data,error}=await db.rpc("star_record_stock_transfer",{p_transfer_date:stockField("stockTransferDate")||new Date().toLocaleDateString("en-CA"),p_from_branch_id:from,p_to_branch_id:to,p_product_id:product,p_quantity:Number(qty),p_reference_no:stockField("stockTransferRef")||null,p_notes:stockField("stockTransferNotes")||null,p_serial_numbers:isSerial?serials:null});
+  if(error)throw error;
+  msg.textContent="Transfer recorded successfully. Voucher: "+data;
+  document.getElementById("stockTransferQty").value="";
+  await loadStockTransferSerials();await refreshStockViews();
  }catch(e){msg.textContent="Transfer error: "+e.message;}
 }
 async function saveStockReturn(){
