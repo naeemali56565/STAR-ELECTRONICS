@@ -2258,6 +2258,8 @@ async function loadStockManagementData() {
   }
   const branches = branchesResult.data || [];
   const products = productsResult.data || [];
+  // Keep Purchase Stock product dropdown in sync with the Products & Rates catalogue.
+  window.starPurchaseProducts = products;
   const branchSelects = ["stockCurrentBranch","stockManagerBranch","stockReportBranch","stockPurchaseBranch","stockManualBranch","stockTransferFrom","stockTransferTo","stockReturnBranch"];
   branchSelects.forEach(id => {
     const el = document.getElementById(id);
