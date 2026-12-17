@@ -2256,6 +2256,7 @@ function printCurrentStock() {
 
 async function loadStockManagementData() {
   if (!db) return;
+  const transferQty=document.getElementById("stockTransferQty");if(transferQty)transferQty.oninput=updateStockTransferSerialCount;
   const message = document.getElementById("stockManagerMessage");
   const [branchesResult, productsResult] = await Promise.all([
     db.from("star_branches").select("id,branch_name").order("branch_name"),
@@ -2575,8 +2576,10 @@ async function loadStockTransferSerials(){
  const wrap=document.getElementById("stockTransferSerialWrap"),list=document.getElementById("stockTransferSerialList"),count=document.getElementById("stockTransferSerialCount");
  const branch=stockField("stockTransferFrom"),product=stockField("stockTransferProduct"),option=document.querySelector("#stockTransferProduct option:checked");
  if(!wrap||!list)return;
- if(!branch||!product||!option||option.dataset.trackSerial!=="true"){wrap.style.display="none";list.innerHTML="";return;}
- wrap.style.display="block";list.textContent="Loading available serial numbers...";
+ if(!branch||!product||!option){wrap.style.display="block";list.textContent="Pehle From Branch aur Product select karein.";if(count)count.textContent="";return;}
+ wrap.style.display="block";
+ if(option.dataset.trackSerial!=="true"){list.textContent="Is product mein Serial / IMEI Tracking OFF hai. Products & Rates mein product edit karke 'Track Serial / IMEI' ON karein; phir yahan available serial numbers nazar aayenge.";if(count)count.textContent="";return;}
+ list.textContent="Loading available serial numbers...";
  const {data,error}=await db.from("star_product_serials").select("serial_number").eq("branch_id",branch).eq("product_id",product).eq("status","available").order("serial_number");
  if(error){list.textContent="Serial load error: "+error.message;return;}
  const rows=data||[];list.innerHTML="";
