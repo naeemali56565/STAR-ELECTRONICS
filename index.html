@@ -1067,6 +1067,8 @@ SAVE NEW SALE
     <input id="rateProductName" placeholder="Product name">
     <label>Model Number</label>
     <input id="rateModelNumber" placeholder="Model number">
+    <label style="display:flex;align-items:center;gap:8px;margin:10px 0;"><input id="rateTrackSerial" type="checkbox" style="width:auto;"> This product requires Serial Number / IMEI tracking</label>
+    <small>Enable for products where every piece has its own unique serial number or IMEI.</small>
     <label>Purchase Cost (Your Buying Cost)</label>
     <input id="rateProductCost" type="number" min="0" placeholder="Your purchase cost" oninput="updateProductProfitPreview()">
     <label>Cash Sale Price</label>
@@ -1374,7 +1376,8 @@ async function saveAllProductSetup() {
       company_name: document.getElementById("rateProductCompany").value.trim() || null,
       product_name: productName,
       model_number: document.getElementById("rateModelNumber").value.trim() || null,
-      product_cost: cost, cash_price: cash, installment_price: installment
+      product_cost: cost, cash_price: cash, installment_price: installment,
+      track_serial: document.getElementById("rateTrackSerial").checked
     };
     const productId = document.getElementById("rateProductId").value;
     productMessage.textContent = "Saving product...";
@@ -1522,7 +1525,8 @@ async function saveRateProduct() {
     model_number: modelNumber || null,
     product_cost: cost,
     cash_price: cash,
-    installment_price: installment
+    installment_price: installment,
+    track_serial: document.getElementById("rateTrackSerial").checked
   };
 
   message.textContent = "Saving product...";
@@ -1554,6 +1558,7 @@ function resetRateProductForm() {
   document.getElementById("rateProductCompany").value = "";
   document.getElementById("rateProductName").value = "";
   document.getElementById("rateModelNumber").value = "";
+  document.getElementById("rateTrackSerial").checked = false;
   document.getElementById("rateProductCost").value = "";
   document.getElementById("rateCashPrice").value = "";
   document.getElementById("rateInstallmentPrice").value = "";
@@ -1575,6 +1580,7 @@ function editRateProduct(productId) {
   document.getElementById("rateProductCompany").value = product.company_name || "";
   document.getElementById("rateProductName").value = product.product_name || "";
   document.getElementById("rateModelNumber").value = product.model_number || "";
+  document.getElementById("rateTrackSerial").checked = !!product.track_serial;
   document.getElementById("rateProductCost").value = product.product_cost || 0;
   document.getElementById("rateCashPrice").value = product.cash_price || 0;
   document.getElementById("rateInstallmentPrice").value = product.installment_price || 0;
@@ -2442,13 +2448,13 @@ function addStockPurchaseLine(){
  const row=document.createElement("div");row.className="purchase-line";
  const grid=document.createElement("div");grid.className="purchase-line-grid";
  function field(labelText,cls,type,placeholder,readonly){const label=document.createElement("label");label.textContent=labelText;const input=document.createElement(type==="select"?"select":"input");if(type!=="select"){input.type=type||"text";input.placeholder=placeholder||"";}if(cls)input.className=cls;if(readonly)input.readOnly=true;label.appendChild(input);grid.appendChild(label);return input;}
- field("Company","purchase-company","text","Select product first",true);
+ field("Company (Auto from Product Setup)","purchase-company","text","Select product first",true);
  const productSelect=field("Product","purchase-product","select");const first=document.createElement("option");first.value="";first.textContent="Select Product";productSelect.appendChild(first);
  (window.starPurchaseProducts||[]).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.product_name+(p.track_serial?" (IMEI)":"");productSelect.appendChild(o);});
- field("Model","purchase-model","text","Select product first",true);
+ field("Model (Auto from Product Setup)","purchase-model","text","Select product first",true);
  const qty=field("Qty","purchase-qty","number","1");qty.min="1";qty.step="1";qty.value="1";
- const rate=field("Purchase Rate","purchase-rate","number","Rate");rate.min="0";rate.step="0.01";
- field("Amount","purchase-amount","text","Rs 0",true);
+ const rate=field("Unit Purchase Rate (Per Piece)","purchase-rate","number","Enter rate per 1 piece (Rs)");rate.min="0";rate.step="0.01";
+ field("Line Total (Qty × Unit Rate)","purchase-amount","text","Auto calculated",true);
  const remove=document.createElement("button");remove.type="button";remove.className="purchase-remove-button";remove.textContent="Delete";remove.onclick=()=>{row.remove();updateStockPurchaseTotal();};grid.appendChild(remove);
  const serialHolder=document.createElement("div");serialHolder.className="purchase-serial-holder";row.append(grid,serialHolder);holder.appendChild(row);
  productSelect.onchange=()=>updateStockPurchaseLineSerial(row);
