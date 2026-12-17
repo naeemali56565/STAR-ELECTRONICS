@@ -2355,7 +2355,7 @@ async function loadStockCurrentSummary() {
   if(error){target.textContent="Available serial load error: "+error.message;return;}
   const page=data||[];
   page.forEach(s=>{
-   const key=s.branch_id+"|"+s.product_id",p=productMap.get(s.product_id);
+   const key=s.branch_id+"|"+s.product_id,p=productMap.get(s.product_id);
    if(!p||!p.track_serial)return;
    let row=rowsByKey.get(key);
    if(!row){row={branch_id:s.branch_id,branch_name:branchMap.get(s.branch_id)||"Branch",product_id:s.product_id,product_name:p.product_name,model_number:p.model_number,available:0,serial_numbers:[]};rowsByKey.set(key,row);}
