@@ -100,6 +100,7 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 .purchase-total{text-align:right;font-size:17px;padding:12px;background:#e8f5ef;border-radius:8px;margin:12px 0}
 @media(max-width:600px){.purchase-lines-heading{align-items:stretch;flex-direction:column}.purchase-add-button{width:100%}}
 .purchase-serial-holder{margin-top:10px}.purchase-serial-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.purchase-add-serial{width:auto;padding:7px 12px;background:#155e48}.purchase-serial-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px}.purchase-serial-entry{display:flex;gap:5px;align-items:center}.purchase-serial-entry input{flex:1;min-width:0;padding:9px}.purchase-serial-delete{width:auto;padding:7px 11px;background:#b42318}.purchase-history-serials{font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+body:not(.star-authenticated) #moduleArea,body:not(.star-authenticated) #customerModule,body:not(.star-authenticated) #newSaleModule,body:not(.star-authenticated) #stockManagementModule,body:not(.star-authenticated) #employeesModule,body:not(.star-authenticated) #recoveryModule,body:not(.star-authenticated) #vpnModule,body:not(.star-authenticated) #outstandingModule,body:not(.star-authenticated) #blockCnicModule,body:not(.star-authenticated) #collectionReportModule,body:not(.star-authenticated) #productsModule{display:none!important;}
 </style>
 </head>
 <body>
@@ -1200,6 +1201,7 @@ if(error || !data.session){
 showLogin();
 return;
 }
+document.body.classList.add("star-authenticated");
 
 const {data:roleData,error:roleError}=
 await db.rpc("current_user_role");
@@ -1319,6 +1321,7 @@ if(salesResult.error || customersResult.error ||
 }
 
 function showLogin(){
+document.body.classList.remove("star-authenticated");
 document.getElementById("loginArea").style.display="block";
 document.getElementById("dashboard").style.display="none";
 const moduleArea=document.getElementById("moduleArea");
