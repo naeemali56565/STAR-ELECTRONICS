@@ -2434,22 +2434,20 @@ function updateStockPurchaseTotal(){
 }
 function renderPurchaseSerialInputs(row,count){
  const holder=row.querySelector(".purchase-serial-holder");if(!holder)return;
- const product=(window.starPurchaseProducts||[]).find(p=>p.id===row.querySelector(".purchase-product")?.value);
- if(!product?.track_serial){holder.style.display="none";holder.innerHTML="";return;}
  const existing=[...holder.querySelectorAll(".purchase-serial-input")].map(input=>input.value);
  holder.style.display="block";
- holder.innerHTML='<div class="purchase-serial-head"><b>IMEI / SERIAL NUMBERS</b><button type="button" class="purchase-add-serial">+ ADD SERIAL</button></div><div class="purchase-serial-list"></div>';
+ holder.innerHTML='<div class="purchase-serial-head"><b>IMEI / SERIAL NUMBERS (OPTIONAL IF NOT APPLICABLE)</b><button type="button" class="purchase-add-serial">+ ADD SERIAL</button></div><small>Serial/IMEI product: enter one number per piece. Non-serial product: leave these fields blank.</small><div class="purchase-serial-list"></div>';
  const list=holder.querySelector(".purchase-serial-list");
- const add=(value="")=>{const wrap=document.createElement("div");wrap.className="purchase-serial-entry";const input=document.createElement("input");input.type="text";input.className="purchase-serial-input";input.placeholder="Enter IMEI / Serial Number";input.value=value;const del=document.createElement("button");del.type="button";del.textContent="×";del.className="purchase-serial-delete";del.onclick=()=>{wrap.remove();row.querySelector(".purchase-qty").value=list.children.length;updateStockPurchaseTotal();};wrap.append(input,del);list.appendChild(wrap);};
+ const add=(value="")=>{const wrap=document.createElement("div");wrap.className="purchase-serial-entry";const input=document.createElement("input");input.type="text";input.className="purchase-serial-input";input.placeholder="Enter IMEI / Serial Number";input.value=value;const del=document.createElement("button");del.type="button";del.textContent="×";del.className="purchase-serial-delete";del.onclick=()=>{wrap.remove();};wrap.append(input,del);list.appendChild(wrap);};
  for(let n=0;n<count;n++)add(existing[n]||"");
- holder.querySelector(".purchase-add-serial").onclick=()=>{add();row.querySelector(".purchase-qty").value=list.children.length;updateStockPurchaseTotal();};
+ holder.querySelector(".purchase-add-serial").onclick=()=>add();
 }
 function updateStockPurchaseLineSerial(row){
  const productId=row.querySelector(".purchase-product")?.value;
  const product=(window.starPurchaseProducts||[]).find(p=>p.id===productId);
  row.querySelector(".purchase-company").value=product?.company_name||"";
  row.querySelector(".purchase-model").value=product?.model_number||"";
- if(product?.track_serial)renderPurchaseSerialInputs(row,Math.max(1,Number(row.querySelector(".purchase-qty")?.value||1)));
+ if(product)renderPurchaseSerialInputs(row,Math.max(1,Number(row.querySelector(".purchase-qty")?.value||1)));
  else{const holder=row.querySelector(".purchase-serial-holder");if(holder){holder.style.display="none";holder.innerHTML="";}}
 }
 function addStockPurchaseLine(){
@@ -2459,7 +2457,7 @@ function addStockPurchaseLine(){
  function field(labelText,cls,type,placeholder,readonly){const label=document.createElement("label");label.textContent=labelText;const input=document.createElement(type==="select"?"select":"input");if(type!=="select"){input.type=type||"text";input.placeholder=placeholder||"";}if(cls)input.className=cls;if(readonly)input.readOnly=true;label.appendChild(input);grid.appendChild(label);return input;}
  field("Company (Auto from Product Setup)","purchase-company","text","Select product first",true);
  const productSelect=field("Product","purchase-product","select");const first=document.createElement("option");first.value="";first.textContent="Select Product";productSelect.appendChild(first);
- (window.starPurchaseProducts||[]).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.product_name+(p.track_serial?" (SERIAL / IMEI REQUIRED)":"");productSelect.appendChild(o);});
+ (window.starPurchaseProducts||[]).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.product_name+(p.track_serial?" (SERIAL / IMEI REQUIRED)":" (SERIAL / IMEI OPTIONAL)");productSelect.appendChild(o);});
  field("Model (Auto from Product Setup)","purchase-model","text","Select product first",true);
  const qty=field("Qty","purchase-qty","number","1");qty.min="1";qty.step="1";qty.value="1";
  const rate=field("Unit Purchase Rate (Per Piece)","purchase-rate","number","Enter rate per 1 piece (Rs)");rate.min="0";rate.step="0.01";
@@ -2467,7 +2465,7 @@ function addStockPurchaseLine(){
  const remove=document.createElement("button");remove.type="button";remove.className="purchase-remove-button";remove.textContent="Delete";remove.onclick=()=>{row.remove();updateStockPurchaseTotal();};grid.appendChild(remove);
  const serialHolder=document.createElement("div");serialHolder.className="purchase-serial-holder";row.append(grid,serialHolder);holder.appendChild(row);
  productSelect.onchange=()=>updateStockPurchaseLineSerial(row);
- qty.oninput=()=>{const product=(window.starPurchaseProducts||[]).find(p=>p.id===productSelect.value);if(product?.track_serial){const current=row.querySelector(".purchase-serial-list")?.children.length||0;const wanted=Math.max(1,Math.min(500,Number(qty.value)||1));if(wanted!==current)renderPurchaseSerialInputs(row,wanted);}updateStockPurchaseTotal();};
+ qty.oninput=()=>{if(productSelect.value){const current=row.querySelector(".purchase-serial-list")?.children.length||0;const wanted=Math.max(1,Math.min(500,Number(qty.value)||1));if(wanted!==current)renderPurchaseSerialInputs(row,wanted);}updateStockPurchaseTotal();};
  rate.oninput=updateStockPurchaseTotal;updateStockPurchaseTotal();
 }
 async function saveStockPurchase(){
@@ -2494,8 +2492,8 @@ async function saveStockPurchase(){
    if(product.track_serial&&serials.length!==qty){
     throw Error(product.product_name+": enter exactly "+qty+" serial/IMEI numbers.");
    }
-   if(!product.track_serial&&serials.length){
-    throw Error(product.product_name+" does not require serial numbers.");
+   if(!product.track_serial&&serials.length!==0&&serials.length!==qty){
+    throw Error(product.product_name+": either leave serial/IMEI fields blank or enter exactly "+qty+" numbers.");
    }
    if(new Set(serials.map(v=>v.toLowerCase())).size!==serials.length){
     throw Error("Duplicate serial number in "+product.product_name+".");
