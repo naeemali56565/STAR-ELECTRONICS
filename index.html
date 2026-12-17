@@ -1114,6 +1114,9 @@ SAVE NEW SALE
   </div>
 </div>
 <!-- END PRODUCTS & RATES MODULE -->
+  <div id="modulePrintFooter" style="margin-top:18px;padding-top:14px;border-top:2px solid #dbe4ee;">
+    <button type="button" onclick="printActiveModule()" style="background:#123b32;">🖨 PRINT / SAVE PDF — CURRENT MODULE</button>
+  </div>
 </section>
 
 </div>
@@ -2591,8 +2594,9 @@ function updateStockTransferSerialCount(){
  const qty=Number(stockField("stockTransferQty")||0),selected=document.querySelectorAll(".stock-transfer-serial:checked").length,count=document.getElementById("stockTransferSerialCount");
  if(count)count.textContent="Selected: "+selected+" / Required: "+qty;
 }
-async function saveStockTransfer(){
+async async function saveStockTransfer(){
  const msg=document.getElementById("stockTransferMessage");
+ let receiptWindow=null;
  try{
   const from=stockField("stockTransferFrom"),to=stockField("stockTransferTo"),product=stockField("stockTransferProduct"),qty=stockField("stockTransferQty");
   validateStockForm(from,product,qty);if(!to||to==="all"||to===from)throw Error("Choose a different receiving branch.");
@@ -2600,12 +2604,41 @@ async function saveStockTransfer(){
   const serials=Array.from(document.querySelectorAll(".stock-transfer-serial:checked")).map(x=>x.value);
   if(isSerial&&serials.length!==Number(qty))throw Error("Quantity "+qty+" hai, isi quantity ke serial numbers select karein. Selected: "+serials.length);
   if(!isSerial&&serials.length)throw Error("Serial selection is not applicable to this product.");
-  const {data,error}=await db.rpc("star_record_stock_transfer",{p_transfer_date:stockField("stockTransferDate")||new Date().toLocaleDateString("en-CA"),p_from_branch_id:from,p_to_branch_id:to,p_product_id:product,p_quantity:Number(qty),p_reference_no:stockField("stockTransferRef")||null,p_notes:stockField("stockTransferNotes")||null,p_serial_numbers:isSerial?serials:null});
+  receiptWindow=window.open("","_blank");
+  if(!receiptWindow)throw Error("Receipt open karne ke liye browser mein Pop-ups allow karein.");
+  const branchName=id=>document.querySelector("#stockTransfer"+(id===from?"From":"To")+" option:checked")?.textContent||"-";
+  const productName=option?.textContent||"-";
+  const transferDate=stockField("stockTransferDate")||new Date().toLocaleDateString("en-CA");
+  const reference=stockField("stockTransferRef")||"";
+  const notes=stockField("stockTransferNotes")||"";
+  const {data,error}=await db.rpc("star_record_stock_transfer",{p_transfer_date:transferDate,p_from_branch_id:from,p_to_branch_id:to,p_product_id:product,p_quantity:Number(qty),p_reference_no:reference||null,p_notes:notes||null,p_serial_numbers:isSerial?serials:null});
   if(error)throw error;
   msg.textContent="Transfer recorded successfully. Voucher: "+data;
+  printStockTransferReceipt(receiptWindow,{voucher:data,date:transferDate,from:branchName(from),to:branchName(to),product:productName,quantity:qty,reference,notes,serials});
   document.getElementById("stockTransferQty").value="";
   await loadStockTransferSerials();await refreshStockViews();
- }catch(e){msg.textContent="Transfer error: "+e.message;}
+ }catch(e){if(receiptWindow&&!receiptWindow.closed)receiptWindow.close();msg.textContent="Transfer error: "+e.message;}
+}
+function printStockTransferReceipt(w, r){
+ const safe=v=>String(v??"-").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const serialRows=(r.serials||[]).map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+safe(x)+"</td></tr>").join("");
+ const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Product Transfer Receipt</title><style>body{font-family:Arial;padding:22px;color:#172033}.receipt{max-width:760px;margin:auto;border:1px solid #123b32;padding:22px}h1{color:#123b32;text-align:center;margin:0}h2{text-align:center;margin:5px 0 18px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #777;padding:8px;text-align:left}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}.meta div{padding:8px;border-bottom:1px solid #ddd}.actions{text-align:center;margin-bottom:15px}.actions button{width:auto;padding:10px 18px;background:#123b32;color:white;border:0;border-radius:6px}@media print{.actions{display:none}body{padding:0}}</style></head><body><div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="receipt"><h1>★ STAR ELECTRONICS</h1><h2>PRODUCT TRANSFER RECEIPT</h2><div class="meta"><div><b>Voucher:</b> '+safe(r.voucher)+'</div><div><b>Date:</b> '+safe(r.date)+'</div><div><b>From Branch:</b> '+safe(r.from)+'</div><div><b>To Branch:</b> '+safe(r.to)+'</div><div><b>Product:</b> '+safe(r.product)+'</div><div><b>Quantity:</b> '+safe(r.quantity)+'</div><div><b>Reference:</b> '+safe(r.reference||"-")+'</div><div><b>Remarks:</b> '+safe(r.notes||"-")+'</div></div><h3>TRANSFERRED SERIAL / IMEI NUMBERS</h3><table><tr><th>#</th><th>Serial / IMEI</th></tr>'+(serialRows||'<tr><td colspan="2">Not applicable</td></tr>')+'</table><p style="margin-top:40px">Sending Branch Signature: ____________________ &nbsp; Receiving Branch Signature: ____________________</p></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
+ starWritePrintDocument(w.document,html);w.document.close();w.focus();
+}
+function printActiveModule(){
+ const modules=["stockManagementModule","customerModule","collectionReportModule","recoveryModule","vpnModule","blockCnicModule","employeesModule","newSaleModule","outstandingModule","productsModule"];
+ const active=modules.map(id=>document.getElementById(id)).find(el=>el&&getComputedStyle(el).display!=="none");
+ if(!active){alert("No active module found.");return;}
+ let source=active;
+ if(active.id==="stockManagementModule"){source=active.querySelector(".stock-view.active")||active;}
+ const clone=source.cloneNode(true);
+ clone.querySelectorAll("button,input,select,textarea").forEach(el=>el.remove());
+ clone.querySelectorAll("label").forEach(el=>{if(!el.textContent.trim())el.remove();});
+ clone.querySelectorAll("[style*='display:none'],[style*='display: none']").forEach(el=>el.remove());
+ const w=window.open("","_blank");if(!w){alert("Please allow pop-ups to print or save PDF.");return;}
+ const title=active.id==="stockManagementModule"?(source.querySelector("h3")?.textContent||"INVENTORY MANAGEMENT"):document.getElementById("moduleTitle").textContent;
+ const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+title+'</title><style>body{font-family:Arial;padding:20px;color:#111}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #777;padding:7px;text-align:left;vertical-align:top}th{background:#eee}.card{margin:12px 0;padding:10px;border:1px solid #ddd}h2,h3{margin:10px 0}@media print{body{padding:5mm}}</style></head><body><h2>'+title+'</h2><p>Print Date: '+new Date().toLocaleString("en-GB")+'</p>'+clone.innerHTML+'</body></html>';
+ starWritePrintDocument(w.document,html);w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
 async function saveStockReturn(){
  const msg=document.getElementById("stockReturnMessage");
