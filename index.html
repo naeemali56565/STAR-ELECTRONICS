@@ -319,10 +319,21 @@ FORGOT PASSWORD?
           <button type="button" onclick="saveStockReturn()">SAVE RETURN / DAMAGE ENTRY</button>
           <p id="stockReturnMessage" class="stock-info"></p>
         </div>
-        <div id="stockViewLedger" class="stock-view card"><div class="stock-history-tools"><label>From Date</label><input type="date" id="stockLedgerFrom"><label>To Date</label><input type="date" id="stockLedgerTo"><label>Search Ledger</label><input type="search" id="stockLedgerSearch" placeholder="Product, voucher, branch, movement"><button type="button" onclick="searchStockHistoryNotice('ledger')">SEARCH LEDGER</button><button type='button' onclick='printStockView("ledger","STOCK LEDGER")'>PRINT / SAVE PDF</button><div id="stockLedgerHistory" class="stock-info">Ledger history will appear here after stock transaction tables are added.</div></div>
+        <div id="stockViewLedger" class="stock-view card">
           <h3>📒 STOCK LEDGER</h3>
-          <p>Complete chronological record of every stock movement.</p>
-          <div class="stock-info">Date • Reference / Voucher • Branch • Product • Stock In • Stock Out • Balance • Movement Type • User</div>
+          <p>Complete chronological stock movement with running balance.</p>
+          <div class="stock-entry-grid">
+            <label>From Date<input type="date" id="stockLedgerFrom"></label>
+            <label>To Date<input type="date" id="stockLedgerTo"></label>
+            <label>Branch<select id="stockLedgerBranch"><option value="all">ALL BRANCHES</option></select></label>
+            <label>Product / Model<select id="stockLedgerProduct"><option value="">ALL PRODUCTS</option></select></label>
+            <label>Search Product / Voucher / Serial / Movement<input type="search" id="stockLedgerSearch" placeholder="Search product, voucher, serial or movement"></label>
+          </div>
+          <button type="button" onclick="loadStockLedgerHistory()">SEARCH LEDGER</button>
+          <button type="button" onclick='printStockView("ledger","STOCK LEDGER")'>PRINT / SAVE PDF</button>
+          <div id="stockLedgerSummary" class="stock-info">Select filters and press Search Ledger.</div>
+          <div id="stockLedgerHistory" class="stock-info">Stock ledger records will appear here.</div>
+          <small>Note: User name is not currently stored in the stock movement table. Entry time and available reference details will be shown instead.</small>
         </div>
         <div id="stockViewReports" class="stock-view card"><div class="stock-history-tools"><label>Report Date</label><input type="date" id="stockReportDate" onchange="loadStockBranchReport()"><label><input type="checkbox" id="stockReportAllBranches" checked onchange="toggleStockAllBranches('report')"> ALL BRANCHES</label><label>Branch</label><select id="stockReportBranch" style="display:none"><option value="">Loading branches...</option></select><label>Search Product / Model</label><input type="search" id="stockReportSearch" placeholder="Product, model or branch" oninput="filterStockReportRows()"><button type="button" onclick="loadStockBranchReport()">SHOW STOCK REPORT</button><button type="button" onclick='printStockView("reports","BRANCH-WISE STOCK REPORT")'>PRINT / SAVE PDF</button><div id="stockReportHistory" class="stock-info">Select a date to view current recorded stock by branch. Historical stock snapshots are not available yet.</div></div><h3>📊 STOCK REPORTS</h3><p>Branch-wise product stock summary.</p><div class="stock-info">Available • Sold • Other • Total units by branch and product.</div></div>
       </div>
@@ -2235,7 +2246,82 @@ async function loadStockMovementHistory(view){
  ].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);});body.appendChild(tr);});
  table.appendChild(body);target.replaceChildren(table);
 }
-async function loadStockLedgerHistory(){return loadStockMovementHistory("ledger");}
+async function loadStockLedgerHistory(){
+ const target=document.getElementById("stockLedgerHistory"),summary=document.getElementById("stockLedgerSummary");
+ if(!target||!db)return;
+ const from=stockField("stockLedgerFrom"),to=stockField("stockLedgerTo");
+ const term=stockField("stockLedgerSearch").toLowerCase();
+ const branchChoice=stockField("stockLedgerBranch")||"all";
+ const branchId=window.starCurrentUserRole==="super_admin"?(branchChoice==="all"?null:branchChoice):(window.starSelectedBranchId||null);
+ const productId=stockField("stockLedgerProduct")||null;
+ if(from&&to&&from>to){target.textContent="From Date cannot be later than To Date.";return;}
+ target.textContent="Loading complete stock ledger...";
+ if(summary)summary.textContent="Please wait while stock movements and balances are calculated...";
+ try{
+  const pageSize=1000;let offset=0,rows=[];
+  while(true){
+   let q=db.from("star_stock_movements")
+    .select("movement_date,branch_id,product_id,movement_type,quantity,remarks,serial_number,purchase_id,purchase_item_id,sale_id,created_at")
+    .order("movement_date",{ascending:true}).order("created_at",{ascending:true})
+    .range(offset,offset+pageSize-1);
+   if(branchId)q=q.eq("branch_id",branchId);
+   if(productId)q=q.eq("product_id",productId);
+   const {data,error}=await q;if(error)throw error;
+   const batch=data||[];rows=rows.concat(batch);
+   if(batch.length<pageSize)break;
+   offset+=pageSize;
+  }
+  const [br,pr]=await Promise.all([
+   db.from("star_branches").select("id,branch_name"),
+   db.from("star_products").select("id,product_name,model_number")
+  ]);
+  if(br.error||pr.error)throw (br.error||pr.error);
+  const branchMap=Object.fromEntries((br.data||[]).map(x=>[x.id,x.branch_name]));
+  const productMap=Object.fromEntries((pr.data||[]).map(x=>[x.id,x.product_name+(x.model_number?" / "+x.model_number:"")]));
+  const saleIds=[...new Set(rows.map(x=>x.sale_id).filter(Boolean))];
+  const saleMap={};
+  for(let i=0;i<saleIds.length;i+=500){
+   const ids=saleIds.slice(i,i+500);
+   const {data,error}=await db.from("star_sales").select("id,account_number").in("id",ids);
+   if(error)throw error;
+   (data||[]).forEach(x=>saleMap[x.id]=x.account_number||"");
+  }
+  const incoming=new Set(["in","opening","purchase","manual_in","transfer_in","customer_return","sale_cancel_in","sale_cancelled_in"]);
+  const outgoing=new Set(["out","sale","manual_out","transfer_out","supplier_return","damage"]);
+  const balances=new Map();let totalIn=0,totalOut=0,unknown=0;
+  const display=[];
+  rows.forEach(x=>{
+   const key=x.branch_id+"|"+x.product_id;
+   const type=String(x.movement_type||"").toLowerCase();
+   const qty=Number(x.quantity||0);
+   let direction="unknown",change=0;
+   if(incoming.has(type)){direction="in";change=qty;totalIn+=qty;}
+   else if(outgoing.has(type)){direction="out";change=-qty;totalOut+=qty;}
+   else{unknown++;}
+   const balance=(balances.get(key)||0)+change;balances.set(key,balance);
+   const movementDate=String(x.movement_date||"").slice(0,10);
+   if(from&&movementDate<from)return;
+   if(to&&movementDate>to)return;
+   const branchName=branchMap[x.branch_id]||"Unknown branch";
+   const productName=productMap[x.product_id]||"Unknown product";
+   const voucher=x.sale_id?(saleMap[x.sale_id]||("Sale "+x.sale_id.slice(0,8))):(x.purchase_id?("Purchase "+x.purchase_id.slice(0,8)):"");
+   const searchText=[movementDate,branchName,productName,x.movement_type,voucher,x.remarks,x.serial_number].join(" ").toLowerCase();
+   if(term&&!searchText.includes(term))return;
+   display.push({date:movementDate,branch:branchName,product:productName,type:x.movement_type||"—",in:direction==="in"?qty:"—",out:direction==="out"?qty:"—",balance,reference:[voucher,x.remarks].filter(Boolean).join(" / ")||"—",serial:x.serial_number||"—",time:x.created_at?new Date(x.created_at).toLocaleString("en-GB"):"—",direction});
+  });
+  if(!display.length){target.textContent="No matching stock movements found for the selected filters.";if(summary)summary.textContent="Opening / closing balance: 0 | Stock In: 0 | Stock Out: 0";return;}
+  const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Voucher / Reference & Notes</th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Running Balance</th><th>Serial / IMEI</th><th>Entry Time</th></tr></thead>";
+  const body=document.createElement("tbody");
+  display.forEach(x=>{
+   const tr=document.createElement("tr");
+   [x.date,x.branch,x.product,x.reference,x.type,x.in,x.out,x.balance,x.serial,x.time].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);});
+   body.appendChild(tr);
+  });
+  table.appendChild(body);target.replaceChildren(table);
+  const last=display[display.length-1].balance;
+  if(summary)summary.textContent="Records: "+display.length+" | Stock In (all loaded movements): "+totalIn+" | Stock Out (all loaded movements): "+totalOut+" | Closing running balance: "+last+(unknown?" | Unclassified movement types: "+unknown:"");
+ }catch(e){target.textContent="Stock Ledger error: "+e.message;if(summary)summary.textContent="Ledger could not be calculated. Please share this error before making stock decisions.";}
+}
 
 function printStockView(view, title) {
  const panel = document.getElementById("stockView" + view.charAt(0).toUpperCase() + view.slice(1));
@@ -2252,7 +2338,7 @@ function printStockView(view, title) {
 }
 
 function searchStockHistoryNotice(view) {
- if(view==="purchase"){loadStockPurchaseHistory();return;} if(["manual","transfer","returns","ledger"].includes(view)){loadStockMovementHistory(view);return;}
+ if(view==="purchase"){loadStockPurchaseHistory();return;} if(view==="ledger"){loadStockLedgerHistory();return;} if(["manual","transfer","returns"].includes(view)){loadStockMovementHistory(view);return;}
  if(view==="reports"){loadStockBranchReport();return;}
 }
 function filterCurrentStockRows() {
@@ -2291,12 +2377,12 @@ async function loadStockManagementData() {
   const products = productsResult.data || [];
   // Keep Purchase Stock product dropdown in sync with the Products & Rates catalogue.
   window.starPurchaseProducts = products;
-  const branchSelects = ["stockCurrentBranch","stockManagerBranch","stockReportBranch","stockPurchaseBranch","stockManualBranch","stockTransferFrom","stockTransferTo","stockReturnBranch"];
+  const branchSelects = ["stockCurrentBranch","stockManagerBranch","stockReportBranch","stockPurchaseBranch","stockManualBranch","stockTransferFrom","stockTransferTo","stockReturnBranch","stockLedgerBranch"];
   branchSelects.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.innerHTML = "";
-    if (window.starCurrentUserRole === "super_admin" && ["stockCurrentBranch","stockReportBranch"].includes(id)) {
+    if (window.starCurrentUserRole === "super_admin" && ["stockCurrentBranch","stockReportBranch","stockLedgerBranch"].includes(id)) {
       const all = document.createElement("option"); all.value = "all"; all.textContent = "ALL BRANCHES"; el.appendChild(all);
     }
     branches.forEach(branch => {
@@ -2312,8 +2398,8 @@ async function loadStockManagementData() {
       if (id === "stockTransferFrom") loadStockTransferSerials();
     };
   });
-  ["stockPurchaseProduct","stockManualProduct","stockTransferProduct","stockReturnProduct"].forEach(id=>{
-    const el=document.getElementById(id);if(!el)return;el.innerHTML='<option value="">Select Product</option>';
+  ["stockPurchaseProduct","stockManualProduct","stockTransferProduct","stockReturnProduct","stockLedgerProduct"].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;el.innerHTML=id==="stockLedgerProduct"?'<option value="">ALL PRODUCTS</option>':'<option value="">Select Product</option>';
     products.forEach(product=>{const option=document.createElement("option");option.value=product.id;option.textContent=product.product_name+(product.model_number?" - "+product.model_number:"");if(id==="stockTransferProduct")option.dataset.trackSerial=String(!!product.track_serial);el.appendChild(option);});
     if(id==="stockTransferProduct")el.onchange=loadStockTransferSerials;
   });
