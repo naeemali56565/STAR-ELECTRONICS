@@ -2311,7 +2311,7 @@ async function loadStockLedgerHistory(){
    display.push({date:movementDate,branch:branchName,product:productName,type:x.movement_type||"—",in:direction==="in"?qty:"—",out:direction==="out"?qty:"—",balance,reference:[voucher,x.remarks].filter(Boolean).join(" / ")||"—",serial:x.serial_number||"—",direction});
   });
   const closingBalance=[...balances.values()].reduce((sum,value)=>sum+value,0);
-  if(!display.length){target.textContent="No matching stock movements found for the selected filters.";if(summary)summary.textContent="Matching records: 0 | Opening Balance: "+openingBalance+" | Stock In (date range): "+rangeIn+" | Stock Out (date range): "+rangeOut+" | Closing Balance (all selected branches/products): "+closingBalance+(unknown?" | Unclassified movement types before selected end date: "+unknown:"");return;}
+  if(!display.length){target.textContent="No matching stock movements found for the selected filters.";return;}
   const table=document.createElement("table");table.className="stock-ledger-table";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Voucher / Reference & Notes</th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Running Balance</th><th>Serial / IMEI</th></tr></thead>";
   const body=document.createElement("tbody");
   display.forEach(x=>{
