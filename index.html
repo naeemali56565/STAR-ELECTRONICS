@@ -2314,11 +2314,11 @@ async function loadStockLedgerHistory(){
   });
   const closingBalance=[...balances.values()].reduce((sum,value)=>sum+value,0);
   if(!display.length){target.textContent="No matching stock movements found for the selected filters.";return;}
-  const table=document.createElement("table");table.className="stock-ledger-table";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Reference / Voucher</th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Remaining Stock</th><th>Serial / IMEI</th></tr></thead>";
+  const table=document.createElement("table");table.className="stock-ledger-table";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Reference / Voucher<br><small>CLICK FOR DETAILS</small></th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Remaining Stock</th><th>Serial / IMEI</th></tr></thead>";
   const body=document.createElement("tbody");
   display.forEach(x=>{
    const tr=document.createElement("tr");
-   [x.date,x.branch,x.product,x.reference,x.type,x.in,x.out,x.balance,x.serial].forEach((v,index)=>{const td=document.createElement("td");td.textContent=String(v);if(index===3&&x.notes){td.title=x.notes;td.style.cursor="pointer";td.addEventListener("click",()=>{td.textContent=td.textContent===x.reference?x.notes:x.reference;});}tr.appendChild(td);});
+   [x.date,x.branch,x.product,x.reference,x.type,x.in,x.out,x.balance,x.serial].forEach((v,index)=>{const td=document.createElement("td");td.textContent=String(v);if(index===3){const details=["Date: "+x.date,"Branch: "+x.branch,"Product: "+x.product,"Reference / Voucher: "+x.reference,"Movement: "+x.type,"Stock In: "+x.in,"Stock Out: "+x.out,"Remaining Stock: "+x.balance,"Serial / IMEI: "+x.serial,"Remarks: "+(x.notes||"No remarks recorded")].join("\n");td.title="Click to view full movement details";td.style.cursor="pointer";td.style.color="#0645ad";td.style.textDecoration="underline";td.addEventListener("click",()=>{const showing=td.dataset.details==="shown";td.textContent=showing?String(v):details;td.dataset.details=showing?"":"shown";td.style.whiteSpace=showing?"normal":"pre-line";});}tr.appendChild(td);});
    body.appendChild(tr);
   });
   table.appendChild(body);const wrap=document.createElement("div");wrap.className="stock-ledger-table-wrap";wrap.appendChild(table);target.replaceChildren(wrap);
