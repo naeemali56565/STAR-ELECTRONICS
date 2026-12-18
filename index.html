@@ -2668,19 +2668,27 @@ async function saveStockReturn(){
   validateStockForm(branch,product,qty);
   if(!reason)throw Error("Please enter the return / damage reason.");
   if(!Number.isInteger(Number(qty)))throw Error("Quantity must be a whole number.");
+  if(Number(qty)!==1 && serial)throw Error("For serial / IMEI stock, process one unit per entry.");
   const branchName=document.getElementById("stockReturnBranch")?.selectedOptions[0]?.textContent||"";
   const productName=document.getElementById("stockReturnProduct")?.selectedOptions[0]?.textContent||"";
   const typeName=document.getElementById("stockReturnType")?.selectedOptions[0]?.textContent||type;
   const voucher="SRD-"+Date.now().toString().slice(-8);
-  const reference="Voucher: "+voucher+" | "+reason;
   // Open synchronously from the Save click so mobile browsers do not block the voucher popup.
   voucherPopup=window.open("","_blank");
   if(voucherPopup){voucherPopup.document.write("<p style='font-family:Arial;padding:20px'>Saving stock entry. Please wait...</p>");}
-  await recordStockMovementFromForm({date,branch,product,type,quantity:qty,reference,notes,serial});
+  const {data,error}=await db.rpc("star_process_stock_return_damage",{
+   p_movement_date:date,p_branch_id:branch,p_product_id:product,
+   p_movement_type:type,p_quantity:Number(qty),p_serial_number:serial||null,
+   p_reason:reason,p_remarks:notes||null,p_voucher:voucher
+  });
+  if(error)throw error;
   msg.textContent="Saved successfully. Voucher: "+voucher;
   if(voucherPopup)printStockReturnVoucher({voucher,date,branchName,productName,typeName,quantity:qty,serial,reason,notes},voucherPopup);
   else msg.textContent+=" Pop-up was blocked; allow pop-ups and use Print / Save PDF from history.";
   document.getElementById("stockReturnQty").value="";
+  document.getElementById("stockReturnSerial").value="";
+  document.getElementById("stockReturnReason").value="";
+  document.getElementById("stockReturnNotes").value="";
   await refreshStockViews();
  }catch(e){
   if(voucherPopup&&!voucherPopup.closed)voucherPopup.close();
