@@ -63,6 +63,7 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 .stock-view.active{display:block}
 .stock-info{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-top:10px;line-height:1.6}
 .stock-history-tools{display:grid;grid-template-columns:1fr;gap:6px;margin:12px 0;padding:12px;border:1px solid #dbe4ee;border-radius:10px;background:#f8fafc}.stock-history-tools input{margin-bottom:5px}.stock-history-tools button{margin:4px 0}.stock-view table{border-collapse:collapse}.stock-view th,.stock-view td{border:1px solid #dbe4ee;padding:7px;text-align:left}.stock-view th{background:#eef3f8}
+.stock-ledger-table-wrap{width:100%;max-width:100%;overflow-x:auto}.stock-ledger-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:10px}.stock-ledger-table th,.stock-ledger-table td{padding:3px 4px;line-height:1.25;overflow-wrap:anywhere;word-break:break-word}.stock-ledger-table th:nth-child(1),.stock-ledger-table td:nth-child(1){width:8%}.stock-ledger-table th:nth-child(2),.stock-ledger-table td:nth-child(2){width:12%}.stock-ledger-table th:nth-child(3),.stock-ledger-table td:nth-child(3){width:14%}.stock-ledger-table th:nth-child(4),.stock-ledger-table td:nth-child(4){width:11%}.stock-ledger-table th:nth-child(5),.stock-ledger-table td:nth-child(5){width:10%}.stock-ledger-table th:nth-child(6),.stock-ledger-table td:nth-child(6),.stock-ledger-table th:nth-child(7),.stock-ledger-table td:nth-child(7),.stock-ledger-table th:nth-child(8),.stock-ledger-table td:nth-child(8){width:6%;text-align:center}.stock-ledger-table th:nth-child(9),.stock-ledger-table td:nth-child(9){width:21%}
 @media(max-width:900px){#moduleArea{width:100%;min-width:0;overflow-x:hidden}.stock-module-layout{display:grid!important;width:100%;min-width:0;grid-template-columns:minmax(104px,30%) minmax(0,1fr)!important;gap:8px;align-items:start}.stock-module-menu{width:100%;min-width:0;padding:7px;position:static}.stock-module-menu h3{font-size:12px}.stock-menu-button{width:100%;font-size:11px;padding:10px 6px;overflow-wrap:anywhere;white-space:normal}.stock-module-content{display:block!important;width:100%;min-width:0;max-width:100%;overflow-x:auto}.stock-view{width:100%;min-width:0}.stock-view h3{font-size:16px}}
 .report-module-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
 .report-module-menu{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px}
@@ -323,9 +324,9 @@ FORGOT PASSWORD?
           <h3>📒 STOCK LEDGER</h3>
           <p>Complete chronological stock movement with running balance.</p>
           <div class="stock-entry-grid">
-            <label>From Date<input type="date" id="stockLedgerFrom"></label>
-            <label>To Date<input type="date" id="stockLedgerTo"></label>
-            <label>Branch<select id="stockLedgerBranch"><option value="all">ALL BRANCHES</option></select></label>
+            <label>From Date *<input type="date" id="stockLedgerFrom" required></label>
+            <label>To Date *<input type="date" id="stockLedgerTo" required></label>
+            <label>Branch *<select id="stockLedgerBranch" required><option value="">SELECT BRANCH</option></select></label>
             <label>Product / Model<select id="stockLedgerProduct"><option value="">ALL PRODUCTS</option></select></label>
             <label>Search Product / Voucher / Serial / Movement<input type="search" id="stockLedgerSearch" placeholder="Search product, voucher, serial or movement"></label>
           </div>
@@ -2253,7 +2254,9 @@ async function loadStockLedgerHistory(){
  const branchChoice=stockField("stockLedgerBranch")||"all";
  const branchId=window.starCurrentUserRole==="super_admin"?(branchChoice==="all"?null:branchChoice):(window.starSelectedBranchId||null);
  const productId=stockField("stockLedgerProduct")||null;
- if(from&&to&&from>to){target.textContent="From Date cannot be later than To Date.";return;}
+ if(!from||!to){target.textContent="Please select both From Date and To Date.";return;}
+ if(!branchChoice){target.textContent="Please select a Branch or ALL BRANCHES.";return;}
+ if(from>to){target.textContent="From Date cannot be later than To Date.";return;}
  target.textContent="Loading stock ledger...";
  try{
   const pageSize=1000;let offset=0,rows=[];
@@ -2311,7 +2314,7 @@ async function loadStockLedgerHistory(){
   });
   const closingBalance=[...balances.values()].reduce((sum,value)=>sum+value,0);
   if(!display.length){target.textContent="No matching stock movements found for the selected filters.";return;}
-  const table=document.createElement("table");table.className="stock-ledger-table";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Reference / Voucher</th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Running Balance</th><th>Serial / IMEI</th></tr></thead>";
+  const table=document.createElement("table");table.className="stock-ledger-table";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Reference / Voucher</th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Remaining Stock</th><th>Serial / IMEI</th></tr></thead>";
   const body=document.createElement("tbody");
   display.forEach(x=>{
    const tr=document.createElement("tr");
@@ -2327,9 +2330,10 @@ function printStockView(view, title) {
  if (!panel) { alert("Stock section not found."); return; }
  const clone = panel.cloneNode(true);
  clone.querySelectorAll("button").forEach(b => b.remove());
+ if (view === "ledger") { const innerHeading = clone.querySelector("#stockLedgerHistory")?.parentElement?.querySelector("h3"); if (innerHeading) innerHeading.remove(); }
  const popup = window.open("", "_blank");
  if (!popup) { alert("Please allow pop-ups to print or save PDF."); return; }
- const html = "<!DOCTYPE html><html><head><title>" + title + "</title><style>@page{size:landscape;margin:8mm}body{font-family:Arial;padding:12px;color:#111}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}th,td{border:1px solid #777;padding:3px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eee}.stock-ledger-table-wrap{overflow:visible}.stock-ledger-table{min-width:0;width:100%}.stock-ledger-table td:nth-child(4){display:table-cell;overflow:visible}@media print{body{padding:0}}</style></head><body><h2>" + title + "</h2><p>Print Date: " + new Date().toLocaleString("en-GB") + "</p>" + clone.innerHTML + "</body></html>";
+ const html = "<!DOCTYPE html><html><head><title>" + title + "</title><style>@page{size:landscape;margin:8mm}body{font-family:Arial;padding:12px;color:#111}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}th,td{border:1px solid #777;padding:2px 3px;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}th{background:#eee}.stock-ledger-table-wrap{overflow:visible}.stock-ledger-table{min-width:0;width:100%;font-size:8px}.stock-ledger-table th,.stock-ledger-table td{padding:2px 3px}.stock-ledger-table td:nth-child(4){display:table-cell;overflow:visible}@media print{body{padding:0}}</style></head><body><h2>" + title + "</h2><p>Print Date: " + new Date().toLocaleString("en-GB") + "</p>" + clone.innerHTML + "</body></html>";
  starWritePrintDocument(popup.document, html);
  popup.document.close();
  popup.focus();
