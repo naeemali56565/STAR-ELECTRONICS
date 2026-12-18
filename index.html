@@ -2330,7 +2330,7 @@ function printStockView(view, title) {
  if (!panel) { alert("Stock section not found."); return; }
  const clone = panel.cloneNode(true);
  clone.querySelectorAll("button").forEach(b => b.remove());
- if (view === "ledger") { const duplicateHeading = clone.querySelector("#stockLedgerHistory")?.parentElement?.querySelector("h3"); if (duplicateHeading) duplicateHeading.remove(); }
+ if (view === "ledger") { clone.querySelectorAll("h3,p,small").forEach(el => el.remove()); }
  const popup = window.open("", "_blank");
  if (!popup) { alert("Please allow pop-ups to print or save PDF."); return; }
  const html = "<!DOCTYPE html><html><head><title>" + title + "</title><style>@page{size:landscape;margin:6mm}*{box-sizing:border-box}body{font-family:Arial;padding:8px;color:#111}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7px}th,td{border:1px solid #777;padding:2px;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}th{background:#eee}.stock-ledger-table-wrap{overflow:visible}.stock-ledger-table{min-width:0;width:100%;font-size:7px}.stock-ledger-table th,.stock-ledger-table td{padding:2px;line-height:1.1}.stock-ledger-table th:nth-child(6),.stock-ledger-table th:nth-child(7),.stock-ledger-table th:nth-child(8),.stock-ledger-table td:nth-child(6),.stock-ledger-table td:nth-child(7),.stock-ledger-table td:nth-child(8){width:6%;white-space:nowrap;text-align:center}@media print{body{padding:0}}</style></head><body><h2>" + title + "</h2><p>Print Date: " + new Date().toLocaleString("en-GB") + "</p>" + clone.innerHTML + "</body></html>";
