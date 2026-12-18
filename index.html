@@ -101,6 +101,7 @@ footer{text-align:center;color:#82908a;padding:20px;font-size:12px}
 @media(max-width:600px){.purchase-lines-heading{align-items:stretch;flex-direction:column}.purchase-add-button{width:100%}}
 .purchase-serial-holder{margin-top:10px}.purchase-serial-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.purchase-add-serial{width:auto;padding:7px 12px;background:#155e48}.purchase-serial-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px}.purchase-serial-entry{display:flex;gap:5px;align-items:center}.purchase-serial-entry input{flex:1;min-width:0;padding:9px}.purchase-serial-delete{width:auto;padding:7px 11px;background:#b42318}.purchase-history-serials{font-size:12px;line-height:1.7;overflow-wrap:anywhere}
 body:not(.star-authenticated) #moduleArea,body:not(.star-authenticated) #customerModule,body:not(.star-authenticated) #newSaleModule,body:not(.star-authenticated) #stockManagementModule,body:not(.star-authenticated) #employeesModule,body:not(.star-authenticated) #recoveryModule,body:not(.star-authenticated) #vpnModule,body:not(.star-authenticated) #outstandingModule,body:not(.star-authenticated) #blockCnicModule,body:not(.star-authenticated) #collectionReportModule,body:not(.star-authenticated) #productsModule{display:none!important;}
+.serial-simple-section{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:8px 0 14px}.serial-simple-section h3{margin:0 0 8px;font-size:17px}.serial-simple-section p{font-size:13px;line-height:1.5;color:#475569;margin-bottom:10px}.serial-simple-section label{display:block;font-weight:700;font-size:13px;margin:9px 0 4px}.serial-simple-section input,.serial-simple-section select,.serial-simple-section textarea{width:100%;margin:5px 0 10px}.serial-simple-section .stock-info{margin-top:10px;overflow-wrap:anywhere}@media(max-width:600px){.serial-simple-section{padding:11px}.serial-simple-section h3{font-size:16px}}
 </style>
 </head>
 <body>
@@ -279,16 +280,29 @@ FORGOT PASSWORD?
           <button type="button" onclick="saveStockTransfer()">SAVE BRANCH TRANSFER</button>
           <p id="stockTransferMessage" class="stock-info"></p>
         </div>
-        <div id="stockViewSerial" class="stock-view card"><div class="stock-history-tools"><label>Serial Entry Date</label><input type="date" id="stockSerialDate"><label>Search Serial / IMEI (All Branches)</label><input type="search" id="stockSerialSearch" placeholder="Enter complete or partial serial / IMEI"><button type="button" onclick="searchStockSerialGlobally()">SEARCH SERIAL</button><button type='button' onclick='printStockView("serial","SERIAL / IMEI REGISTER")'>PRINT / SAVE PDF</button><div id="stockSerialGlobalResult" class="stock-info">Search serial / IMEI to find its current branch or sold customer account.</div></div>
-          <h3>🔢 SERIAL NUMBER / IMEI MANAGEMENT</h3>
-          <p>Add and view serial numbers using the existing Star Electronics serial stock records.</p>
-          <label>Branch</label><select id="stockManagerBranch"><option value="">Loading branches...</option></select>
-          <label>Product</label><select id="stockManagerProduct"><option value="">Loading products...</option></select>
-          <label>Serial Number / IMEI (one per line, comma or semicolon also accepted)</label>
-          <textarea id="stockManagerSerials" rows="4" placeholder="Enter serial / IMEI numbers"></textarea>
-          <button type="button" onclick="saveStockManagerSerials()">ADD SERIAL STOCK</button>
-          <p id="stockManagerMessage"></p>
-          <div id="stockManagerList" class="stock-info">Select a branch and product to view serials.</div>
+        <div id="stockViewSerial" class="stock-view card">
+          <section class="serial-simple-section">
+            <h3>🔎 SEARCH SERIAL / IMEI</h3>
+            <p>تمام برانچوں میں Serial Number یا IMEI تلاش کریں۔</p>
+            <input type="search" id="stockSerialSearch" placeholder="Serial Number / IMEI لکھیں">
+            <button type="button" onclick="searchStockSerialGlobally()">SEARCH</button>
+            <div id="stockSerialGlobalResult" class="stock-info">Search کے بعد یہاں موجودہ برانچ یا فروخت شدہ کسٹمر کی تفصیل نظر آئے گی۔</div>
+          </section>
+          <hr style="margin:18px 0;border:0;border-top:1px solid #e2e8f0">
+          <section class="serial-simple-section">
+            <h3>➕ ADD SERIAL / IMEI</h3>
+            <p>نیا اسٹاک شامل کرنے کے لیے برانچ، پروڈکٹ اور Serial / IMEI درج کریں۔</p>
+            <label>Branch</label>
+            <select id="stockManagerBranch"><option value="">Loading branches...</option></select>
+            <label>Product</label>
+            <select id="stockManagerProduct"><option value="">Loading products...</option></select>
+            <label>Serial Number / IMEI <small>(ہر نمبر نئی لائن میں لکھیں)</small></label>
+            <textarea id="stockManagerSerials" rows="3" placeholder="Serial / IMEI یہاں لکھیں"></textarea>
+            <button type="button" onclick="saveStockManagerSerials()">ADD SERIAL / IMEI</button>
+            <p id="stockManagerMessage" class="stock-info"></p>
+            <div id="stockManagerList" class="stock-info">برانچ اور پروڈکٹ منتخب کریں تاکہ موجودہ Serial / IMEI کی فہرست دیکھ سکیں۔</div>
+          </section>
+          <button type="button" onclick='printStockView("serial","SERIAL / IMEI REGISTER")' style="margin-top:16px;background:#123b32">PRINT / SAVE PDF</button>
         </div>
         <div id="stockViewReturns" class="stock-view card"><div class="stock-history-tools"><label>Return / Damage Date</label><input type="date" id="stockReturnDate"><label>Search Return / Damage History</label><input type="search" id="stockReturnSearch" placeholder="Product, serial, reason, reference"><button type="button" onclick="searchStockHistoryNotice('returns')">SEARCH RETURNS</button><button type='button' onclick='printStockView("returns","STOCK RETURN / DAMAGE")'>PRINT / SAVE PDF</button><div id="stockReturnHistory" class="stock-info">Return history will appear here after return records are connected.</div></div>
           <h3>↩️ STOCK RETURN / DAMAGE</h3>
