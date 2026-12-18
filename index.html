@@ -323,6 +323,7 @@ FORGOT PASSWORD?
         <div id="stockViewLedger" class="stock-view card">
           <h3>📒 STOCK LEDGER</h3>
           <p>Complete chronological stock movement with running balance.</p>
+          <label style="display:flex;align-items:center;gap:7px;margin:8px 0;font-weight:600"><input type="checkbox" id="stockLedgerShowDetails"> SHOW FULL DETAILS IN SEARCH RESULTS</label>
           <div class="stock-entry-grid">
             <label>From Date *<input type="date" id="stockLedgerFrom" required></label>
             <label>To Date *<input type="date" id="stockLedgerTo" required></label>
@@ -2251,6 +2252,7 @@ async function loadStockLedgerHistory(){
  if(!target||!db)return;
  const from=stockField("stockLedgerFrom"),to=stockField("stockLedgerTo");
  const term=stockField("stockLedgerSearch").toLowerCase();
+ const showDetails=!!document.getElementById("stockLedgerShowDetails")?.checked;
  const branchChoice=stockField("stockLedgerBranch");
  const branchId=window.starCurrentUserRole==="super_admin"?(branchChoice==="all"?null:branchChoice):(window.starSelectedBranchId||null);
  const productId=stockField("stockLedgerProduct")||null;
@@ -2314,11 +2316,11 @@ async function loadStockLedgerHistory(){
   });
   const closingBalance=[...balances.values()].reduce((sum,value)=>sum+value,0);
   if(!display.length){target.textContent="No matching stock movements found for the selected filters.";return;}
-  const table=document.createElement("table");table.className="stock-ledger-table";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Reference / Voucher<br><small>CLICK FOR DETAILS</small></th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Remaining Stock</th><th>Serial / IMEI</th></tr></thead>";
+  const table=document.createElement("table");table.className="stock-ledger-table";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Reference / Voucher</th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Remaining Stock</th><th>Serial / IMEI</th></tr></thead>";
   const body=document.createElement("tbody");
   display.forEach(x=>{
    const tr=document.createElement("tr");
-   [x.date,x.branch,x.product,x.reference,x.type,x.in,x.out,x.balance,x.serial].forEach((v,index)=>{const td=document.createElement("td");if(index===3){const details=["Date: "+x.date,"Branch: "+x.branch,"Product: "+x.product,"Reference / Voucher: "+x.reference,"Movement: "+x.type,"Stock In: "+x.in,"Stock Out: "+x.out,"Remaining Stock: "+x.balance,"Serial / IMEI: "+x.serial,"Remarks: "+(x.notes||"No remarks recorded")].join("\n");const voucher=document.createElement("span");voucher.textContent=String(v)+" ";td.appendChild(voucher);const btn=document.createElement("button");btn.type="button";btn.textContent="CLICK";btn.style.cssText="padding:2px 5px;font-size:9px;white-space:nowrap;cursor:pointer";btn.addEventListener("click",()=>{const existing=td.querySelector("[data-ledger-details]");if(existing){existing.remove();btn.textContent="CLICK";}else{const box=document.createElement("div");box.dataset.ledgerDetails="1";box.style.cssText="white-space:pre-line;min-width:180px;padding:5px;margin-top:4px;border:1px solid #aaa;background:#fff";box.textContent=details;td.appendChild(box);btn.textContent="HIDE";}});td.appendChild(btn);}else{td.textContent=String(v);}tr.appendChild(td);});
+   [x.date,x.branch,x.product,x.reference,x.type,x.in,x.out,x.balance,x.serial].forEach((v,index)=>{const td=document.createElement("td");td.textContent=String(v);if(index===3&&showDetails){td.textContent+="\n"+["Date: "+x.date,"Branch: "+x.branch,"Product: "+x.product,"Movement: "+x.type,"Stock In: "+x.in,"Stock Out: "+x.out,"Remaining Stock: "+x.balance,"Serial / IMEI: "+x.serial,"Remarks: "+(x.notes||"No remarks recorded")].join("\n");td.style.whiteSpace="pre-line";}tr.appendChild(td);});
    body.appendChild(tr);
   });
   table.appendChild(body);const wrap=document.createElement("div");wrap.className="stock-ledger-table-wrap";wrap.appendChild(table);target.replaceChildren(wrap);
