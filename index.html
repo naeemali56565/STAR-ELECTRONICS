@@ -2660,26 +2660,35 @@ function printActiveModule(){
 }
 async function saveStockReturn(){
  const msg=document.getElementById("stockReturnMessage");
+ let voucherPopup=null;
  try{
   const branch=stockField("stockReturnBranch"),product=stockField("stockReturnProduct"),qty=stockField("stockReturnQty"),type=stockField("stockReturnType");
   const date=stockField("stockReturnDate")||new Date().toLocaleDateString("en-CA");
   const reason=stockField("stockReturnReason"),notes=stockField("stockReturnNotes"),serial=stockField("stockReturnSerial");
   validateStockForm(branch,product,qty);
   if(!reason)throw Error("Please enter the return / damage reason.");
+  if(!Number.isInteger(Number(qty)))throw Error("Quantity must be a whole number.");
   const branchName=document.getElementById("stockReturnBranch")?.selectedOptions[0]?.textContent||"";
   const productName=document.getElementById("stockReturnProduct")?.selectedOptions[0]?.textContent||"";
   const typeName=document.getElementById("stockReturnType")?.selectedOptions[0]?.textContent||type;
   const voucher="SRD-"+Date.now().toString().slice(-8);
   const reference="Voucher: "+voucher+" | "+reason;
+  // Open synchronously from the Save click so mobile browsers do not block the voucher popup.
+  voucherPopup=window.open("","_blank");
+  if(voucherPopup){voucherPopup.document.write("<p style='font-family:Arial;padding:20px'>Saving stock entry. Please wait...</p>");}
   await recordStockMovementFromForm({date,branch,product,type,quantity:qty,reference,notes,serial});
   msg.textContent="Saved successfully. Voucher: "+voucher;
-  printStockReturnVoucher({voucher,date,branchName,productName,typeName,quantity:qty,serial,reason,notes});
+  if(voucherPopup)printStockReturnVoucher({voucher,date,branchName,productName,typeName,quantity:qty,serial,reason,notes},voucherPopup);
+  else msg.textContent+=" Pop-up was blocked; allow pop-ups and use Print / Save PDF from history.";
   document.getElementById("stockReturnQty").value="";
   await refreshStockViews();
- }catch(e){msg.textContent="Save error: "+e.message;}
+ }catch(e){
+  if(voucherPopup&&!voucherPopup.closed)voucherPopup.close();
+  msg.textContent="Save error: "+(e.message||String(e));
+ }
 }
-function printStockReturnVoucher(v){
- const popup=window.open("","_blank");if(!popup){alert("Entry saved. Please allow pop-ups to print the voucher.");return;}
+function printStockReturnVoucher(v,popup){
+ if(!popup||popup.closed)return;
  const safe=x=>String(x||"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Stock Return / Damage Voucher</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h2{text-align:center;margin:0 0 5px}.sub{text-align:center;color:#555;margin-bottom:22px}.meta{display:flex;justify-content:space-between;margin:12px 0}table{width:100%;border-collapse:collapse;margin:16px 0}td{border:1px solid #777;padding:10px}td:first-child{font-weight:bold;width:34%;background:#f3f4f6}.sign{display:flex;justify-content:space-between;margin-top:65px}@media print{body{padding:5mm}}</style></head><body><h2>STAR ELECTRONICS</h2><div class="sub">STOCK RETURN / DAMAGE VOUCHER</div><div class="meta"><b>Voucher: '+safe(v.voucher)+'</b><b>Date: '+safe(v.date)+'</b></div><table>'+[['Branch',v.branchName],['Product',v.productName],['Transaction',v.typeName],['Quantity',v.quantity],['Serial / IMEI',v.serial],['Reason',v.reason],['Remarks',v.notes]].map(([a,b])=>'<tr><td>'+safe(a)+'</td><td>'+safe(b)+'</td></tr>').join('')+'</table><div class="sign"><span>Prepared By: __________________</span><span>Authorized By: __________________</span></div></body></html>';
  starWritePrintDocument(popup.document,html);popup.document.close();popup.focus();setTimeout(()=>popup.print(),400);
