@@ -226,7 +226,7 @@ FORGOT PASSWORD?
   <label>Search Bill No. / Vendor / Product<input type="search" id="stockPurchaseSearch" placeholder="PUR bill number, vendor, invoice or product"></label>
  </div>
  <button type="button" onclick="loadStockPurchaseHistory()">SEARCH HISTORY</button>
- <button type="button" onclick='printStockView("purchase","PURCHASE HISTORY")'>PRINT / SAVE PDF</button>
+ 
  <div id="stockPurchaseHistory" class="stock-info">تاریخ منتخب کریں اور Search History دبائیں۔</div>
  <hr>
  <h3>➕ NEW PURCHASE</h3>
@@ -246,7 +246,7 @@ FORGOT PASSWORD?
  <button type="button" onclick="saveStockPurchase()">SAVE PURCHASE</button>
  <p id="stockPurchaseMessage" class="stock-info"></p>
 </div>
-<div id="stockViewManual" class="stock-view card"><h3>🛠️ MANUAL STOCK TOOLS</h3><p>Super Admin only. Use these tools for opening stock, quantity adjustments, and correcting a wrongly entered Serial / IMEI.</p><div class="stock-manual-tabs"><button type="button" onclick="showManualStockTool('quantity',this)" class="active">Stock Quantity Correction</button><button type="button" onclick="showManualStockTool('serial',this)">Serial / IMEI Correction</button></div><div id="manualQuantityTool"><div class="stock-history-tools"><label>Entry Date</label><input type="date" id="stockManualDate"><label>Search Stock Adjustments</label><input type="search" id="stockManualSearch" placeholder="Product, reason, branch, reference"><button type="button" onclick="searchStockHistoryNotice('manual')">SEARCH ENTRY HISTORY</button><button type='button' onclick='printStockView("manual","MANUAL STOCK ENTRY")'>PRINT / SAVE PDF</button><div id="stockManualHistory" class="stock-info">Adjustment history will appear here after the stock ledger is connected.</div></div>
+<div id="stockViewManual" class="stock-view card"><h3>🛠️ MANUAL STOCK TOOLS</h3><p>Super Admin only. Use these tools for opening stock, quantity adjustments, and correcting a wrongly entered Serial / IMEI.</p><div class="stock-manual-tabs"><button type="button" onclick="showManualStockTool('quantity',this)" class="active">Stock Quantity Correction</button><button type="button" onclick="showManualStockTool('serial',this)">Serial / IMEI Correction</button></div><div id="manualQuantityTool"><div class="stock-history-tools"><label>Entry Date</label><input type="date" id="stockManualDate"><label>Search Stock Adjustments</label><input type="search" id="stockManualSearch" placeholder="Product, reason, branch, reference"><button type="button" onclick="searchStockHistoryNotice('manual')">SEARCH ENTRY HISTORY</button><div id="stockManualHistory" class="stock-info">Adjustment history will appear here after the stock ledger is connected.</div></div>
           <h3>✍️ MANUAL STOCK ENTRY</h3>
           <p>Super Admin only. Initial stock and approved stock adjustments.</p>
           <div class="stock-entry-grid">
@@ -262,11 +262,11 @@ FORGOT PASSWORD?
         <div id="stockViewCurrent" class="stock-view card">
           <h3>📦 CURRENT STOCK</h3>
           <p>Serial / IMEI tracked stock from the existing stock database.</p>
-          <div class="stock-stock-filters"><div class="stock-history-tools"><label>Report Date</label><input type="date" id="stockCurrentDate" onchange="loadStockCurrentSummary()"><label>Find Product</label><input type="search" id="stockCurrentSearch" placeholder="Search product / model" oninput="filterCurrentStockRows()"></div><label><input type="checkbox" id="stockCurrentShowSerials" onchange="loadStockCurrentSummary()"> SHOW SERIAL / IMEI NUMBERS</label><button type="button" onclick="printCurrentStock()">PRINT / SAVE PDF</button><label><input type="checkbox" id="stockCurrentAllBranches" checked onchange="toggleStockAllBranches('current')"> ALL BRANCHES</label><label>Branch</label><select id="stockCurrentBranch" style="display:none"><option value="">Loading branches...</option></select><button type="button" onclick="loadStockCurrentSummary()">SHOW STOCK</button></div>
+          <div class="stock-stock-filters"><div class="stock-history-tools"><label>Report Date</label><input type="date" id="stockCurrentDate" onchange="loadStockCurrentSummary()"><label>Find Product</label><input type="search" id="stockCurrentSearch" placeholder="Search product / model" oninput="filterCurrentStockRows()"></div><label><input type="checkbox" id="stockCurrentShowSerials" onchange="loadStockCurrentSummary()"> SHOW SERIAL / IMEI NUMBERS</label><label><input type="checkbox" id="stockCurrentAllBranches" checked onchange="toggleStockAllBranches('current')"> ALL BRANCHES</label><label>Branch</label><select id="stockCurrentBranch" style="display:none"><option value="">Loading branches...</option></select><button type="button" onclick="loadStockCurrentSummary()">SHOW STOCK</button></div>
           <div id="stockCurrentSummary" class="stock-info">Stock summary will appear here.</div>
           <small>Note: This view counts units recorded in Serial / IMEI. Non-serial quantity stock will be connected after its stock ledger is added.</small>
         </div>
-        <div id="stockViewTransfer" class="stock-view card"><div class="stock-history-tools"><label>Transfer Date</label><input type="date" id="stockTransferDate"><label>Search Transfer History</label><input type="search" id="stockTransferSearch" placeholder="Transfer no., product, from/to branch"><button type="button" onclick="searchStockHistoryNotice('transfer')">SEARCH TRANSFERS</button><button type='button' onclick='printStockView("transfer","PRODUCT TRANSFER HISTORY")'>PRINT / SAVE PDF</button><div id="stockTransferHistory" class="stock-info">Transfer history will appear here after transfer workflow is connected.</div></div>
+        <div id="stockViewTransfer" class="stock-view card"><div class="stock-history-tools"><label>Transfer Date</label><input type="date" id="stockTransferDate"><label>Search Transfer History</label><input type="search" id="stockTransferSearch" placeholder="Transfer no., product, from/to branch"><button type="button" onclick="searchStockHistoryNotice('transfer')">SEARCH TRANSFERS</button><div id="stockTransferHistory" class="stock-info">Transfer history will appear here after transfer workflow is connected.</div></div>
           <h3>🔁 PRODUCT TRANSFER</h3>
           <p>Choose the sending and receiving branch, then select the exact serial numbers being transferred.</p>
           <div class="stock-entry-grid">
@@ -303,9 +303,9 @@ FORGOT PASSWORD?
             <p id="stockManagerMessage" class="stock-info"></p>
             <div id="stockManagerList" class="stock-info">برانچ اور پروڈکٹ منتخب کریں تاکہ موجودہ Serial / IMEI کی فہرست دیکھ سکیں۔</div>
           </section>
-          <button type="button" onclick='printStockView("serial","SERIAL / IMEI REGISTER")' style="margin-top:16px;background:#123b32">PRINT / SAVE PDF</button>
+          
         </div>
-        <div id="stockViewReturns" class="stock-view card"><div class="stock-history-tools"><label>Return / Damage Date</label><input type="date" id="stockReturnDate"><label>Search Return / Damage History</label><input type="search" id="stockReturnSearch" placeholder="Product, serial, reason, reference"><button type="button" onclick="searchStockHistoryNotice('returns')">SEARCH RETURNS</button><button type='button' onclick='printStockView("returns","STOCK RETURN / DAMAGE")'>PRINT / SAVE PDF</button><div id="stockReturnHistory" class="stock-info">Return history will appear here after return records are connected.</div></div>
+        <div id="stockViewReturns" class="stock-view card"><div class="stock-history-tools"><label>Return / Damage Date</label><input type="date" id="stockReturnDate"><label>Search Return / Damage History</label><input type="search" id="stockReturnSearch" placeholder="Product, serial, reason, reference"><button type="button" onclick="searchStockHistoryNotice('returns')">SEARCH RETURNS</button><div id="stockReturnHistory" class="stock-info">Return history will appear here after return records are connected.</div></div>
           <h3>↩️ STOCK RETURN / DAMAGE</h3>
           <p>Separate records for supplier returns, customer returns, damaged goods and warranty replacement.</p>
           <div class="stock-entry-grid">
@@ -332,11 +332,11 @@ FORGOT PASSWORD?
           </div>
           <label style="display:block;font-weight:600;font-size:13px;margin:0 0 10px">Search Product / Voucher / Serial / Movement<input type="search" id="stockLedgerSearch" placeholder="Search product, voucher, serial or movement" style="display:block;width:100%;margin-top:5px"></label>
           <button type="button" class="stock-ledger-action stock-ledger-search" onclick="loadStockLedgerHistory()"><span>🔎</span> SEARCH LEDGER</button>
-          <button type="button" class="stock-ledger-action stock-ledger-print" onclick='printStockView("ledger","STOCK LEDGER")'><span>🖨️</span> PRINT / SAVE PDF</button>
+          
           <div id="stockLedgerHistory" class="stock-info">Stock ledger records will appear here.</div>
           <small>Note: User name and entry timestamp are not stored in the stock movement table. Available movement dates and reference details will be shown.</small>
         </div>
-        <div id="stockViewReports" class="stock-view card"><div class="stock-history-tools"><label>Report Date</label><input type="date" id="stockReportDate" onchange="loadStockBranchReport()"><label><input type="checkbox" id="stockReportAllBranches" checked onchange="toggleStockAllBranches('report')"> ALL BRANCHES</label><label>Branch</label><select id="stockReportBranch" style="display:none"><option value="">Loading branches...</option></select><label>Search Product / Model</label><input type="search" id="stockReportSearch" placeholder="Product, model or branch" oninput="filterStockReportRows()"><button type="button" onclick="loadStockBranchReport()">SHOW STOCK REPORT</button><button type="button" onclick='printStockView("reports","BRANCH-WISE STOCK REPORT")'>PRINT / SAVE PDF</button><div id="stockReportHistory" class="stock-info">Select a date to view current recorded stock by branch. Historical stock snapshots are not available yet.</div></div><h3>📊 STOCK REPORTS</h3><p>Branch-wise product stock summary.</p><div class="stock-info">Available • Sold • Other • Total units by branch and product.</div></div>
+        <div id="stockViewReports" class="stock-view card"><div class="stock-history-tools"><label>Report Date</label><input type="date" id="stockReportDate" onchange="loadStockBranchReport()"><label><input type="checkbox" id="stockReportAllBranches" checked onchange="toggleStockAllBranches('report')"> ALL BRANCHES</label><label>Branch</label><select id="stockReportBranch" style="display:none"><option value="">Loading branches...</option></select><label>Search Product / Model</label><input type="search" id="stockReportSearch" placeholder="Product, model or branch" oninput="filterStockReportRows()"><button type="button" onclick="loadStockBranchReport()">SHOW STOCK REPORT</button><div id="stockReportHistory" class="stock-info">Select a date to view current recorded stock by branch. Historical stock snapshots are not available yet.</div></div><h3>📊 STOCK REPORTS</h3><p>Branch-wise product stock summary.</p><div class="stock-info">Available • Sold • Other • Total units by branch and product.</div></div>
       </div>
     </div>
   </div>
