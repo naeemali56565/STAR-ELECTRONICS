@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>STAR ELECTRONICS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
+<style>.stock-ledger-action{width:100%;min-height:46px;margin:8px 0;padding:12px 18px;border:1px solid rgba(255,255,255,.35);border-radius:12px;color:#fff;font-size:14px;font-weight:800;letter-spacing:.45px;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 5px 0 rgba(0,0,0,.22),0 8px 16px rgba(15,23,42,.16);text-shadow:0 1px 1px rgba(0,0,0,.2);transition:transform .15s ease,box-shadow .15s ease}.stock-ledger-action:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2),0 4px 8px rgba(15,23,42,.14)}.stock-ledger-search{background:linear-gradient(180deg,#2698e8 0%,#1261b5 100%)}.stock-ledger-print{background:linear-gradient(180deg,#20a879 0%,#08734e 100%)}.stock-ledger-action span{font-size:18px;line-height:1}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
 header{background:#123b32;color:white;padding:18px 16px;display:flex;align-items:center;justify-content:space-between}
@@ -331,8 +331,8 @@ FORGOT PASSWORD?
             <label style="display:flex;align-items:center;align-self:end;gap:8px;min-height:38px;margin:0;padding:8px 10px;background:#fff1a8;border:1px solid #d6a500;border-radius:6px;color:#4a3500;font-weight:700;font-size:12px;cursor:pointer"><input type="checkbox" id="stockLedgerShowDetails" style="width:18px;height:18px;margin:0;accent-color:#d69e00;flex:0 0 auto"> Show full details</label>
           </div>
           <label style="display:block;font-weight:600;font-size:13px;margin:0 0 10px">Search Product / Voucher / Serial / Movement<input type="search" id="stockLedgerSearch" placeholder="Search product, voucher, serial or movement" style="display:block;width:100%;margin-top:5px"></label>
-          <button type="button" onclick="loadStockLedgerHistory()">SEARCH LEDGER</button>
-          <button type="button" onclick='printStockView("ledger","STOCK LEDGER")'>PRINT / SAVE PDF</button>
+          <button type="button" class="stock-ledger-action stock-ledger-search" onclick="loadStockLedgerHistory()"><span>🔎</span> SEARCH LEDGER</button>
+          <button type="button" class="stock-ledger-action stock-ledger-print" onclick='printStockView("ledger","STOCK LEDGER")'><span>🖨️</span> PRINT / SAVE PDF</button>
           <div id="stockLedgerHistory" class="stock-info">Stock ledger records will appear here.</div>
           <small>Note: User name and entry timestamp are not stored in the stock movement table. Available movement dates and reference details will be shown.</small>
         </div>
