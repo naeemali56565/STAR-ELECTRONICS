@@ -328,8 +328,8 @@ FORGOT PASSWORD?
             <label>To Date *<input type="date" id="stockLedgerTo" required></label>
             <label>Branch *<select id="stockLedgerBranch" required><option value="">SELECT BRANCH</option></select></label>
             <label>Product / Model<select id="stockLedgerProduct"><option value="">ALL PRODUCTS</option></select></label>
+            <label style="display:flex;align-items:center;align-self:end;gap:8px;min-height:38px;margin:0;padding:8px 10px;background:#fff1a8;border:1px solid #d6a500;border-radius:6px;color:#4a3500;font-weight:700;font-size:12px;cursor:pointer"><input type="checkbox" id="stockLedgerShowDetails" style="width:18px;height:18px;margin:0;accent-color:#d69e00;flex:0 0 auto"> Show full details</label>
           </div>
-          <label style="display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:4px 0 7px;padding:8px 12px;background:#fff1a8;border:1px solid #d6a500;border-radius:6px;color:#4a3500;font-weight:700;font-size:13px;cursor:pointer"><input type="checkbox" id="stockLedgerShowDetails" style="width:18px;height:18px;margin:0;accent-color:#d69e00;flex:0 0 auto"> Show full details in search results</label>
           <label style="display:block;font-weight:600;font-size:13px;margin:0 0 10px">Search Product / Voucher / Serial / Movement<input type="search" id="stockLedgerSearch" placeholder="Search product, voucher, serial or movement" style="display:block;width:100%;margin-top:5px"></label>
           <button type="button" onclick="loadStockLedgerHistory()">SEARCH LEDGER</button>
           <button type="button" onclick='printStockView("ledger","STOCK LEDGER")'>PRINT / SAVE PDF</button>
