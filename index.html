@@ -331,7 +331,6 @@ FORGOT PASSWORD?
           </div>
           <button type="button" onclick="loadStockLedgerHistory()">SEARCH LEDGER</button>
           <button type="button" onclick='printStockView("ledger","STOCK LEDGER")'>PRINT / SAVE PDF</button>
-          <div id="stockLedgerSummary" class="stock-info">Select filters and press Search Ledger.</div>
           <div id="stockLedgerHistory" class="stock-info">Stock ledger records will appear here.</div>
           <small>Note: User name and entry timestamp are not stored in the stock movement table. Available movement dates and reference details will be shown.</small>
         </div>
@@ -2247,7 +2246,7 @@ async function loadStockMovementHistory(view){
  table.appendChild(body);target.replaceChildren(table);
 }
 async function loadStockLedgerHistory(){
- const target=document.getElementById("stockLedgerHistory"),summary=document.getElementById("stockLedgerSummary");
+ const target=document.getElementById("stockLedgerHistory");
  if(!target||!db)return;
  const from=stockField("stockLedgerFrom"),to=stockField("stockLedgerTo");
  const term=stockField("stockLedgerSearch").toLowerCase();
@@ -2321,8 +2320,7 @@ async function loadStockLedgerHistory(){
    body.appendChild(tr);
   });
   table.appendChild(body);const wrap=document.createElement("div");wrap.className="stock-ledger-table-wrap";wrap.appendChild(table);target.replaceChildren(wrap);
-  if(summary)summary.textContent="Matching records: "+display.length+" | Opening Balance: "+openingBalance+" | Stock In (date range): "+rangeIn+" | Stock Out (date range): "+rangeOut+" | Closing Balance (all selected branches/products): "+closingBalance+(unknown?" | Unclassified movement types before selected end date: "+unknown:"");
- }catch(e){target.textContent="Stock Ledger error: "+e.message;if(summary)summary.textContent="Ledger could not be calculated. Please share this error before making stock decisions.";}
+ }catch(e){target.textContent="Stock Ledger error: "+e.message;}
 }
 
 function printStockView(view, title) {
