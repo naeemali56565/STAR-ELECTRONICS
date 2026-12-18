@@ -2261,8 +2261,8 @@ async function loadStockLedgerHistory(){
   const pageSize=1000;let offset=0,rows=[];
   while(true){
    let q=db.from("star_stock_movements")
-    .select("movement_date,branch_id,product_id,movement_type,quantity,remarks,serial_number,purchase_id,purchase_item_id,sale_id,created_at")
-    .order("movement_date",{ascending:true}).order("created_at",{ascending:true})
+    .select("movement_date,branch_id,product_id,movement_type,quantity,remarks,serial_number,purchase_id,purchase_item_id,sale_id")
+    .order("movement_date",{ascending:true})
     .range(offset,offset+pageSize-1);
    if(branchId)q=q.eq("branch_id",branchId);
    if(productId)q=q.eq("product_id",productId);
@@ -2309,15 +2309,15 @@ async function loadStockLedgerHistory(){
    const voucher=x.sale_id?(saleMap[x.sale_id]||("Sale "+x.sale_id.slice(0,8))):(x.purchase_id?("Purchase "+x.purchase_id.slice(0,8)):"");
    const searchText=[movementDate,branchName,productName,x.movement_type,voucher,x.remarks,x.serial_number].join(" ").toLowerCase();
    if(term&&!searchText.includes(term))return;
-   display.push({date:movementDate,branch:branchName,product:productName,type:x.movement_type||"—",in:direction==="in"?qty:"—",out:direction==="out"?qty:"—",balance,reference:[voucher,x.remarks].filter(Boolean).join(" / ")||"—",serial:x.serial_number||"—",time:x.created_at?new Date(x.created_at).toLocaleString("en-GB"):"—",direction});
+   display.push({date:movementDate,branch:branchName,product:productName,type:x.movement_type||"—",in:direction==="in"?qty:"—",out:direction==="out"?qty:"—",balance,reference:[voucher,x.remarks].filter(Boolean).join(" / ")||"—",serial:x.serial_number||"—",direction});
   });
   const closingBalance=[...balances.values()].reduce((sum,value)=>sum+value,0);
   if(!display.length){target.textContent="No matching stock movements found for the selected filters.";if(summary)summary.textContent="Matching records: 0 | Opening Balance: "+openingBalance+" | Stock In (date range): "+rangeIn+" | Stock Out (date range): "+rangeOut+" | Closing Balance (all selected branches/products): "+closingBalance+(unknown?" | Unclassified movement types before selected end date: "+unknown:"");return;}
-  const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Voucher / Reference & Notes</th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Running Balance</th><th>Serial / IMEI</th><th>Entry Time</th></tr></thead>";
+  const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Voucher / Reference & Notes</th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Running Balance</th><th>Serial / IMEI</th></tr></thead>";
   const body=document.createElement("tbody");
   display.forEach(x=>{
    const tr=document.createElement("tr");
-   [x.date,x.branch,x.product,x.reference,x.type,x.in,x.out,x.balance,x.serial,x.time].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);});
+   [x.date,x.branch,x.product,x.reference,x.type,x.in,x.out,x.balance,x.serial].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);});
    body.appendChild(tr);
   });
   table.appendChild(body);target.replaceChildren(table);
