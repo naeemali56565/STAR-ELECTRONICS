@@ -2286,22 +2286,24 @@ async function loadStockLedgerHistory(){
    if(error)throw error;
    (data||[]).forEach(x=>saleMap[x.id]=x.account_number||"");
   }
-  const incoming=new Set(["in","opening","purchase","manual_in","transfer_in","customer_return","sale_cancel_in","sale_cancelled_in"]);
+  const incoming=new Set(["in","opening","purchase","manual_in","transfer_in","customer_return","sale_cancel_in","sale_cancelled_in","legacy-serial-import"]);
   const outgoing=new Set(["out","sale","manual_out","transfer_out","supplier_return","damage"]);
-  const balances=new Map();let totalIn=0,totalOut=0,unknown=0;
+  const balances=new Map();let rangeIn=0,rangeOut=0,unknown=0,openingBalance=0;
   const display=[];
   rows.forEach(x=>{
+   const movementDate=String(x.movement_date||"").slice(0,10);
+   if(to&&movementDate>to)return;
    const key=x.branch_id+"|"+x.product_id;
    const type=String(x.movement_type||"").toLowerCase();
    const qty=Number(x.quantity||0);
    let direction="unknown",change=0;
-   if(incoming.has(type)){direction="in";change=qty;totalIn+=qty;}
-   else if(outgoing.has(type)){direction="out";change=-qty;totalOut+=qty;}
+   if(incoming.has(type)){direction="in";change=qty;}
+   else if(outgoing.has(type)){direction="out";change=-qty;}
    else{unknown++;}
    const balance=(balances.get(key)||0)+change;balances.set(key,balance);
-   const movementDate=String(x.movement_date||"").slice(0,10);
-   if(from&&movementDate<from)return;
-   if(to&&movementDate>to)return;
+   if(from&&movementDate<from){openingBalance=[...balances.values()].reduce((sum,value)=>sum+value,0);return;}
+   if(direction==="in")rangeIn+=qty;
+   else if(direction==="out")rangeOut+=qty;
    const branchName=branchMap[x.branch_id]||"Unknown branch";
    const productName=productMap[x.product_id]||"Unknown product";
    const voucher=x.sale_id?(saleMap[x.sale_id]||("Sale "+x.sale_id.slice(0,8))):(x.purchase_id?("Purchase "+x.purchase_id.slice(0,8)):"");
@@ -2318,8 +2320,8 @@ async function loadStockLedgerHistory(){
    body.appendChild(tr);
   });
   table.appendChild(body);target.replaceChildren(table);
-  const last=display[display.length-1].balance;
-  if(summary)summary.textContent="Records: "+display.length+" | Stock In (all loaded movements): "+totalIn+" | Stock Out (all loaded movements): "+totalOut+" | Closing running balance: "+last+(unknown?" | Unclassified movement types: "+unknown:"");
+  const closingBalance=[...balances.values()].reduce((sum,value)=>sum+value,0);
+  if(summary)summary.textContent="Matching records: "+display.length+" | Opening Balance: "+openingBalance+" | Stock In (date range): "+rangeIn+" | Stock Out (date range): "+rangeOut+" | Closing Balance (all selected branches/products): "+closingBalance+(unknown?" | Unclassified movement types before selected end date: "+unknown:"");
  }catch(e){target.textContent="Stock Ledger error: "+e.message;if(summary)summary.textContent="Ledger could not be calculated. Please share this error before making stock decisions.";}
 }
 
