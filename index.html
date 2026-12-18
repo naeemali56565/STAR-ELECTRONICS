@@ -333,7 +333,7 @@ FORGOT PASSWORD?
           <button type="button" onclick='printStockView("ledger","STOCK LEDGER")'>PRINT / SAVE PDF</button>
           <div id="stockLedgerSummary" class="stock-info">Select filters and press Search Ledger.</div>
           <div id="stockLedgerHistory" class="stock-info">Stock ledger records will appear here.</div>
-          <small>Note: User name is not currently stored in the stock movement table. Entry time and available reference details will be shown instead.</small>
+          <small>Note: User name and entry timestamp are not stored in the stock movement table. Available movement dates and reference details will be shown.</small>
         </div>
         <div id="stockViewReports" class="stock-view card"><div class="stock-history-tools"><label>Report Date</label><input type="date" id="stockReportDate" onchange="loadStockBranchReport()"><label><input type="checkbox" id="stockReportAllBranches" checked onchange="toggleStockAllBranches('report')"> ALL BRANCHES</label><label>Branch</label><select id="stockReportBranch" style="display:none"><option value="">Loading branches...</option></select><label>Search Product / Model</label><input type="search" id="stockReportSearch" placeholder="Product, model or branch" oninput="filterStockReportRows()"><button type="button" onclick="loadStockBranchReport()">SHOW STOCK REPORT</button><button type="button" onclick='printStockView("reports","BRANCH-WISE STOCK REPORT")'>PRINT / SAVE PDF</button><div id="stockReportHistory" class="stock-info">Select a date to view current recorded stock by branch. Historical stock snapshots are not available yet.</div></div><h3>📊 STOCK REPORTS</h3><p>Branch-wise product stock summary.</p><div class="stock-info">Available • Sold • Other • Total units by branch and product.</div></div>
       </div>
@@ -2227,7 +2227,7 @@ async function loadStockMovementHistory(view){
  const to=view==="ledger"?stockField("stockLedgerTo"):date;
  const allowed={purchase:["purchase"],manual:["opening","manual_in","manual_out","in","out"],transfer:["transfer_in","transfer_out"],returns:["customer_return","supplier_return","damage"]};
  target.textContent="Loading stock movement history...";
- let q=db.from("star_stock_movements").select("movement_date,branch_id,product_id,movement_type,quantity,remarks,serial_number,purchase_id,purchase_item_id,created_at").order("movement_date",{ascending:false}).order("created_at",{ascending:false});
+ let q=db.from("star_stock_movements").select("movement_date,branch_id,product_id,movement_type,quantity,remarks,serial_number,purchase_id,purchase_item_id").order("movement_date",{ascending:false});
  if(from)q=q.gte("movement_date",from);if(to)q=q.lte("movement_date",to);
  if(allowed[view])q=q.in("movement_type",allowed[view]);
  const {data,error}=await q;if(error){target.textContent="Stock history error: "+error.message;return;}
