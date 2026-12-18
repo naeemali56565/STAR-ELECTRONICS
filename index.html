@@ -2313,14 +2313,14 @@ async function loadStockLedgerHistory(){
   });
   const closingBalance=[...balances.values()].reduce((sum,value)=>sum+value,0);
   if(!display.length){target.textContent="No matching stock movements found for the selected filters.";if(summary)summary.textContent="Matching records: 0 | Opening Balance: "+openingBalance+" | Stock In (date range): "+rangeIn+" | Stock Out (date range): "+rangeOut+" | Closing Balance (all selected branches/products): "+closingBalance+(unknown?" | Unclassified movement types before selected end date: "+unknown:"");return;}
-  const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Voucher / Reference & Notes</th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Running Balance</th><th>Serial / IMEI</th></tr></thead>";
+  const table=document.createElement("table");table.className="stock-ledger-table";table.innerHTML="<thead><tr><th>Date</th><th>Branch</th><th>Product / Model</th><th>Voucher / Reference & Notes</th><th>Movement</th><th>Stock In</th><th>Stock Out</th><th>Running Balance</th><th>Serial / IMEI</th></tr></thead>";
   const body=document.createElement("tbody");
   display.forEach(x=>{
    const tr=document.createElement("tr");
    [x.date,x.branch,x.product,x.reference,x.type,x.in,x.out,x.balance,x.serial].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);});
    body.appendChild(tr);
   });
-  table.appendChild(body);target.replaceChildren(table);
+  table.appendChild(body);const wrap=document.createElement("div");wrap.className="stock-ledger-table-wrap";wrap.appendChild(table);target.replaceChildren(wrap);
   if(summary)summary.textContent="Matching records: "+display.length+" | Opening Balance: "+openingBalance+" | Stock In (date range): "+rangeIn+" | Stock Out (date range): "+rangeOut+" | Closing Balance (all selected branches/products): "+closingBalance+(unknown?" | Unclassified movement types before selected end date: "+unknown:"");
  }catch(e){target.textContent="Stock Ledger error: "+e.message;if(summary)summary.textContent="Ledger could not be calculated. Please share this error before making stock decisions.";}
 }
@@ -2332,7 +2332,7 @@ function printStockView(view, title) {
  clone.querySelectorAll("button").forEach(b => b.remove());
  const popup = window.open("", "_blank");
  if (!popup) { alert("Please allow pop-ups to print or save PDF."); return; }
- const html = "<!DOCTYPE html><html><head><title>" + title + "</title><style>body{font-family:Arial;padding:20px;color:#111}table{width:100%;border-collapse:collapse}th,td{border:1px solid #777;padding:7px;text-align:left}th{background:#eee}@media print{body{padding:5mm}}</style></head><body><h2>" + title + "</h2><p>Print Date: " + new Date().toLocaleString("en-GB") + "</p>" + clone.innerHTML + "</body></html>";
+ const html = "<!DOCTYPE html><html><head><title>" + title + "</title><style>@page{size:landscape;margin:8mm}body{font-family:Arial;padding:12px;color:#111}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}th,td{border:1px solid #777;padding:3px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eee}.stock-ledger-table-wrap{overflow:visible}.stock-ledger-table{min-width:0;width:100%}.stock-ledger-table td:nth-child(4){display:table-cell;overflow:visible}@media print{body{padding:0}}</style></head><body><h2>" + title + "</h2><p>Print Date: " + new Date().toLocaleString("en-GB") + "</p>" + clone.innerHTML + "</body></html>";
  starWritePrintDocument(popup.document, html);
  popup.document.close();
  popup.focus();
@@ -2802,7 +2802,6 @@ function showStockView(view, button) {
   module.querySelectorAll(".stock-view").forEach(panel => panel.classList.remove("active"));
   const selected = document.getElementById("stockView" + view.charAt(0).toUpperCase() + view.slice(1));
   if (selected) selected.classList.add("active");
-  if (view === "ledger") loadStockLedgerHistory();
   if (view === "reports") loadStockBranchReport();
   module.querySelectorAll(".stock-menu-button").forEach(item => item.classList.remove("active"));
   if (button) button.classList.add("active");
@@ -6218,7 +6217,7 @@ function printDeliverySlip(existingWindow) {
   h += '.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;margin:12px 0}.field{border-bottom:1px dotted #bbb;padding:5px;font-size:12px}';
   h += 'h3{font-size:13px;background:#eef3f1;padding:7px;color:#123b32}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:7px;text-align:left}';
   h += '.totals{border:1px solid #aaa;padding:9px}.totals div{display:flex;justify-content:space-between;padding:4px;font-size:12px}.sign{display:flex;justify-content:space-between;margin-top:42px;font-size:12px}.sign span{border-top:1px solid #555;padding-top:6px;width:30%;text-align:center}';
-  h += '.actions{text-align:center;margin-bottom:14px}.actions button{background:#123b32;color:white;padding:9px 16px;border:0}@media print{.actions{display:none}body{padding:0}}</style></head><body>';
+  h += '.actions{text-align:center;margin-bottom:14px}.actions button{background:#123b32;color:white;padding:9px 16px;border:0}@media print{.actions{display:none}body{padding:0}}.stock-ledger-table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}.stock-ledger-table{width:100%;min-width:850px;border-collapse:collapse;table-layout:fixed;font-size:11px;line-height:1.25}.stock-ledger-table th,.stock-ledger-table td{padding:5px 6px;border:1px solid #d8e0e8;vertical-align:top;overflow-wrap:anywhere}.stock-ledger-table th{position:sticky;top:0;background:#edf2f7}.stock-ledger-table th:nth-child(1){width:78px}.stock-ledger-table th:nth-child(2){width:105px}.stock-ledger-table th:nth-child(3){width:105px}.stock-ledger-table th:nth-child(4){width:145px}.stock-ledger-table th:nth-child(5){width:78px}.stock-ledger-table th:nth-child(6),.stock-ledger-table th:nth-child(7),.stock-ledger-table th:nth-child(8){width:70px}.stock-ledger-table th:nth-child(9){width:130px}.stock-ledger-table td:nth-child(4){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.stock-ledger-table td:nth-child(9){white-space:nowrap;overflow-wrap:normal}</style></head><body>';
   h += '<div class="actions"><button onclick="window.print()">PRINT DELIVERY SLIP / SAVE PDF</button> <button onclick="window.opener && window.opener.printCustomerAccountStatement()">PRINT FULL CUSTOMER ACCOUNT STATEMENT</button></div><main class="slip"><h1>★ STAR ELECTRONICS</h1><h2>DELIVERY SLIP</h2>';
   h += '<p><b>Account:</b> '+safe(slip.accountNumber)+' &nbsp; <b>Date:</b> '+safe(slip.saleDate)+'</p>';
   h += '<div class="grid"><div class="field"><b>Customer:</b> '+safe(slip.customerName)+'</div><div class="field"><b>Customer Code:</b> '+safe(slip.customerCode)+'</div>';
