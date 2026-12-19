@@ -3100,8 +3100,14 @@ function prepareModuleViews(id,content){
  if(id==="customerModule"){
   makeHeadingViews(content,"h3","customer");
   content.querySelectorAll(":scope > .module-view-panel").forEach((el,i)=>add(i===0?"🔎 SEARCH CUSTOMER":"➕ NEW CUSTOMER REGISTRATION",el));
- }else if(id==="employeesModule"||id==="recoveryModule"){
-  Array.from(content.children).forEach((el,i)=>{if(el.classList.contains("card")||el.id==="recoveryPaymentForm")add(id==="employeesModule"?(i===0?"➕ ADD EMPLOYEE":"👥 EMPLOYEE LIST"):(i===0?"🔎 SEARCH ACCOUNT":i===1?"👤 CUSTOMER DETAILS":"💰 RECEIVE PAYMENT"),el);});
+ }else if(id==="employeesModule"){
+  Array.from(content.children).forEach((el,i)=>{if(el.classList.contains("card")||el.id==="recoveryPaymentForm")add(i===0?"➕ ADD EMPLOYEE":"👥 EMPLOYEE LIST",el);});
+ }else if(id==="recoveryModule"){
+  const collectionPanel=document.createElement("div");
+  collectionPanel.className="module-view-panel";
+  while(content.firstChild)collectionPanel.appendChild(content.firstChild);
+  content.appendChild(collectionPanel);
+  add("💰 INSTALLMENT COLLECTION",collectionPanel);
  }else if(id==="vpnModule"){
   const main=content.querySelector(":scope > .card");
   if(main){const nested=Array.from(main.children).filter(el=>el.classList.contains("card"));nested.forEach(el=>el.remove());add("🔎 SEARCH CUSTOMER / GUARANTOR",main);nested.forEach((el,i)=>{content.appendChild(el);add(i===0?"👤 CUSTOMER HISTORY":"🤝 GUARANTOR HISTORY",el);});}
