@@ -5746,7 +5746,7 @@ async function uploadStarCustomerPhoto(customerCnic, saleId) {
   if (file.size > 5 * 1024 * 1024) {
     throw new Error("Customer photo must be 5 MB or smaller.");
   }
-  const cleanCnic = String(customerCnic || "").replace(/\\D/g, "");
+  const cleanCnic = String(customerCnic || "").replace(/\D/g, "");
   if (!cleanCnic) throw new Error("Enter customer CNIC before uploading photo.");
   if (!saleId) throw new Error("Customer photo could not be linked because the saved account ID is missing.");
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
