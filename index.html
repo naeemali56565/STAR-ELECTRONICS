@@ -1516,6 +1516,7 @@ await Promise.all([
   db.from("star_sales")
     .select("id", {count:"exact", head:true})
     .eq("sale_status", "Active")
+    .eq("sale_type", "Installment")
     .lt("next_due_date", today)
     .gt("remaining_balance", 0)
 ]);
@@ -4463,6 +4464,7 @@ const { data: currentRole } = await db.rpc("current_user_role");
     .from("star_sales")
     .select("*")
     .eq("customer_id", customer.id)
+    .eq("sale_type", "Installment")
     .order("sale_date", { ascending: false });
 
   if (error) {
@@ -6491,8 +6493,7 @@ p_recovery_person_id: null
     }
 
     saleMessage(
-      "SALE SAVED SUCCESSFULLY! Account No: " +
-      (data.account_number || "-") +
+      "SALE SAVED SUCCESSFULLY! Status: Pending Delivery | Account No will be assigned after delivery +
       " | Total: Rs " +
       Number(data.total_amount || totalAmount).toLocaleString("en-PK") +
       " | Balance: Rs " +
@@ -6501,7 +6502,7 @@ p_recovery_person_id: null
 
     window.lastDeliverySlip = {
       saleId: data.sale_id || data.id || null,
-      accountNumber: data.account_number || "-",
+      accountNumber: data.account_number || "Pending Delivery",
       customerCode: data.customer_code || "-",
       customerName: customer.full_name || "-",
       customerPhotoPath: customerPhotoPath,
@@ -6639,7 +6640,7 @@ async function saveNewCashSale() {
       };
     });
     window.lastCashSaleReceipt = {
-      receipt:data.receipt_number, account:data.account_number, code:data.customer_code,
+      receipt:data.receipt_number, account:data.account_number || "Pending Delivery", code:data.customer_code,
       name, father:customer.father_name, cnic:customer.cnic, mobile:customer.mobile_1,
       branch:document.getElementById("saleBranch")?.selectedOptions?.[0]?.textContent || "-",
       date, seller:document.getElementById("saleMarketing")?.selectedOptions?.[0]?.textContent || "-",
@@ -6648,7 +6649,7 @@ async function saveNewCashSale() {
     };
     printCashSaleReceipt(w); w = null;
     clearStarSaleDraft();
-    saleMessage("CASH SALE SAVED! Account: " + data.account_number + " | Receipt: " + data.receipt_number + " | Total: Rs " + total.toLocaleString("en-PK") + " | Balance: Rs 0" + (stockLedgerWarnings.length ? " | Stock Ledger warning: " + stockLedgerWarnings.join("; ") : ""));
+    saleMessage("CASH SALE SAVED! Delivery Pending | Account No will be assigned after delivery | Receipt: " + data.receipt_number + " | Total: Rs " + total.toLocaleString("en-PK") + " | Balance: Rs 0" + (stockLedgerWarnings.length ? " | Stock Ledger warning: " + stockLedgerWarnings.join("; ") : ""));
   } catch (e) {
     if (w && !w.closed) w.close();
     saleMessage("CASH SALE FAILED: " + e.message, true);
@@ -7978,7 +7979,9 @@ async function loadOutstandingAging() {
       .from("star_sales")
       .select("id,account_number,customer_name_snapshot,recovery_person_id,recovery_person_name,remaining_balance,sale_date")
       .not("recovery_person_id", "is", null)
+      .eq("sale_type", "Installment")
       .gt("remaining_balance", 0)
+      .eq("sale_type", "Installment")
       .order("sale_date", { ascending: false });
 
     if (salesError) throw salesError;
