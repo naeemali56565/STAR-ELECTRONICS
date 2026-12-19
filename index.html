@@ -5193,16 +5193,42 @@ async function saveNewPassword(){
 function addSaleGuarantorRow() {
   const container = document.getElementById("saleGuarantors");
   const rows = container.querySelectorAll(".guarantor-row");
+  if (!container || !rows.length) return;
   const newRow = rows[0].cloneNode(true);
 
-  newRow.querySelector("h4").textContent =
-    "Guarantor " + (rows.length + 1);
-
+  newRow.querySelector("h4").textContent = "Guarantor " + (rows.length + 1);
   newRow.querySelectorAll("input, textarea").forEach(field => {
-    field.value = "";
+    if (field.type === "file") field.value = "";
+    else field.value = "";
   });
-
+  newRow.querySelectorAll(".g-cnic-block-status").forEach(el => {
+    el.textContent = "";
+    el.style.display = "none";
+  });
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.textContent = "✕ REMOVE THIS GUARANTOR";
+  removeButton.style.cssText = "display:block;margin:0 0 12px auto;padding:7px 11px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:7px;font-weight:700;";
+  removeButton.onclick = () => removeExtraSaleRow(removeButton, ".guarantor-row", "saleGuarantors");
+  newRow.insertBefore(removeButton, newRow.firstChild);
   container.appendChild(newRow);
+}
+function removeExtraSaleRow(button, rowSelector, containerId) {
+  const container = document.getElementById(containerId);
+  const row = button?.closest(rowSelector);
+  if (!container || !row) return;
+  if (container.querySelectorAll(rowSelector).length <= 1) {
+    saleMessage("پہلا لازمی ریکارڈ حذف نہیں کیا جا سکتا۔", true);
+    return;
+  }
+  row.remove();
+  if (containerId === "saleGuarantors") {
+    Array.from(container.querySelectorAll(rowSelector)).forEach((item, index) => {
+      const heading = item.querySelector("h4");
+      if (heading) heading.textContent = "Guarantor " + (index + 1);
+    });
+  }
+  if (typeof saveStarSaleDraft === "function") saveStarSaleDraft();
 }
 
 function addSaleProductRow() {
@@ -6041,6 +6067,7 @@ function addSaleSecurityRow() {
   row.className = "sale-security-row";
   row.style.cssText = "border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin:10px 0;";
   row.innerHTML = `
+    <button type="button" class="remove-extra-security" style="display:block;margin:0 0 12px auto;padding:7px 11px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:7px;font-weight:700;">✕ REMOVE THIS SECURITY</button>
     <label>Security Type</label>
     <select class="ss-type"><option value="">Select Security Type</option><option value="Cheque">Cheque</option><option value="Stamp Paper">Stamp Paper</option></select>
     <label>Security Given By</label>
@@ -6050,7 +6077,9 @@ function addSaleSecurityRow() {
     <label>Bank Name (Cheque only)</label><input class="ss-bank" placeholder="Bank Name">
     <label>Security Amount</label><input class="ss-amount" type="number" min="0" step="0.01" placeholder="Amount">
     <label>Remarks</label><textarea class="ss-remarks" placeholder="Security Remarks"></textarea>
-    <p style="font-size:12px;color:#64748b;">لازمی سکیورٹی ریکارڈ — اسے حذف نہیں کیا جا سکتا۔</p>`;
+    <p style="font-size:12px;color:#64748b;">اضافی سکیورٹی ریکارڈ — ضرورت نہ ہو تو کراس سے حذف کر دیں۔</p>`;
+  row.querySelector(".remove-extra-security").onclick = event =>
+    removeExtraSaleRow(event.currentTarget, ".sale-security-row", "saleSecurityRows");
   host.appendChild(row);
 }
 function collectStarSaleSecurityRows() {
