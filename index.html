@@ -4717,8 +4717,8 @@ async function saveRecoveryPayment() {
   }
 
   const balance = Number(account.remaining_balance || 0);
-  const installmentPart = Math.min(amount, balance);
-  const advancePart = Math.max(0, amount - balance);
+  let installmentPart = Math.min(amount, balance);
+  let advancePart = Math.max(0, amount - balance);
 
   const button = document.querySelector(
     '#recoveryPaymentForm button'
@@ -4729,81 +4729,30 @@ async function saveRecoveryPayment() {
 
   try {
     receiptPrintWindow = window.open("", "_blank", "width=700,height=800");
-    const { data: lastReceipt, error: receiptError } = await db
-      .from("star_payments")
-      .select("receipt_number")
-      .order("receipt_number", { ascending: false })
-      .limit(1);
-
-    if (receiptError) throw receiptError;
-
-    let receiptNumber =
-      Number(lastReceipt?.[0]?.receipt_number || 0) + 1;
-
-    const paymentRows = [];
-
-    if (installmentPart > 0) {
-      paymentRows.push({
-        sale_id: account.id,
-        received_amount: installmentPart,
-        payment_date: date,
-        received_by: employee,
-        payment_method: method,
-        receipt_number: receiptNumber++,
-        remarks: remarks,
-        payment_type: "Installment"
-      });
-    }
-
-    if (advancePart > 0) {
-      paymentRows.push({
-        sale_id: account.id,
-        received_amount: advancePart,
-        payment_date: date,
-        received_by: employee,
-        payment_method: method,
-        receipt_number: receiptNumber++,
-        remarks: remarks || "Extra amount received as advance",
-        payment_type: "Advance"
-      });
-    }
-
-    const { error: paymentError } = await db
-      .from("star_payments")
-      .insert(paymentRows);
-
+    const { data: paymentResult, error: paymentError } = await db.rpc(
+      "record_star_recovery_payment",
+      {
+        p_sale_id: account.id,
+        p_amount: amount,
+        p_payment_date: date,
+        p_payment_method: method,
+        p_received_by: employee,
+        p_remarks: remarks || null
+      }
+    );
     if (paymentError) throw paymentError;
 
-    if (advancePart > 0) {
-      const { error: advanceError } = await db
-        .from("star_sales")
-        .update({
-          advance_amount:
-            Number(account.advance_amount || 0) + advancePart
-        })
-        .eq("id", account.id);
-
-      if (advanceError) throw advanceError;
+    const receiptNumbers = Array.isArray(paymentResult?.receipt_numbers)
+      ? paymentResult.receipt_numbers.map(Number)
+      : [];
+    if (!receiptNumbers.length) {
+      throw new Error("Payment was saved but no receipt number was returned.");
     }
 
-    const { error: summaryError } = await db.rpc(
-      "update_star_sale_payment_summary",
-      { p_sale_id: account.id }
-    );
-
-    if (summaryError) throw summaryError;
-
-    const { data: updatedSale, error: balanceError } = await db
-      .from("star_sales")
-      .select("remaining_balance")
-      .eq("id", account.id)
-      .single();
-
-    if (balanceError) throw balanceError;
-
-    const newBalance = Number(updatedSale.remaining_balance || 0);
-
-    const firstReceipt = receiptNumber - paymentRows.length;
+    installmentPart = Number(paymentResult.installment_amount || 0);
+    advancePart = Number(paymentResult.advance_amount || 0);
+    const newBalance = Number(paymentResult.remaining_balance || 0);
+    const firstReceipt = receiptNumbers[0];
 const lastReceiptNumber = receiptNumber - 1;
 
 msg.textContent =
