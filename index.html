@@ -169,6 +169,7 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 #expensesModule .expense-menu{flex:none!important;width:100%;max-width:none!important;background:linear-gradient(145deg,#f8faf9,#edf2ef);border:1px solid #d8e1dc;border-radius:13px;padding:11px;box-shadow:0 3px 8px rgba(30,50,40,.08)}
 #expensesModule .expense-content{min-width:0!important}
 @media(max-width:900px){.module-workspace{grid-template-columns:minmax(104px,30%) minmax(0,1fr)!important;gap:8px}.module-workspace-menu{padding:7px;position:static}.module-workspace-menu h3{font-size:11px}.module-workspace-menu button{font-size:11px;padding:10px 6px;overflow-wrap:anywhere}#expensesModule .expense-layout{grid-template-columns:minmax(104px,30%) minmax(0,1fr)!important;gap:8px!important}#expensesModule .expense-menu{padding:7px}#expensesModule .expense-menu button{font-size:11px;padding:10px 6px;overflow-wrap:anywhere}}
+.new-sale-mode-selector{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}.new-sale-mode-selector button{background:linear-gradient(180deg,#fff,#edf2ef);color:#33483d;border:1px solid #cbd8d0;border-radius:10px;padding:13px;font-weight:800;box-shadow:0 3px 0 #cbd5ce,0 4px 7px rgba(25,45,35,.1)}.new-sale-mode-selector button.active{background:linear-gradient(180deg,#e4eee8,#d6e4db);color:#244b38;border-color:#aebfb3}.module-view-panel{min-width:0}.module-view-panel>.card{margin-bottom:0}@media(max-width:520px){.new-sale-mode-selector{grid-template-columns:1fr 1fr}.new-sale-mode-selector button{font-size:12px;padding:11px 6px}}
 </style>
 </head>
 <body>
@@ -3068,40 +3069,64 @@ function showStockView(view, button) {
   if (button) button.classList.add("active");
 }
 
+function makeHeadingViews(parent,selector,prefix){
+ const nodes=Array.from(parent.childNodes);parent.innerHTML="";const panels=[];let panel=null;
+ nodes.forEach(node=>{if(node.nodeType===1&&node.matches(selector)){panel=document.createElement("section");panel.className="module-view-panel card";panel.id=prefix+"View"+(panels.length+1);panels.push(panel);parent.appendChild(panel);}if(!panel){panel=document.createElement("section");panel.className="module-view-panel card";panel.id=prefix+"View1";panels.push(panel);parent.appendChild(panel);}panel.appendChild(node);});
+ return panels;
+}
+function prepareModuleViews(id,content){
+ const panels=[],add=(name,el)=>{if(el){el.classList.add("module-view-panel");panels.push({name,el});}};
+ if(id==="customerModule"){
+  makeHeadingViews(content,"h3","customer");
+  content.querySelectorAll(":scope > .module-view-panel").forEach((el,i)=>add(i===0?"🔎 SEARCH CUSTOMER":"➕ NEW CUSTOMER REGISTRATION",el));
+ }else if(id==="employeesModule"||id==="recoveryModule"){
+  Array.from(content.children).forEach((el,i)=>{if(el.classList.contains("card")||el.id==="recoveryPaymentForm")add(id==="employeesModule"?(i===0?"➕ ADD EMPLOYEE":"👥 EMPLOYEE LIST"):(i===0?"🔎 SEARCH ACCOUNT":i===1?"👤 CUSTOMER DETAILS":"💰 RECEIVE PAYMENT"),el);});
+ }else if(id==="vpnModule"){
+  const main=content.querySelector(":scope > .card");
+  if(main){const nested=Array.from(main.children).filter(el=>el.classList.contains("card"));nested.forEach(el=>el.remove());add("🔎 SEARCH CUSTOMER / GUARANTOR",main);nested.forEach((el,i)=>{content.appendChild(el);add(i===0?"👤 CUSTOMER HISTORY":"🤝 GUARANTOR HISTORY",el);});}
+ }else if(id==="productsModule"){
+  const card=content.querySelector(":scope > .card");if(card){makeHeadingViews(card,"h4","products");card.querySelectorAll(":scope > .module-view-panel").forEach((el,i)=>add(["📦 PRODUCT DETAILS","💳 INSTALLMENT PLAN","📋 SAVED PRODUCTS & PLANS"][i]||"PRODUCT SETTINGS",el));}
+ }else if(id==="outstandingModule"){
+  const card=content.querySelector(":scope > .card");if(card){makeHeadingViews(card,"h3","outstanding");card.querySelectorAll(":scope > .module-view-panel").forEach((el,i)=>add(["🔎 OUTSTANDING SEARCH","📋 ACCOUNT ASSIGNMENTS","📊 RECOVERY PERFORMANCE","⏳ OUTSTANDING AGING"][i]||"REPORT DETAILS",el));const details=content.querySelector("#outstandingCustomerDetails");if(details)add("👤 CUSTOMER DETAILS",details);}
+ }else if(id==="blockCnicModule"){
+  const card=content.querySelector(":scope > .card");if(card){makeHeadingViews(card,"h3","blockCnic");card.querySelectorAll(":scope > .module-view-panel").forEach((el,i)=>add(i===0?"🛡️ BLOCK / UNBLOCK CNIC":"📜 BLOCK HISTORY",el));}
+ }else if(id==="collectionReportModule"){
+  add("💰 COLLECTION REPORT",content.querySelector("#collectionReportPanel"));add("📊 SALE & INQUIRY REPORT",content.querySelector("#saleInquiryReportPanel"));
+ }
+ if(!panels.length)Array.from(content.children).forEach((el,i)=>add("SECTION "+(i+1),el));
+ panels.forEach((p,i)=>p.el.style.display=i===0?"block":"none");return panels;
+}
+function showModuleView(id,selected,button,menu){
+ const module=document.getElementById(id);if(!module||!selected)return;
+ module.querySelectorAll(".module-view-panel").forEach(p=>p.style.display="none");
+ selected.style.display="block";
+ if(menu){menu.querySelectorAll("button").forEach(b=>b.classList.remove("active"));if(button)button.classList.add("active");}
+}
+function setNewSaleMode(mode){
+ const type=document.getElementById("saleType");if(!type)return;type.value=mode;toggleNewSaleType();
+ const selector=document.getElementById("newSaleModeSelector");if(selector)selector.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.saleMode===mode));
+}
 function ensureUnifiedModuleMenu(moduleId){
- const module=document.getElementById(moduleId);
- if(!module||module.querySelector(":scope > .module-workspace"))return;
- const menus={
-  customerModule:{title:"CUSTOMER MENU",items:[["🔎 Search Customer","customerSearch"],["➕ New Registration","cName"],["💾 Save Customer","cRemarks"]]},
-  newSaleModule:{title:"NEW SALE MENU",items:[["🛒 Sale Type","saleType"],["👤 Customer Details","saleCustomerName"],["📦 Product Details","saleProducts"],["📅 Installment Plan","salePlanOnly"],["💾 Save Sale","saleMessage"]]},
-  employeesModule:{title:"EMPLOYEE MENU",items:[["➕ Add Employee","empName"],["👥 Employee List","employeesTableBody"],["🔎 Search / Refresh List","employeesTableBody"]]},
-  recoveryModule:{title:"COLLECTION MENU",items:[["🔎 Search Account","recoverySearch"],["👤 Customer Details","recoveryAccountDetails"],["💰 Receive Payment","recoveryPaymentForm"],["🧾 Payment Receipt","printRecoveryReceipt"]]},
-  outstandingModule:{title:"OUTSTANDING MENU",items:[["🔎 Search Outstanding","outstandingOfficer"],["📋 Account Assignments","recoveryAssignmentResults"],["📊 Recovery Performance","recoveryPerformanceResults"],["⏳ Aging Report","outstandingAgingResults"],["👤 Customer Details","outstandingCustomerDetails"]]},
-  vpnModule:{title:"VPN SEARCH MENU",items:[["🔎 Search Customer / Guarantor","vpnSearchInput"],["👤 Customer History","vpnCustomerResults"],["🤝 Guarantor History","vpnGuarantorResults"]]},
-  blockCnicModule:{title:"CNIC SECURITY MENU",items:[["🔎 Search CNIC","blockCnicInput"],["🛡️ Block Person","blockPersonName"],["🔓 Unblock Person","unblockReason"],["📜 Block History","blockCnicHistoryResults"]]},
-  productsModule:{title:"PRODUCTS MENU",items:[["📦 Product Details","rateProductCompany"],["💳 Installment Plan","planDuration"],["📋 Saved Products","rateProductsList"],["🗓️ Saved Plans","savedPlansList"]]},
-  collectionReportModule:{title:"REPORTS MENU",items:[["💰 Collection Reports","collectionReportPanel","collection"],["📊 Sale & Inquiry","saleInquiryReportPanel","saleinquiry"]]}
- };
- const config=menus[moduleId];if(!config)return;
+ const module=document.getElementById(moduleId);if(!module||module.querySelector(":scope > .module-workspace"))return;
+ const configs={customerModule:"CUSTOMER MENU",newSaleModule:"NEW SALE",employeesModule:"EMPLOYEE MENU",recoveryModule:"INSTALLMENT COLLECTION",outstandingModule:"OUTSTANDING MENU",vpnModule:"VPN SEARCH MENU",blockCnicModule:"CNIC SECURITY MENU",productsModule:"PRODUCTS MENU",collectionReportModule:"REPORTS MENU"};
+ const title=configs[moduleId];if(!title)return;
  const workspace=document.createElement("div");workspace.className="module-workspace";
  const menu=document.createElement("aside");menu.className="module-workspace-menu";menu.dataset.moduleNav="true";
- const heading=document.createElement("h3");heading.textContent=config.title;menu.appendChild(heading);
+ const heading=document.createElement("h3");heading.textContent=title;menu.appendChild(heading);
  const content=document.createElement("div");content.className="module-workspace-content";
  while(module.firstChild)content.appendChild(module.firstChild);
- config.items.forEach((item,index)=>{
-  const button=document.createElement("button");button.type="button";button.textContent=item[0];if(index===0)button.classList.add("active");
-  button.addEventListener("click",()=>{
-   menu.querySelectorAll("button").forEach(b=>b.classList.remove("active"));button.classList.add("active");
-   if(item[2]==="collection")showCollectionReportPanel();
-   if(item[2]==="saleinquiry")openSaleInquiryReportPanel();
-   const target=document.getElementById(item[1]);
-   if(target){target.scrollIntoView({behavior:"smooth",block:"start"});const focusable=target.matches("input,select,textarea,button")?target:target.querySelector("input,select,textarea,button");if(focusable&&["customerSearch","saleType","recoverySearch","vpnSearchInput","blockCnicInput"].includes(item[1]))setTimeout(()=>focusable.focus({preventScroll:true}),180);}
-  });
-  menu.appendChild(button);
- });
+ if(moduleId==="newSaleModule"){
+  const selector=document.createElement("div");selector.id="newSaleModeSelector";selector.className="new-sale-mode-selector";selector.dataset.moduleNav="true";
+  [["CASH SALE","Cash"],["INSTALLMENT SALE","Installment"]].forEach(([label,mode])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.saleMode=mode;b.addEventListener("click",()=>setNewSaleMode(mode));selector.appendChild(b);});
+  content.insertBefore(selector,content.firstChild);
+  const type=document.getElementById("saleType");if(type){type.style.display="none";if(type.previousElementSibling?.tagName==="LABEL")type.previousElementSibling.style.display="none";}
+  const saleHeading=Array.from(content.querySelectorAll("h3")).find(el=>el.textContent.trim()==="Sale Type");if(saleHeading)saleHeading.style.display="none";
+  workspace.append(menu,content);module.appendChild(workspace);setNewSaleMode("Installment");return;
+ }
+ const panels=prepareModuleViews(moduleId,content);
+ panels.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.textContent=p.name;if(i===0)b.classList.add("active");b.addEventListener("click",()=>{if(moduleId==="collectionReportModule"){if(p.el.id==="collectionReportPanel")showCollectionReportPanel();if(p.el.id==="saleInquiryReportPanel")openSaleInquiryReportPanel();}showModuleView(moduleId,p.el,b,menu);});menu.appendChild(b);});
  workspace.append(menu,content);module.appendChild(workspace);
 }
-
 function openModule(name){
   if (name === "Employees") {
     checkEmployeeAdminAccess();
