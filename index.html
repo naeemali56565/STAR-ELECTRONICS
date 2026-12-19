@@ -1140,6 +1140,64 @@ SAVE NEW SALE
   </div>
 </div>
 <!-- END PRODUCTS & RATES MODULE -->
+
+<!-- EXPENSES MODULE -->
+<div id="expensesModule" style="display:none;">
+  <div class="card">
+    <h3>💳 EXPENSES MANAGEMENT</h3>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0;">
+      <button type="button" onclick="showExpenseView('new')" style="background:#16834a;">➕ NEW EXPENSE</button>
+      <button type="button" onclick="showExpenseView('history')" style="background:#1768ad;">📜 EXPENSE HISTORY</button>
+      <button type="button" onclick="showExpenseView('categories')" style="background:#9a620c;">📂 EXPENSE CATEGORIES</button>
+      <button type="button" onclick="showExpenseView('reports')" style="background:#6941a5;">📊 EXPENSE REPORTS</button>
+      <button type="button" onclick="showExpenseView('payroll')" style="background:#087e91;grid-column:1/-1;">👥 HR PAYROLL</button>
+    </div>
+    <section id="expenseViewNew" class="expense-view" style="display:none;">
+      <h4>➕ NEW EXPENSE</h4>
+      <label>Expense Date</label><input id="expenseDate" type="date">
+      <label>Branch</label><select id="expenseBranch"><option value="">Select Branch</option></select>
+      <label>Expense Category</label><select id="expenseCategory"><option value="">Select Category</option></select>
+      <label>Description</label><input id="expenseDescription" placeholder="Expense details">
+      <label>Amount (Rs)</label><input id="expenseAmount" type="number" min="1" step="0.01" placeholder="Enter amount">
+      <label>Payment Method</label><select id="expensePaymentMethod"><option value="">Select Payment Method</option><option>Cash</option><option>Bank</option><option>Online</option></select>
+      <label>Paid To</label><input id="expensePaidTo" placeholder="Person / shop / vendor name">
+      <label>Bill / Receipt Photo</label><input id="expenseReceipt" type="file" accept="image/*">
+      <label>Remarks</label><textarea id="expenseRemarks" rows="2" placeholder="Optional remarks"></textarea>
+      <button type="button" onclick="saveStarExpense()">SAVE EXPENSE</button><p id="expenseFormMessage"></p>
+    </section>
+    <section id="expenseViewHistory" class="expense-view" style="display:none;">
+      <h4>📜 EXPENSE HISTORY</h4>
+      <label>Branch</label><select id="expenseHistoryBranch"><option value="">All permitted branches</option></select>
+      <label>From Date</label><input id="expenseHistoryFrom" type="date"><label>To Date</label><input id="expenseHistoryTo" type="date">
+      <button type="button" onclick="searchStarExpenses()">SEARCH EXPENSES</button><div id="expenseHistoryResults" style="overflow-x:auto;margin-top:12px;"></div><p id="expenseHistoryMessage"></p>
+    </section>
+    <section id="expenseViewCategories" class="expense-view" style="display:none;">
+      <h4>📂 EXPENSE CATEGORIES</h4><label>Category Name</label><input id="expenseNewCategory" placeholder="e.g. Shop Rent, Electricity, Fuel">
+      <button type="button" onclick="saveExpenseCategory()">SAVE CATEGORY</button><p id="expenseCategoryMessage"></p><div id="expenseCategoryList"></div>
+    </section>
+    <section id="expenseViewReports" class="expense-view" style="display:none;">
+      <h4>📊 EXPENSE REPORTS</h4><label>Branch</label><select id="expenseReportBranch"><option value="">All permitted branches</option></select>
+      <label>From Date</label><input id="expenseReportFrom" type="date"><label>To Date</label><input id="expenseReportTo" type="date">
+      <button type="button" onclick="loadStarExpenseReport()">SHOW EXPENSE REPORT</button><div id="expenseReportResults" style="overflow-x:auto;margin-top:12px;"></div><p id="expenseReportMessage"></p>
+    </section>
+    <section id="expenseViewPayroll" class="expense-view" style="display:none;">
+      <h4>👥 HR PAYROLL</h4><label>Payroll Date</label><input id="payrollDate" type="date">
+      <label>Branch</label><select id="payrollBranch"><option value="">Select Branch</option></select>
+      <label>Employee</label><select id="payrollEmployee"><option value="">Select Employee</option></select>
+      <label>Entry Type</label><select id="payrollType"><option value="salary">Salary</option><option value="fine">Fine / Penalty</option><option value="advance">Salary Advance</option><option value="bonus">Bonus</option><option value="overtime">Overtime</option><option value="deduction">Other Deduction</option></select>
+      <label>Amount (Rs)</label><input id="payrollAmount" type="number" min="1" step="0.01" placeholder="Enter amount">
+      <label>Reason / Details</label><textarea id="payrollReason" rows="2" placeholder="Fine reason or salary details"></textarea>
+      <label>Payment Status</label><select id="payrollStatus"><option value="paid">Paid</option><option value="unpaid">Unpaid</option><option value="partial">Partial</option></select>
+      <label>Payment Method</label><select id="payrollPaymentMethod"><option value="">Select Method</option><option>Cash</option><option>Bank</option><option>Online</option></select>
+      <button type="button" onclick="saveStarPayrollEntry()">SAVE PAYROLL ENTRY</button><p id="payrollMessage"></p>
+      <hr><h4>EMPLOYEE PAYROLL HISTORY</h4><label>Employee</label><select id="payrollHistoryEmployee"><option value="">Select Employee</option></select>
+      <label>Month</label><input id="payrollHistoryMonth" type="month"><button type="button" onclick="searchStarPayroll()">SEARCH PAYROLL</button>
+      <div id="payrollHistoryResults" style="overflow-x:auto;margin-top:12px;"></div><p id="payrollHistoryMessage"></p>
+    </section>
+  </div>
+</div>
+<!-- END EXPENSES MODULE -->
+
   <div id="modulePrintFooter" style="margin-top:18px;padding-top:14px;border-top:2px solid #dbe4ee;">
     <button type="button" onclick="printActiveModule()" style="background:#123b32;">🖨 PRINT / SAVE PDF — CURRENT MODULE</button>
   </div>
@@ -2781,8 +2839,35 @@ function printStockTransferReceipt(w, r){
  const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Product Transfer Receipt</title><style>body{font-family:Arial;padding:22px;color:#172033}.receipt{max-width:760px;margin:auto;border:1px solid #123b32;padding:22px}h1{color:#123b32;text-align:center;margin:0}h2{text-align:center;margin:5px 0 18px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #777;padding:8px;text-align:left}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}.meta div{padding:8px;border-bottom:1px solid #ddd}.actions{text-align:center;margin-bottom:15px}.actions button{width:auto;padding:10px 18px;background:#123b32;color:white;border:0;border-radius:6px}@media print{.actions{display:none}body{padding:0}}</style></head><body><div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="receipt"><h1>★ STAR ELECTRONICS</h1><h2>PRODUCT TRANSFER RECEIPT</h2><div class="meta"><div><b>Voucher:</b> '+safe(r.voucher)+'</div><div><b>Date:</b> '+safe(r.date)+'</div><div><b>From Branch:</b> '+safe(r.from)+'</div><div><b>To Branch:</b> '+safe(r.to)+'</div><div><b>Product:</b> '+safe(r.product)+'</div><div><b>Quantity:</b> '+safe(r.quantity)+'</div><div><b>Reference:</b> '+safe(r.reference||"-")+'</div><div><b>Remarks:</b> '+safe(r.notes||"-")+'</div></div><h3>TRANSFERRED SERIAL / IMEI NUMBERS</h3><table><tr><th>#</th><th>Serial / IMEI</th></tr>'+(serialRows||'<tr><td colspan="2">Not applicable</td></tr>')+'</table><p style="margin-top:40px">Sending Branch Signature: ____________________ &nbsp; Receiving Branch Signature: ____________________</p></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>';
  starWritePrintDocument(w.document,html);w.document.close();w.focus();
 }
+
+function showExpenseView(view){
+ document.querySelectorAll("#expensesModule .expense-view").forEach(el=>el.style.display="none");
+ const panel=document.getElementById("expenseView"+view.charAt(0).toUpperCase()+view.slice(1));
+ if(panel)panel.style.display="block";
+}
+async function loadExpenseSetupOptions(){
+ const today=new Date().toLocaleDateString("en-CA");
+ ["expenseDate","payrollDate"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=today;});
+ if(!db)return;
+ const {data:branches,error}=await db.from("star_branches").select("id,branch_name").order("branch_name");
+ if(error){const m=document.getElementById("expensesModuleMessage");if(m)m.textContent="Branch list error: "+error.message;return;}
+ ["expenseBranch","expenseHistoryBranch","expenseReportBranch","payrollBranch"].forEach(id=>{
+  const el=document.getElementById(id);if(!el)return;const keep=el.options[0]?.outerHTML||'<option value="">Select Branch</option>';
+  el.innerHTML=keep+(branches||[]).map(b=>'<option value="'+b.id+'">'+String(b.branch_name).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</option>').join("");
+ });
+ const {data:employees,error:employeeError}=await db.from("star_employees").select("id,employee_name,father_name,branch_id").eq("is_active",true).order("employee_name");
+ if(employeeError){const m=document.getElementById("expensesModuleMessage");if(m)m.textContent="Employee list error: "+employeeError.message;return;}
+ ["payrollEmployee","payrollHistoryEmployee"].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='<option value="">Select Employee</option>'+(employees||[]).map(e=>'<option value="'+e.id+'" data-branch="'+e.branch_id+'">'+e.employee_name+(e.father_name?' - '+e.father_name:'')+'</option>').join("");});
+}
+async function saveStarExpense(){alert("Expense database setup is the next step. No expense has been saved yet.");}
+async function searchStarExpenses(){alert("Expense database setup is the next step. No records have been changed.");}
+async function saveExpenseCategory(){alert("Expense category database setup is the next step. No category has been saved yet.");}
+async function loadStarExpenseReport(){alert("Expense database setup is the next step. No report data has been loaded.");}
+async function saveStarPayrollEntry(){alert("Payroll database setup is the next step. No payroll entry has been saved.");}
+async function searchStarPayroll(){alert("Payroll database setup is the next step. No payroll records have been changed.");}
+
 function printActiveModule(){
- const modules=["stockManagementModule","customerModule","collectionReportModule","recoveryModule","vpnModule","blockCnicModule","employeesModule","newSaleModule","outstandingModule","productsModule"];
+ const modules=["stockManagementModule","customerModule","collectionReportModule","recoveryModule","vpnModule","blockCnicModule","employeesModule","newSaleModule","outstandingModule","productsModule","expensesModule"];
  const active=modules.map(id=>document.getElementById(id)).find(el=>el&&getComputedStyle(el).display!=="none");
  if(!active){alert("No active module found.");return;}
  let source=active;
@@ -2939,6 +3024,8 @@ if (name === "Block / Unblock CNIC") {
   }
 document.getElementById("productsModule").style.display =
   name === "Products & Rates" ? "block" : "none";
+ document.getElementById("expensesModule").style.display = name === "Expenses" ? "block" : "none";
+ if (name === "Expenses") { showExpenseView("new"); loadExpenseSetupOptions(); }
  if (name === "Products & Rates") loadProductsAndRates();
   if(!moduleHistoryActive){
     history.pushState({starModule:true}, "", "#module");
