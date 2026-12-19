@@ -824,9 +824,7 @@ FORGOT PASSWORD?
 <div id="newSaleModule" style="display:none;">
 
 <h2>NEW SALE</h2>
-<h3>Sale Type</h3>
-<label>Select Sale Type</label>
-<select id="saleType" onchange="toggleNewSaleType()"><option value="Installment">Installment Sale</option><option value="Cash">Cash Sale</option></select>
+<input type="hidden" id="saleType" value="Installment">
 <div id="cashSalePaymentFields" style="display:none;"><label>Cash Payment Method</label><select id="cashSalePaymentMethod"><option value="Cash">Cash</option><option value="JazzCash">JazzCash</option><option value="Easypaisa">Easypaisa</option><option value="Bank Transfer">Bank Transfer</option></select><p>Cash Sale میں مکمل رقم ایک ہی دفعہ وصول ہوگی۔</p></div>
 <h3>Sale Details</h3>
 <input type="hidden" id="saleBranch">
