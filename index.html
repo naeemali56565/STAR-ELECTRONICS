@@ -151,6 +151,24 @@ header{padding:13px 14px}header h2{font-size:17px}#userRole{font-size:10px;paddi
 .stats{gap:8px}.stat{padding:12px}
 }
 
+
+/* Unified calm 3D module navigation and controls */
+.module-workspace{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start;margin:12px 0;width:100%;min-width:0}
+.module-workspace-menu{background:linear-gradient(145deg,#f8faf9,#edf2ef);border:1px solid #d8e1dc;border-radius:13px;padding:11px;box-shadow:0 3px 8px rgba(30,50,40,.08),inset 0 1px 0 #fff;position:sticky;top:10px}
+.module-workspace-menu h3{font-size:13px;letter-spacing:.35px;color:#42564c;margin:3px 4px 11px}
+.module-workspace-menu button,.stock-menu-button,.report-menu-button,#expensesModule .expense-menu button{width:100%;display:block;text-align:left;margin:0 0 8px;padding:11px 10px;border:1px solid #cbd8d0;border-radius:9px;background:linear-gradient(180deg,#fff 0%,#edf2ef 100%);color:#33483d;font-size:12px;font-weight:700;box-shadow:0 3px 0 #cbd5ce,0 4px 7px rgba(25,45,35,.10),inset 0 1px 0 rgba(255,255,255,.95);transition:transform .12s ease,box-shadow .12s ease,background .12s ease;}
+.module-workspace-menu button:active,.stock-menu-button:active,.report-menu-button:active,#expensesModule .expense-menu button:active,button:active{transform:translateY(2px);box-shadow:0 1px 0 #cbd5ce,0 2px 4px rgba(25,45,35,.10),inset 0 1px 2px rgba(0,0,0,.06)}
+.module-workspace-menu button.active,.stock-menu-button.active,.report-menu-button.active,#expensesModule .expense-menu button.active{background:linear-gradient(180deg,#e4eee8 0%,#d6e4db 100%);border-color:#aebfb3;color:#244b38;box-shadow:0 2px 0 #b9c9bf,0 3px 6px rgba(25,45,35,.09),inset 0 1px 0 #fff}
+.module-workspace-content{min-width:0;max-width:100%;}
+.module-workspace-content>*:first-child{margin-top:0}
+/* Gentle 3D finish for Save, Search and other action buttons; retain each action's existing color */
+button{border:1px solid rgba(35,55,45,.18);border-bottom-width:3px;box-shadow:0 2px 0 rgba(30,50,40,.12),0 3px 7px rgba(20,35,28,.10),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .12s ease,box-shadow .12s ease,filter .12s ease;filter:saturate(.72)}
+button:hover{filter:saturate(.82) brightness(1.025);box-shadow:0 3px 0 rgba(30,50,40,.14),0 5px 9px rgba(20,35,28,.12),inset 0 1px 0 rgba(255,255,255,.25)}
+button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px 2px rgba(20,35,28,.12),inset 0 1px 2px rgba(0,0,0,.08)}
+#expensesModule .expense-layout{display:grid!important;grid-template-columns:210px minmax(0,1fr);gap:14px!important;flex-wrap:nowrap!important}
+#expensesModule .expense-menu{flex:none!important;width:100%;max-width:none!important;background:linear-gradient(145deg,#f8faf9,#edf2ef);border:1px solid #d8e1dc;border-radius:13px;padding:11px;box-shadow:0 3px 8px rgba(30,50,40,.08)}
+#expensesModule .expense-content{min-width:0!important}
+@media(max-width:900px){.module-workspace{grid-template-columns:minmax(104px,30%) minmax(0,1fr)!important;gap:8px}.module-workspace-menu{padding:7px;position:static}.module-workspace-menu h3{font-size:11px}.module-workspace-menu button{font-size:11px;padding:10px 6px;overflow-wrap:anywhere}#expensesModule .expense-layout{grid-template-columns:minmax(104px,30%) minmax(0,1fr)!important;gap:8px!important}#expensesModule .expense-menu{padding:7px}#expensesModule .expense-menu button{font-size:11px;padding:10px 6px;overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
@@ -3049,6 +3067,40 @@ function showStockView(view, button) {
   if (button) button.classList.add("active");
 }
 
+function ensureUnifiedModuleMenu(moduleId){
+ const module=document.getElementById(moduleId);
+ if(!module||module.querySelector(":scope > .module-workspace"))return;
+ const menus={
+  customerModule:{title:"CUSTOMER MENU",items:[["🔎 Search Customer","customerSearch"],["➕ New Registration","cName"],["💾 Save Customer","cRemarks"]]},
+  newSaleModule:{title:"NEW SALE MENU",items:[["🛒 Sale Type","saleType"],["👤 Customer Details","saleCustomerName"],["📦 Product Details","saleProducts"],["📅 Installment Plan","salePlanOnly"],["💾 Save Sale","saleMessage"]]},
+  employeesModule:{title:"EMPLOYEE MENU",items:[["➕ Add Employee","empName"],["👥 Employee List","employeesTableBody"],["🔎 Search / Refresh List","employeesTableBody"]]},
+  recoveryModule:{title:"COLLECTION MENU",items:[["🔎 Search Account","recoverySearch"],["👤 Customer Details","recoveryAccountDetails"],["💰 Receive Payment","recoveryPaymentForm"],["🧾 Payment Receipt","printRecoveryReceipt"]]},
+  outstandingModule:{title:"OUTSTANDING MENU",items:[["🔎 Search Outstanding","outstandingOfficer"],["📋 Account Assignments","recoveryAssignmentResults"],["📊 Recovery Performance","recoveryPerformanceResults"],["⏳ Aging Report","outstandingAgingResults"],["👤 Customer Details","outstandingCustomerDetails"]]},
+  vpnModule:{title:"VPN SEARCH MENU",items:[["🔎 Search Customer / Guarantor","vpnSearchInput"],["👤 Customer History","vpnCustomerResults"],["🤝 Guarantor History","vpnGuarantorResults"]]},
+  blockCnicModule:{title:"CNIC SECURITY MENU",items:[["🔎 Search CNIC","blockCnicInput"],["🛡️ Block Person","blockPersonName"],["🔓 Unblock Person","unblockReason"],["📜 Block History","blockCnicHistoryResults"]]},
+  productsModule:{title:"PRODUCTS MENU",items:[["📦 Product Details","rateProductCompany"],["💳 Installment Plan","planDuration"],["📋 Saved Products","rateProductsList"],["🗓️ Saved Plans","savedPlansList"]]},
+  collectionReportModule:{title:"REPORTS MENU",items:[["💰 Collection Reports","collectionReportPanel","collection"],["📊 Sale & Inquiry","saleInquiryReportPanel","saleinquiry"]]}
+ };
+ const config=menus[moduleId];if(!config)return;
+ const workspace=document.createElement("div");workspace.className="module-workspace";
+ const menu=document.createElement("aside");menu.className="module-workspace-menu";menu.dataset.moduleNav="true";
+ const heading=document.createElement("h3");heading.textContent=config.title;menu.appendChild(heading);
+ const content=document.createElement("div");content.className="module-workspace-content";
+ while(module.firstChild)content.appendChild(module.firstChild);
+ config.items.forEach((item,index)=>{
+  const button=document.createElement("button");button.type="button";button.textContent=item[0];if(index===0)button.classList.add("active");
+  button.addEventListener("click",()=>{
+   menu.querySelectorAll("button").forEach(b=>b.classList.remove("active"));button.classList.add("active");
+   if(item[2]==="collection")showCollectionReportPanel();
+   if(item[2]==="saleinquiry")openSaleInquiryReportPanel();
+   const target=document.getElementById(item[1]);
+   if(target){target.scrollIntoView({behavior:"smooth",block:"start"});const focusable=target.matches("input,select,textarea,button")?target:target.querySelector("input,select,textarea,button");if(focusable&&["customerSearch","saleType","recoverySearch","vpnSearchInput","blockCnicInput"].includes(item[1]))setTimeout(()=>focusable.focus({preventScroll:true}),180);}
+  });
+  menu.appendChild(button);
+ });
+ workspace.append(menu,content);module.appendChild(workspace);
+}
+
 function openModule(name){
   if (name === "Employees") {
     checkEmployeeAdminAccess();
@@ -3070,6 +3122,7 @@ if (blockHeading) {
   blockHeading.style.margin = "10px 0 24px";
 }
 
+  ["customerModule","newSaleModule","employeesModule","recoveryModule","outstandingModule","vpnModule","blockCnicModule","productsModule","collectionReportModule"].forEach(ensureUnifiedModuleMenu);
   document.getElementById("stockManagementModule").style.display =
     name === "Inventory Management" ? "block" : "none";
   if (name === "Inventory Management") {
