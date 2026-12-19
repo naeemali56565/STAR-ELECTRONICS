@@ -5047,6 +5047,19 @@ async function printInstallmentReceipt(existingWindow) {
   const printKey="star_installment_receipt_printed:"+String(r.receiptNumber||r.accountNumber);
   let duplicate=r.printedOnce===true;
   try{duplicate=duplicate||localStorage.getItem(printKey)==="1";}catch(_){}
+  let itemName=r.itemName||"-";
+  try{
+    if(r.saleId){
+      const {data:items,error}=await db.from("star_sale_items").select("product_id").eq("sale_id",r.saleId);
+      if(error)throw error;
+      const ids=[...new Set((items||[]).map(x=>x.product_id).filter(Boolean))];
+      if(ids.length){
+        const {data:products,error:productError}=await db.from("star_products").select("product_name,company_name,model_number").in("id",ids);
+        if(productError)throw productError;
+        itemName=(products||[]).map(p=>[p.company_name,p.product_name,p.model_number].filter(Boolean).join(" ")).join(", ")||itemName;
+      }
+    }
+  }catch(err){console.warn("Receipt item lookup:",err);}
   const html='<!doctype html><html><head><meta charset="utf-8"><title>Installment Collection Receipt</title><style>'+
   '*{box-sizing:border-box}@page{size:A5 landscape;margin:7mm}body{font:11px Arial,sans-serif;color:#111;margin:0}.paper{border:1px solid #444;position:relative;overflow:hidden}'+
   '.head{text-align:center;padding:8px 12px 5px;border-bottom:1px solid #555}.brand{font-size:22px;font-weight:900;letter-spacing:1px}.address{font-size:10px;margin-top:3px}.title{text-align:center;font-size:16px;font-weight:bold;padding:5px;border-bottom:1px solid #555}'+
