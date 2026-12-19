@@ -2793,7 +2793,22 @@ function printActiveModule(){
  clone.querySelectorAll("[style*='display:none'],[style*='display: none']").forEach(el=>el.remove());
  const w=window.open("","_blank");if(!w){alert("Please allow pop-ups to print or save PDF.");return;}
  const title=active.id==="stockManagementModule"?(source.querySelector("h3")?.textContent||"INVENTORY MANAGEMENT"):document.getElementById("moduleTitle").textContent;
- if(active.id==="stockManagementModule"&&source.id==="stockViewReports"){const reportTarget=document.getElementById("stockReportHistory");if(!reportTarget?.querySelector("table")){alert("Please press SHOW STOCK REPORT first.");return;}const branchSelect=document.getElementById("stockReportBranch"),all=document.getElementById("stockReportAllBranches")?.checked;const branchName=all?"ALL BRANCHES":(branchSelect?.selectedOptions[0]?.textContent||"");const duplicate=clone.querySelector("h3");if(duplicate)duplicate.remove();clone.querySelectorAll(".stock-history-tools > label").forEach(label=>label.remove());const detailLine=[...clone.querySelectorAll("p")].find(p=>p.textContent.includes("Stock as of"));if(detailLine)detailLine.remove();const reportTitle=branchName||"STOCK REPORT";const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+reportTitle+'</title><style>body{font-family:Arial;padding:20px;color:#111}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #777;padding:7px;text-align:left;vertical-align:top}th{background:#eee}@media print{body{padding:5mm}}</style></head><body><h2 style="text-align:center">'+reportTitle+'</h2>'+clone.innerHTML+'</body></html>';starWritePrintDocument(w.document,html);w.document.close();w.focus();setTimeout(()=>w.print(),400);return;}
+ if(active.id==="stockManagementModule"&&source.id==="stockViewReports"){
+  const reportTarget=document.getElementById("stockReportHistory");
+  if(!reportTarget?.querySelector("table")){alert("Please select a Product / Model and press SHOW STOCK REPORT first.");return;}
+  const branchSelect=document.getElementById("stockReportBranch");
+  const all=window.starCurrentUserRole==="super_admin"&&!!document.getElementById("stockReportAllBranches")?.checked;
+  const branchName=all?"ALL BRANCHES":(branchSelect?.selectedOptions?.[0]?.textContent||"Selected Branch");
+  clone.querySelectorAll("input,select,label,button,small").forEach(el=>el.remove());
+  clone.querySelectorAll("[data-stock-report-filter-note]").forEach(el=>el.remove());
+  clone.querySelectorAll("p").forEach(el=>el.remove());
+  const reportTable=clone.querySelector("#stockReportHistory");
+  if(reportTable){reportTable.style.display="block";}
+  const reportTitle="📊 STOCK REPORTS";
+  const printDate=new Date().toLocaleString("en-GB");
+  const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>STOCK REPORTS</title><style>@page{size:landscape;margin:8mm}body{font-family:Arial;padding:12px;color:#111}h2{text-align:center;margin:0 0 14px} .report-meta{font-size:13px;line-height:1.8;margin-bottom:16px}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #777;padding:7px;text-align:left;vertical-align:top}th{background:#eee}@media print{body{padding:0}}</style></head><body><h2>'+reportTitle+'</h2><div class="report-meta"><div><b>Print Date:</b> '+printDate+'</div><div><b>Branch Name:</b> '+branchName+'</div></div>'+clone.innerHTML+'</body></html>';
+  starWritePrintDocument(w.document,html);w.document.close();w.focus();setTimeout(()=>w.print(),400);return;
+ }
  const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+title+'</title><style>body{font-family:Arial;padding:20px;color:#111}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #777;padding:7px;text-align:left;vertical-align:top}th{background:#eee}.card{margin:12px 0;padding:10px;border:1px solid #ddd}h2,h3{margin:10px 0}@media print{body{padding:5mm}}</style></head><body><h2>'+title+'</h2><p>Print Date: '+new Date().toLocaleString("en-GB")+'</p>'+clone.innerHTML+'</body></html>';
  starWritePrintDocument(w.document,html);w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
