@@ -171,6 +171,8 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 @media(max-width:900px){.module-workspace{grid-template-columns:minmax(104px,30%) minmax(0,1fr)!important;gap:8px}.module-workspace-menu{padding:7px;position:static}.module-workspace-menu h3{font-size:11px}.module-workspace-menu button{font-size:11px;padding:10px 6px;overflow-wrap:anywhere}#expensesModule .expense-layout{grid-template-columns:minmax(104px,30%) minmax(0,1fr)!important;gap:8px!important}#expensesModule .expense-menu{padding:7px}#expensesModule .expense-menu button{font-size:11px;padding:10px 6px;overflow-wrap:anywhere}}
 .new-sale-mode-selector{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}.new-sale-mode-selector button{background:linear-gradient(180deg,#fff,#edf2ef);color:#33483d;border:1px solid #cbd8d0;border-radius:10px;padding:13px;font-weight:800;box-shadow:0 3px 0 #cbd5ce,0 4px 7px rgba(25,45,35,.1)}.new-sale-mode-selector button.active{background:linear-gradient(180deg,#e4eee8,#d6e4db);color:#244b38;border-color:#aebfb3}.module-view-panel{min-width:0}.module-view-panel>.card{margin-bottom:0}@media(max-width:520px){.new-sale-mode-selector{grid-template-columns:1fr 1fr}.new-sale-mode-selector button{font-size:12px;padding:11px 6px}}
 .new-sale-mode-selector{display:none!important}
+/* Clear selected state for the menu currently being used */
+.module-workspace-menu button.active,.stock-menu-button.active,.report-menu-button.active,#expensesModule .expense-menu button.active{background:linear-gradient(135deg,#147a55 0%,#1c9668 100%)!important;border-color:#116344!important;color:#fff!important;box-shadow:0 3px 0 #0d563b,0 5px 10px rgba(20,100,72,.22)!important;font-weight:800}
 </style>
 </head>
 <body>
