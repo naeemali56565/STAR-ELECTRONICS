@@ -1506,7 +1506,7 @@ const today = now.getFullYear() + "-" +
 
 const [salesResult, customersResult, recoveryResult, overdueResult] =
 await Promise.all([
-  db.from("star_sales").select("id", {count:"exact", head:true}),
+  db.from("star_sales").select("id", {count:"exact", head:true}).eq("delivery_status", "Delivered"),
   db.from("star_customers").select("id", {count:"exact", head:true}),
   db.from("star_payments")
     .select("received_amount")
@@ -3655,10 +3655,11 @@ async function searchSaleInquiryReport() {
       db.from("star_branches").select("id,branch_name").eq("id", branchId).single(),
       db.from("star_employees").select("*").eq("branch_id", branchId).order("employee_name"),
       db.from("star_sales")
-        .select("id,branch_id,sale_date,total_amount,sale_type,marketing_officer_id,inquiry_person_id")
+        .select("id,branch_id,sale_date,total_amount,sale_type,marketing_officer_id,inquiry_person_id,delivery_status")
         .eq("branch_id", branchId)
         .gte("sale_date", fromDate)
         .lte("sale_date", toDate)
+        .eq("delivery_status", "Delivered")
         .order("sale_date", { ascending: true }),
       db.auth.getUser()
     ]);
@@ -4056,7 +4057,9 @@ async function searchVPN(){
       const account = document.createElement("p");
       account.textContent =
         "Account: " + (s.account_number || "-") +
-        " | Status: " + (s.sale_status || "-") +
+        " | Sale: " + (s.sale_status || "-") +
+        " | Delivery: " + (s.delivery_status || "Pending") +
+        " | Delivery Date: " + (s.delivery_date || "-") +
         " | Balance: " + (s.remaining_balance ?? 0) +
         " | Branch: " + (s.branch_name || "-") +
         " | Date: " + (s.sale_date || "-");
@@ -4129,7 +4132,9 @@ async function searchVPN(){
         "Account: " + (s.account_number || "-") +
         " | Customer: " + (s.customer_name || "-") +
         " | Customer CNIC: " + (s.customer_cnic || "-") +
-        " | Status: " + (s.sale_status || "-") +
+        " | Sale: " + (s.sale_status || "-") +
+        " | Delivery: " + (s.delivery_status || "Pending") +
+        " | Delivery Date: " + (s.delivery_date || "-") +
         " | Balance: " + (s.remaining_balance ?? 0) +
         " | Branch: " + (s.branch_name || "-");
 
