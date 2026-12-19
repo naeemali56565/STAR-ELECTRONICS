@@ -287,10 +287,10 @@ FORGOT PASSWORD?
  <div class="card">
   <h3>🚚 DELIVERY POSTING</h3>
   <p>Sale save ہونے کے بعد سیریل Reserved رہے گا۔ سامان حقیقت میں کسٹمر کے حوالے کرنے کے بعد ہی یہاں Delivery Post کریں۔</p>
-  <label for="deliveryAccountSearch">Account Number</label>
-  <input id="deliveryAccountSearch" type="number" min="1" step="1" placeholder="Enter account number">
-  <button type="button" onclick="searchStarDeliveryAccount()">SEARCH ACCOUNT</button>
-  <div id="deliveryAccountResult" class="stock-info">اکاؤنٹ نمبر درج کرکے Search کریں۔</div>
+  <label for="deliveryAccountSearch">Customer Name / CNIC / Mobile</label>
+  <input id="deliveryAccountSearch" type="text" placeholder="کسٹمر کا نام، CNIC یا موبائل نمبر لکھیں">
+  <button type="button" onclick="searchStarDeliveryAccount()">SEARCH PENDING SALE</button>
+  <div id="deliveryAccountResult" class="stock-info">کسٹمر کا نام، CNIC یا موبائل نمبر درج کرکے Pending Sale تلاش کریں۔</div>
  </div>
 </div>
 
@@ -3270,50 +3270,47 @@ function ensureUnifiedModuleMenu(moduleId){
 }
 async function searchStarDeliveryAccount(){
  const input=document.getElementById("deliveryAccountSearch"),box=document.getElementById("deliveryAccountResult");
- const account=Number(input?.value||0);
- if(!Number.isSafeInteger(account)||account<1){box.textContent="Valid account number enter karein.";return;}
- box.textContent="Searching account...";
+ const q=String(input?.value||"").trim().replace(/[%,()]/g," ");
+ if(q.length<2){box.textContent="کم از کم 2 حروف، CNIC یا موبائل نمبر درج کریں۔";return;}
+ box.textContent="Searching pending sales...";
  try{
-  const {data:sale,error}=await db.from("star_sales")
-   .select("id,account_number,sale_type,sale_status,delivery_status,delivery_date,branch_id,branch_name,customer_name_snapshot,customer_father_name_snapshot,customer_mobile_snapshot")
-   .eq("account_number",account).maybeSingle();
+  const {data:sales,error}=await db.from("star_sales")
+   .select("id,account_number,sale_type,sale_status,delivery_status,delivery_date,branch_id,branch_name,customer_name_snapshot,customer_father_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,sale_date")
+   .eq("sale_status","Active").neq("delivery_status","Delivered")
+   .or("customer_name_snapshot.ilike.%"+q+"%,customer_cnic_snapshot.ilike.%"+q+"%,customer_mobile_snapshot.ilike.%"+q+"%")
+   .order("sale_date",{ascending:false}).limit(25);
   if(error)throw error;
-  if(!sale){box.textContent="Account not found or you do not have permission to view it.";return;}
-  const [{data:items,error:itemError},{data:serials,error:serialError}] = await Promise.all([
+  if(!sales?.length){box.textContent="اس نام، CNIC یا موبائل کے ساتھ کوئی Pending Delivery نہیں ملی۔";return;}
+  box.innerHTML="<b>Pending Deliveries: "+sales.length+"</b><div style='display:grid;gap:9px;margin-top:10px'>"+
+   sales.map(s=>"<div style='border:1px solid #dbe4ee;border-radius:9px;padding:10px;background:#fff'><b>"+escapeHtml(s.customer_name_snapshot||"Customer")+"</b><div>CNIC: "+escapeHtml(s.customer_cnic_snapshot||"—")+" | Mobile: "+escapeHtml(s.customer_mobile_snapshot||"—")+"</div><div>"+escapeHtml(s.sale_type||"Sale")+" | Branch: "+escapeHtml(s.branch_name||"—")+" | Date: "+escapeHtml(s.sale_date||"—")+"</div><div>Delivery: <b>"+escapeHtml(s.delivery_status||"Pending")+"</b> | Account No: Not assigned yet</div><button type='button' style='margin-top:7px' onclick='openStarDeliverySale("+JSON.stringify(s.id)+")'>OPEN DELIVERY</button></div>").join("")+"</div>";
+ }catch(e){box.textContent="Search error: "+(e.message||String(e));}
+}
+async function openStarDeliverySale(saleId){
+ const box=document.getElementById("deliveryAccountResult");box.textContent="Loading sale details...";
+ try{
+  const {data:sale,error}=await db.from("star_sales").select("id,account_number,sale_type,sale_status,delivery_status,delivery_date,branch_id,branch_name,customer_name_snapshot,customer_father_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot").eq("id",saleId).maybeSingle();
+  if(error)throw error;if(!sale){box.textContent="Sale not found or access denied.";return;}
+  const [{data:items,error:itemError},{data:serials,error:serialError}]=await Promise.all([
    db.from("star_sale_items").select("id,product_id,quantity").eq("sale_id",sale.id).order("created_at"),
    db.from("star_product_serials").select("serial_number,status,product_id").eq("sale_id",sale.id).order("serial_number")
   ]);
   if(itemError)throw itemError;if(serialError)throw serialError;
-  const productIds=[...new Set((items||[]).map(x=>x.product_id))];
-  let products=[];
+  const productIds=[...new Set((items||[]).map(x=>x.product_id))];let products=[];
   if(productIds.length){const p=await db.from("star_products").select("id,company_name,product_name,model_number").in("id",productIds);if(p.error)throw p.error;products=p.data||[];}
   const byId=new Map(products.map(p=>[p.id,p]));
-  const lines=(items||[]).map(it=>{
-   const p=byId.get(it.product_id)||{};
-   const sns=(serials||[]).filter(x=>x.product_id===it.product_id);
-   return "<tr><td>"+escapeHtml([p.company_name,p.product_name,p.model_number].filter(Boolean).join(" / ")||"Product")+"</td><td>"+it.quantity+"</td><td>"+escapeHtml(sns.map(x=>x.serial_number+" ("+x.status+")").join(", ")||"—")+"</td></tr>";
-  }).join("");
+  const lines=(items||[]).map(it=>{const p=byId.get(it.product_id)||{};const sns=(serials||[]).filter(x=>x.product_id===it.product_id);return "<tr><td>"+escapeHtml([p.company_name,p.product_name,p.model_number].filter(Boolean).join(" / ")||"Product")+"</td><td>"+it.quantity+"</td><td>"+escapeHtml(sns.map(x=>x.serial_number+" ("+x.status+")").join(", ")||"—")+"</td></tr>";}).join("");
   const delivered=sale.delivery_status==="Delivered";
-  box.innerHTML="<div><b>Account #"+sale.account_number+"</b> — "+escapeHtml(sale.sale_type)+" Sale</div>"+
-   "<div>Customer: "+escapeHtml(sale.customer_name_snapshot||"—")+" | Mobile: "+escapeHtml(sale.customer_mobile_snapshot||"—")+"</div>"+
-   "<div>Branch: "+escapeHtml(sale.branch_name||"—")+"</div>"+
-   "<div>Sale Status: "+escapeHtml(sale.sale_status)+" | Delivery Status: <b>"+escapeHtml(sale.delivery_status||"Pending")+"</b></div>"+
-   "<table style='width:100%;border-collapse:collapse;margin-top:10px'><thead><tr><th>Product</th><th>Qty</th><th>Serial / IMEI & Status</th></tr></thead><tbody>"+lines+"</tbody></table>"+
-   (delivered?"<p style='color:#16734b;font-weight:700;margin-top:10px'>Delivery already posted on "+escapeHtml(sale.delivery_date||"—")+".</p>":
-    "<p style='margin-top:10px;color:#9a3412'>Confirm that the physical goods have been handed to the customer before posting.</p><button type='button' onclick='postStarDelivery("+JSON.stringify(sale.id)+")' style='background:#147a55'>CONFIRM & POST DELIVERY</button>");
+  box.innerHTML="<div><b>"+(sale.account_number?"Account #"+sale.account_number:"Pending Delivery — Account Number Not Assigned")+"</b> — "+escapeHtml(sale.sale_type)+" Sale</div><div>Customer: "+escapeHtml(sale.customer_name_snapshot||"—")+" | Mobile: "+escapeHtml(sale.customer_mobile_snapshot||"—")+"</div><div>CNIC: "+escapeHtml(sale.customer_cnic_snapshot||"—")+" | Branch: "+escapeHtml(sale.branch_name||"—")+"</div><div>Sale Status: "+escapeHtml(sale.sale_status)+" | Delivery Status: <b>"+escapeHtml(sale.delivery_status||"Pending")+"</b></div><table style='width:100%;border-collapse:collapse;margin-top:10px'><thead><tr><th>Product</th><th>Qty</th><th>Serial / IMEI & Status</th></tr></thead><tbody>"+lines+"</tbody></table>"+
+   (delivered?"<p style='color:#16734b;font-weight:700;margin-top:10px'>Delivery already posted on "+escapeHtml(sale.delivery_date||"—")+". Account #"+escapeHtml(sale.account_number||"—")+"</p>":"<p style='margin-top:10px;color:#9a3412'>صرف اسی وقت تصدیق کریں جب سامان حقیقت میں کسٹمر کے حوالے ہو چکا ہو۔ Posting کے بعد ہی Account Number بنے گا اور Serial Sold ہوگا۔</p><button type='button' onclick='postStarDelivery("+JSON.stringify(sale.id)+")' style='background:#147a55'>CONFIRM & POST DELIVERY</button>");
   window.starDeliverySaleId=sale.id;
- }catch(e){box.textContent="Search error: "+(e.message||String(e));}
+ }catch(e){box.textContent="Sale loading error: "+(e.message||String(e));}
 }
 async function postStarDelivery(saleId){
  const box=document.getElementById("deliveryAccountResult");
- if(!saleId||!confirm("Confirm: سامان حقیقت میں کسٹمر کے حوالے ہو چکا ہے؟ Delivery Post کرنے کے بعد ہی serial Sold ہوگا."))return;
+ if(!saleId||!confirm("Confirm: سامان حقیقت میں کسٹمر کے حوالے ہو چکا ہے؟ Delivery Post کرنے کے بعد ہی Account Number بنے گا اور Serial Sold ہوگا."))return;
  box.textContent="Posting delivery securely...";
- try{
-  const {data,error}=await db.rpc("post_star_sale_delivery",{p_sale_id:saleId});
-  if(error)throw error;
-  box.textContent="Delivery successfully posted for Account #"+(data?.account_number||"")+"; serials marked Sold: "+(data?.serials_marked_sold??0)+".";
-  await searchStarDeliveryAccount();
- }catch(e){box.textContent="Delivery posting failed: "+(e.message||String(e));}
+ try{const {data,error}=await db.rpc("post_star_sale_delivery",{p_sale_id:saleId});if(error)throw error;box.innerHTML="<b style='color:#16734b'>Delivery successfully posted.</b><div>New Account #: <b>"+escapeHtml(data?.account_number||"—")+"</b></div><div>Serials marked Sold: "+(data?.serials_marked_sold??0)+"</div>";}
+ catch(e){box.textContent="Delivery posting failed: "+(e.message||String(e));}
 }
 function openModule(name){
   if (name === "Employees") {
@@ -4893,7 +4890,7 @@ async function searchRecoveryCustomer() {
     const accountSearch = await db
       .from("star_sales")
       .select("customer_id")
-      .eq("account_number", q);
+      .eq("account_number", q).eq("sale_type", "Installment");
 
     if (accountSearch.error) {
       results.textContent = "Account search failed: " + accountSearch.error.message;
@@ -7645,7 +7642,7 @@ async function loadRecoveryPerformance() {
     const { data: sales, error: salesError } = await db
       .from("star_sales")
       .select("id,recovery_person_id,recovery_person_name,account_number")
-      .not("recovery_person_id", "is", null);
+      .not("recovery_person_id", "is", null).eq("sale_type", "Installment");
 
     if (salesError) throw salesError;
 
