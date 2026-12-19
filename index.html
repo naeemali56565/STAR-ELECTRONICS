@@ -5251,13 +5251,17 @@ async function loadAvailableSaleSerials(row) {
   const select=row?.querySelector(".p-serial-select");
   const status=row?.querySelector(".p-serial-status");
   if(!box||!select||!status)return;
-  const productId=row.querySelector(".p-product")?.value;
-  const branchId=saleField("saleBranch");
-  const product=(window.starSaleProducts||[]).find(p=>String(p.id)===String(productId));
+  const productId=String(row.querySelector(".p-product")?.value||"").trim();
+  const branchId=String(saleField("saleBranch")||window.starSelectedBranchId||"").trim();
+  const product=(window.starSaleProducts||[]).find(p=>String(p.id)===productId);
   select.innerHTML="";
+  select.disabled=true;
   box.dataset.serialTracked=String(!!product?.track_serial);
   if(!productId||!branchId){box.style.display="none";return;}
-  if(!product?.track_serial){box.style.display="none";return;}
+
+  // Always show the serial selector for a selected product. Some existing
+  // products were saved before track_serial was enabled, while their stock
+  // already has serial/IMEI records in Inventory Management.
   box.style.display="block";
   select.multiple=Number(row.querySelector(".p-quantity")?.value||1)>1;
   select.size=1;
@@ -5269,8 +5273,12 @@ async function loadAvailableSaleSerials(row) {
     .eq("product_id",productId)
     .eq("status","available")
     .order("serial_number");
-  if(error){status.textContent="Serial loading error: "+error.message;return;}
+  if(error){
+    status.textContent="Serial loading error: "+error.message;
+    return;
+  }
   const available=data||[];
+  if(available.length)box.dataset.serialTracked="true";
   const first=document.createElement("option");
   first.value="";
   first.textContent="Select Serial / IMEI";
@@ -5284,9 +5292,9 @@ async function loadAvailableSaleSerials(row) {
     select.appendChild(option);
   });
   status.textContent=available.length
-    ? available.length+" available serial(s). Quantity "+qty+" — "+(qty===1?"select 1 serial.":"select exactly "+qty+" serials (Ctrl/long-press if multiple selection is needed).")
-    : "اس برانچ میں اس پروڈکٹ کا کوئی Available Serial موجود نہیں۔ Inventory Management میں پہلے serial درج کریں۔";
-  if(!available.length)select.disabled=true;else select.disabled=false;
+    ? available.length+" available serial(s). Quantity "+qty+" — "+(qty===1?"ایک سیریل منتخب کریں۔":"Quantity کے مطابق "+qty+" سیریل منتخب کریں۔")
+    : "اس برانچ اور پروڈکٹ کے لیے Available Serial نہیں ملا۔ اگر سیریل Inventory میں درج ہے تو branch اور product کی مطابقت چیک کریں۔";
+  select.disabled=!available.length;
 }
 function selectedSaleSerials(row) {
   const select=row?.querySelector(".p-serial-select");
