@@ -1145,12 +1145,12 @@ SAVE NEW SALE
 <div id="expensesModule" style="display:none;">
   <div class="card">
     <h3>💳 EXPENSES MANAGEMENT</h3>
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0;">
+    <div class="expense-menu" style="display:flex;flex-direction:column;align-items:stretch;gap:9px;margin:14px 0;max-width:260px;">
       <button type="button" onclick="showExpenseView('new')" style="background:#16834a;">➕ NEW EXPENSE</button>
       <button type="button" onclick="showExpenseView('history')" style="background:#1768ad;">📜 EXPENSE HISTORY</button>
       <button type="button" onclick="showExpenseView('categories')" style="background:#9a620c;">📂 EXPENSE CATEGORIES</button>
       <button type="button" onclick="showExpenseView('reports')" style="background:#6941a5;">📊 EXPENSE REPORTS</button>
-      <button type="button" onclick="showExpenseView('payroll')" style="background:#087e91;grid-column:1/-1;">👥 HR PAYROLL</button>
+      <button type="button" onclick="showExpenseView('payroll')" style="background:#087e91;">👥 HR PAYROLL</button>
     </div>
     <section id="expenseViewNew" class="expense-view" style="display:none;">
       <h4>➕ NEW EXPENSE</h4>
