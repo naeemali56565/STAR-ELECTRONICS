@@ -5649,7 +5649,7 @@ async function loadNewSaleOptions() {
 
   const [productsResult, plansResult] = await Promise.all([
     db.from("star_products")
-      .select("id,company_name,product_name,model_number,product_cost,cash_price,installment_price")
+      .select("id,company_name,product_name,model_number,product_cost,cash_price,installment_price,track_serial")
       .order("product_name"),
 
     db.from("star_rate_lists")
