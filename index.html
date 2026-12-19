@@ -5257,12 +5257,19 @@ async function loadAvailableSaleSerials(row) {
   select.innerHTML="";
   select.disabled=true;
   box.dataset.serialTracked=String(!!product?.track_serial);
-  if(!productId||!branchId){box.style.display="none";return;}
+  if(!productId){box.style.setProperty("display","none","important");return;}
 
-  // Always show the serial selector for a selected product. Some existing
+  // Always show the serial selector immediately after product selection.
+  box.style.setProperty("display","block","important");
+  if(!branchId || branchId==="all"){
+    status.textContent="پہلے اوپر سے ایک مخصوص برانچ منتخب کریں، پھر دستیاب Serial / IMEI لوڈ ہوں گے۔";
+    return;
+  }
+
+  // Some existing
   // products were saved before track_serial was enabled, while their stock
   // already has serial/IMEI records in Inventory Management.
-  box.style.display="block";
+  box.style.setProperty("display","block","important");
   select.multiple=Number(row.querySelector(".p-quantity")?.value||1)>1;
   select.size=1;
   const qty=Math.max(1,Number(row.querySelector(".p-quantity")?.value||1));
@@ -5728,8 +5735,19 @@ async function loadNewSaleOptions() {
   // before any asynchronous product-detail or serial-number requests begin.
   productsContainer.onchange = event => {
     if (event.target && event.target.classList.contains("p-product")) {
+      const row=event.target.closest(".product-row");
+      const box=row?.querySelector(".p-serial-box");
+      if(box && event.target.value) {
+        box.style.setProperty("display","block","important");
+        const status=row.querySelector(".p-serial-status");
+        if(status)status.textContent="Serial / IMEI لوڈ ہو رہے ہیں...";
+      }
       renderSaleProductDetailsFromOption(event.target);
-      handleSaleProductChange(event.target);
+      handleSaleProductChange(event.target).catch(error=>{
+        console.error("New Sale serial selector error:",error);
+        const status=row?.querySelector(".p-serial-status");
+        if(status)status.textContent="Serial loading failed: "+(error?.message||error);
+      });
     }
   };
 
