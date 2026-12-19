@@ -6345,7 +6345,7 @@ p_recovery_person_id: null
     );
 
     window.lastDeliverySlip = {
-      saleId: data.id,
+      saleId: data.sale_id || data.id || null,
       accountNumber: data.account_number || "-",
       customerCode: data.customer_code || "-",
       customerName: customer.full_name || "-",
