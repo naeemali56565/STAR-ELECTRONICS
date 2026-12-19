@@ -1379,6 +1379,13 @@ return;
 }
 
 // GLOBAL BRANCH ACCESS SETUP
+const shortBranchCode = name => {
+  const key = String(name || "").trim().toLowerCase();
+  if (key === "dewanwala manawala") return "DM";
+  if (key === "lahore") return "LHR";
+  if (key === "gujranwala") return "GRW";
+  return "BRANCH";
+};
 const branchSelector = document.getElementById("globalBranchSelector");
 const branchSelect = document.getElementById("globalBranchSelect");
 
@@ -1411,7 +1418,11 @@ if (roleData === "super_admin") {
 
   branchSelect.onchange = function () {
     window.starSelectedBranchId = this.value;
+    const label = this.selectedOptions[0]?.textContent || "";
+    document.getElementById("userRole").textContent =
+      this.value === "all" ? "ADMIN" : shortBranchCode(label);
   };
+  document.getElementById("userRole").textContent = "ADMIN";
 
 } else {
   const { data: branchId, error: branchError } =
@@ -1425,6 +1436,9 @@ if (roleData === "super_admin") {
 
   window.starSelectedBranchId = branchId;
   branchSelector.style.display = "none";
+  const { data: ownBranch } = await db.from("star_branches")
+    .select("branch_name").eq("id", branchId).maybeSingle();
+  document.getElementById("userRole").textContent = shortBranchCode(ownBranch?.branch_name);
 }
 // END GLOBAL BRANCH ACCESS SETUP
 applyBranchPermissionUI();
@@ -1433,11 +1447,10 @@ document.getElementById("loginArea").style.display="none";
 document.getElementById("dashboard").style.display="block";
 document.getElementById("moduleArea").style.display="none";
 
-document.getElementById("userRole").textContent=
-String(roleData || "USER").replaceAll("_"," ").toUpperCase();
+// Header pill already shows the short branch code (or ADMIN).
 
 document.getElementById("welcome").textContent=
-"Welcome, "+(data.session.user.email || "User");
+"Welcome to Star Electronics";
   
 // STAR ELECTRONICS DASHBOARD LIVE DATA
 
