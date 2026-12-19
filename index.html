@@ -4992,22 +4992,25 @@ msg.textContent =
     
  
     window.lastInstallmentReceipt = {
-      receiptNumber: firstReceipt === lastReceiptNumber
-        ? firstReceipt
-        : firstReceipt + " تا " + lastReceiptNumber,
-      customerName: window.recoverySelectedCustomer?.full_name || "-",
-      fatherName: window.recoverySelectedCustomer?.father_name || "-",
-      cnic: window.recoverySelectedCustomer?.cnic || "-",
+      receiptNumber: firstReceipt === lastReceiptNumber ? firstReceipt : firstReceipt + " تا " + lastReceiptNumber,
+      saleId: account.id,
+      customerName: window.recoverySelectedCustomer?.full_name || account.customer_name_snapshot || "-",
+      fatherName: window.recoverySelectedCustomer?.father_name || account.customer_father_name_snapshot || "-",
+      cnic: window.recoverySelectedCustomer?.cnic || account.customer_cnic_snapshot || "-",
+      mobile: window.recoverySelectedCustomer?.mobile_1 || account.customer_mobile_snapshot || "-",
+      address: window.recoverySelectedCustomer?.home_address || account.customer_address_snapshot || "-",
       accountNumber: account.account_number || "-",
       branchName: account.branch_name || "-",
-      amount: amount,
-      installmentPart: installmentPart,
-      advancePart: advancePart,
-      remainingBalance: newBalance,
-      method: method,
-      date: date,
-      recoveryPerson: document.getElementById("recoveryEmployee")
-        .selectedOptions[0]?.textContent || "-"
+      saleDate: account.sale_date || "-",
+      totalPrice: account.total_amount || 0,
+      duration: account.total_installments || 0,
+      monthlyInstallment: account.monthly_installment || 0,
+      planAdvance: account.advance_amount || 0,
+      totalPaid: Math.max(0, Number(account.total_amount || 0) - newBalance),
+      amount, installmentPart, advancePart, remainingBalance: newBalance,
+      method, date,
+      recoveryPerson: document.getElementById("recoveryEmployee").selectedOptions[0]?.textContent || "-"
+
     };
 
     document.getElementById("printRecoveryReceipt").style.display = "block";
@@ -5028,108 +5031,50 @@ button.textContent = "SAVE INSTALLMENT";
   }
 }
 
-  function printInstallmentReceipt(existingWindow) {
-  const receipt = window.lastInstallmentReceipt;
-
-  if (!receipt) {
-    alert("پہلے قسط محفوظ کریں۔");
-    return;
-  }
-
-  const printWindow = existingWindow || window.open("", "_blank", "width=700,height=800");
-
-  if (!printWindow) {
-    alert("براہ کرم اس ویب سائٹ کے لیے Pop-ups کی اجازت دیں۔");
-    return;
-  }
-
-  const safe = value => String(value ?? "-").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[char]));
-
-  const money = value => Number(value || 0).toLocaleString("en-PK");
-
-  starWritePrintDocument(printWindow.document, `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="UTF-8">
-      <title>Star Electronics Receipt</title>
-      <style>
-        body {
-          font-family: Arial, sans-serif;
-          padding: 20px;
-          color: #172033;
-        }
-        .receipt {
-          max-width: 620px;
-          margin: auto;
-          border: 2px solid #123b32;
-          padding: 22px;
-        }
-        h1 {
-          text-align: center;
-          color: #123b32;
-          margin: 0;
-        }
-        .sub {
-          text-align: center;
-          margin: 8px 0 18px;
-        }
-        .line {
-          display: flex;
-          justify-content: space-between;
-          gap: 15px;
-          border-bottom: 1px dashed #bbb;
-          padding: 9px 0;
-        }
-        .amount {
-          font-size: 20px;
-          font-weight: bold;
-          color: #123b32;
-        }
-        .thanks {
-          text-align: center;
-          margin-top: 22px;
-        }
-        .actions { text-align:center; margin-bottom:12px; }
-        .actions button { background:#123b32;color:#fff;border:0;padding:9px 16px;border-radius:4px;font-weight:bold; }
-        @media print { .actions { display:none; } }
-      </style>
-    </head>
-    <body>
-      <div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div>
-      <div class="receipt">
-        <h1>★ STAR ELECTRONICS</h1>
-        <div class="sub">INSTALLMENT COLLECTION RECEIPT</div>
-
-        <div class="line"><b>Receipt No:</b><span>${safe(receipt.receiptNumber)}</span></div>
-        <div class="line"><b>Date:</b><span>${safe(receipt.date)}</span></div>
-        <div class="line"><b>Branch:</b><span>${safe(receipt.branchName)}</span></div>
-        <div class="line"><b>Customer:</b><span>${safe(receipt.customerName)}</span></div>
-        <div class="line"><b>Father Name:</b><span>${safe(receipt.fatherName)}</span></div>
-        <div class="line"><b>CNIC:</b><span>${safe(receipt.cnic)}</span></div>
-        <div class="line"><b>Account No:</b><span>${safe(receipt.accountNumber)}</span></div>
-        <div class="line amount"><b>Received:</b><span>Rs ${money(receipt.amount)}</span></div>
-        <div class="line"><b>Installment:</b><span>Rs ${money(receipt.installmentPart)}</span></div>
-        <div class="line"><b>Advance:</b><span>Rs ${money(receipt.advancePart)}</span></div>
-        <div class="line"><b>Remaining Balance:</b><span>Rs ${money(receipt.remainingBalance)}</span></div>
-        <div class="line"><b>Payment Method:</b><span>${safe(receipt.method)}</span></div>
-        <div class="line"><b>Recovery Person:</b><span>${safe(receipt.recoveryPerson)}</span></div>
-
-        <div class="thanks">Thank you for your payment!</div>
-      </div>
-    </body>
-    </html>
-  `);
-
-  printWindow.document.close();
-  printWindow.focus();
-  printWindow.print();
+async function printInstallmentReceipt(existingWindow) {
+  const r=window.lastInstallmentReceipt;
+  if(!r){alert("پہلے قسط محفوظ کریں۔");return;}
+  const w=existingWindow||window.open("","_blank","width=900,height=700");
+  if(!w){alert("براہ کرم اس ویب سائٹ کے لیے Pop-ups کی اجازت دیں۔");return;}
+  const safe=v=>String(v??"-").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const money=v=>Number(v||0).toLocaleString("en-PK");
+  const duplicate=r.printedOnce===true;
+  let rows='<tr><td colspan="4">Product details not available</td></tr>';
+  try{
+    if(r.saleId){
+      const {data:items,error:ie}=await db.from("star_sale_items").select("id,product_id,model_number_snapshot").eq("sale_id",r.saleId).order("line_no",{ascending:true});
+      if(ie)throw ie;
+      const list=items||[],ids=[...new Set(list.map(x=>x.product_id).filter(Boolean))];
+      let products=[],serials=[];
+      if(ids.length){const {data,error}=await db.from("star_products").select("id,company_name,product_name,model_number").in("id",ids);if(error)throw error;products=data||[];}
+      const itemIds=list.map(x=>x.id);
+      if(itemIds.length){const {data,error}=await db.from("star_sale_item_serials").select("sale_item_id,serial_number").in("sale_item_id",itemIds);if(error)throw error;serials=data||[];}
+      if(list.length)rows=list.map(i=>{const p=products.find(x=>x.id===i.product_id)||{};const sn=serials.filter(x=>x.sale_item_id===i.id).map(x=>x.serial_number).join(", ");return '<tr><td>'+safe(p.company_name)+'</td><td>'+safe(p.product_name)+'</td><td>'+safe(i.model_number_snapshot||p.model_number)+'</td><td>'+safe(sn||"-")+'</td></tr>';}).join("");
+    }
+  }catch(err){console.warn("Receipt product lookup:",err);}
+  const html='<!doctype html><html><head><meta charset="utf-8"><title>Star Electronics Receipt</title><style>'+
+  '*{box-sizing:border-box}@page{size:A5 landscape;margin:7mm}body{font:10px Arial;color:#172033;margin:0}.sheet{border:1.5px solid #334155;position:relative;overflow:hidden}'+
+  '.head{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:2px solid #123b32}.brand{font-size:23px;font-weight:900;color:#123b32;letter-spacing:1px}.tag{font-size:10px;color:#64748b}.branch{text-align:right;font-weight:bold}'+
+  '.title{text-align:center;font-weight:900;font-size:15px;background:#edf3ef;padding:6px}.top{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid #64748b;border-bottom:1px solid #64748b}.top div{padding:6px;border-right:1px solid #94a3b8}'+
+  '.body{display:grid;grid-template-columns:1.65fr 1fr}.left{padding:8px;border-right:1px solid #64748b}.fields{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}.field{border-bottom:1px dotted #bbb;padding:3px}.field b{display:inline-block;min-width:75px}'+
+  '.pt{font-weight:bold;background:#e9efeb;padding:5px;margin-top:8px}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #94a3b8;padding:5px;text-align:left}th{background:#f1f5f9}'+
+  '.right{padding:8px}.sum{display:flex;justify-content:space-between;border-bottom:1px solid #d7dee5;padding:5px 2px;gap:6px}.total{font-size:13px;font-weight:bold;color:#116344}.due{margin-top:7px;text-align:center;padding:7px;background:#fff7df;border:1px solid #d6ad48;font-weight:bold;color:#704d00}'+
+  '.foot{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #64748b}.foot div{padding:8px}.sign{text-align:center;border-left:1px solid #64748b;padding-top:20px!important}.watermark{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:54px;font-weight:900;color:rgba(100,100,100,.2);white-space:nowrap}.dup .watermark{display:block}'+
+  '.actions{text-align:center;margin-bottom:8px}.actions button{width:auto;background:#123b32;color:white;padding:8px 16px}@media print{.actions{display:none}}</style></head><body>'+
+  '<div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="sheet '+(duplicate?'dup':'')+'"><div class="watermark">DUPLICATE</div>'+
+  '<div class="head"><div><div class="brand">★ STAR ELECTRONICS</div><div class="tag">Where Trust Meets Convenience</div></div><div class="branch">'+safe(r.branchName)+'<br>INSTALLMENT RECEIPT</div></div>'+
+  '<div class="title">INSTALLMENT COLLECTION RECEIPT</div><div class="top"><div><b>Receipt No:</b> '+safe(r.receiptNumber)+'</div><div><b>Date:</b> '+safe(r.date)+'</div><div><b>Account No:</b> '+safe(r.accountNumber)+'</div></div>'+
+  '<div class="body"><section class="left"><div class="fields"><div class="field"><b>Customer:</b> '+safe(r.customerName)+'</div><div class="field"><b>Father:</b> '+safe(r.fatherName)+'</div>'+
+  '<div class="field"><b>Mobile:</b> '+safe(r.mobile)+'</div><div class="field"><b>CNIC:</b> '+safe(r.cnic)+'</div><div class="field" style="grid-column:1/-1"><b>Address:</b> '+safe(r.address)+'</div>'+
+  '<div class="field"><b>Sale Date:</b> '+safe(r.saleDate)+'</div><div class="field"><b>Received By:</b> '+safe(r.recoveryPerson)+'</div></div>'+
+  '<div class="pt">PRODUCT DETAILS</div><table><tr><th>Company / Brand</th><th>Product</th><th>Model</th><th>Serial No.</th></tr>'+rows+'</table></section>'+
+  '<aside class="right"><div class="sum"><b>Total Price</b><span>Rs '+money(r.totalPrice)+'</span></div><div class="sum"><b>Duration</b><span>'+safe(r.duration)+' Months</span></div>'+
+  '<div class="sum"><b>Monthly Installment</b><span>Rs '+money(r.monthlyInstallment)+'</span></div><div class="sum"><b>Plan Advance</b><span>Rs '+money(r.planAdvance)+'</span></div>'+
+  '<div class="sum total"><b>Received Now</b><span>Rs '+money(r.amount)+'</span></div><div class="sum"><b>Installment</b><span>Rs '+money(r.installmentPart)+'</span></div>'+
+  '<div class="sum"><b>Extra Advance</b><span>Rs '+money(r.advancePart)+'</span></div><div class="sum"><b>Total Paid</b><span>Rs '+money(r.totalPaid)+'</span></div>'+
+  '<div class="sum"><b>Balance</b><span>Rs '+money(r.remainingBalance)+'</span></div><div class="due">LAST DATE: EVERY MONTH 5th</div></aside></div>'+
+  '<div class="foot"><div><b>Payment Method:</b> '+safe(r.method)+'<br><b>Receipt Copy:</b> '+(duplicate?'DUPLICATE':'ORIGINAL')+'<br>Thank you for your payment.</div><div class="sign">Customer Signature __________________</div></div></main></body></html>';
+  w.document.open();w.document.write(html);w.document.close();r.printedOnce=true;w.focus();w.print();
 }
 async function logout(){
 clearAllStarSaleDrafts();
