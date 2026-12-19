@@ -182,6 +182,7 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 .new-sale-workspace .module-workspace-content{width:100%;max-width:100%;min-width:0}
 .new-sale-workspace .module-workspace-content>*{width:100%;max-width:100%}
 @media(max-width:600px){.new-sale-workspace .new-sale-menu{padding:9px;gap:8px}.new-sale-workspace .new-sale-menu button{font-size:12px;padding:10px 6px}}
+.star-sale-draft-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:8px 0 14px;border:1px solid #b7e4c7;border-radius:10px;background:#effaf3;color:#17633b;font-size:13px;font-weight:600}.star-sale-draft-status .draft-dot{width:9px;height:9px;border-radius:50%;background:#16834a;display:inline-block}
 </style>
 </head>
 <body>
@@ -835,6 +836,7 @@ FORGOT PASSWORD?
 <div id="newSaleModule" style="display:none;">
 
 <h2>NEW SALE</h2>
+<div id="starSaleDraftStatus" class="star-sale-draft-status"><span class="draft-dot"></span><span id="starSaleDraftStatusText">Draft will be saved automatically while you work.</span></div>
 <input type="hidden" id="saleType" value="Installment">
 <div id="cashSalePaymentFields" style="display:none;"><label>Cash Payment Method</label><select id="cashSalePaymentMethod"><option value="Cash">Cash</option><option value="JazzCash">JazzCash</option><option value="Easypaisa">Easypaisa</option><option value="Bank Transfer">Bank Transfer</option></select><p>Cash Sale میں مکمل رقم ایک ہی دفعہ وصول ہوگی۔</p></div>
 <h3>Sale Details</h3>
@@ -1420,6 +1422,7 @@ const branchSelect = document.getElementById("globalBranchSelect");
 
 window.starSelectedBranchId = "all";
 window.starCurrentUserRole = roleData;
+window.starCurrentUserId = data.session.user.id;
 
 if (roleData === "super_admin") {
   const { data: branches, error: branchesError } = await db
@@ -3124,6 +3127,17 @@ function showModuleView(id,selected,button,menu){
  selected.style.display="block";
  if(menu){menu.querySelectorAll("button").forEach(b=>b.classList.remove("active"));if(button)button.classList.add("active");}
 }
+const STAR_SALE_DRAFT_PREFIX="star_electronics_sale_draft_v1:";
+function starSaleDraftKey(){const u=window.starCurrentUserId||"",b=window.starSelectedBranchId||"";return u&&b&&b!=="all"?STAR_SALE_DRAFT_PREFIX+u+":"+b:"";}
+function starSaleDraftSetStatus(t){const e=document.getElementById("starSaleDraftStatusText");if(e)e.textContent=t;}
+function starSaleDraftCaptureContainer(id){const src=document.getElementById(id);if(!src)return null;const c=src.cloneNode(true),a=src.querySelectorAll("input,textarea,select"),z=c.querySelectorAll("input,textarea,select");a.forEach((e,i)=>{const x=z[i];if(!x||e.type==="file")return;if(e.type==="checkbox"||e.type==="radio"){if(e.checked)x.setAttribute("checked","checked");else x.removeAttribute("checked");}else if(e.tagName==="TEXTAREA")x.textContent=e.value;else if(e.tagName==="SELECT")Array.from(x.options).forEach((o,j)=>{if(e.options[j]?.selected)o.setAttribute("selected","selected");else o.removeAttribute("selected");});else x.setAttribute("value",e.value);});return c.innerHTML;}
+function starSaleDraftRestoreContainer(id,html){const e=document.getElementById(id);if(e&&typeof html==="string")e.innerHTML=html;}
+function saveStarSaleDraft(){const key=starSaleDraftKey(),m=document.getElementById("newSaleModule");if(!key||!m)return;try{const ids=["saleProducts","saleGuarantors","saleSecurityRows"],fields={};m.querySelectorAll("input[id],select[id],textarea[id]").forEach(e=>{if(ids.some(id=>e.closest("#"+id))||e.type==="file")return;fields[e.id]=(e.type==="checkbox"||e.type==="radio")?{checked:e.checked,value:e.value}:e.value;});sessionStorage.setItem(key,JSON.stringify({version:1,updatedAt:Date.now(),saleType:saleField("saleType")||"Installment",fields,containers:Object.fromEntries(ids.map(id=>[id,starSaleDraftCaptureContainer(id)]))}));starSaleDraftSetStatus("Draft auto-saved in this browser tab. Visit other modules and return to continue.");}catch(e){starSaleDraftSetStatus("Draft stays available while this page remains open; browser storage is unavailable.");}}
+function restoreStarSaleDraft(){const key=starSaleDraftKey();if(!key)return false;try{const raw=sessionStorage.getItem(key);if(!raw)return false;const d=JSON.parse(raw);if(!d||d.version!==1)return false;["saleProducts","saleGuarantors","saleSecurityRows"].forEach(id=>starSaleDraftRestoreContainer(id,d.containers?.[id]));Object.entries(d.fields||{}).forEach(([id,v])=>{const e=document.getElementById(id);if(!e||e.type==="file")return;if(v&&typeof v==="object"&&"checked"in v){e.checked=!!v.checked;e.value=v.value??"";}else e.value=v??"";});const t=document.getElementById("saleType");if(t&&d.saleType)t.value=d.saleType;setNewSaleMode(d.saleType||"Installment");starSaleDraftSetStatus("Previous draft restored. Continue where you left off. Please reselect customer/guarantor photos.");return true;}catch(e){starSaleDraftSetStatus("Could not restore previous draft; current form remains available.");return false;}}
+function clearStarSaleDraft(){const k=starSaleDraftKey();if(k)try{sessionStorage.removeItem(k);}catch(e){}starSaleDraftSetStatus("Sale saved successfully. Draft cleared.");}
+function clearAllStarSaleDrafts(){try{for(let i=sessionStorage.length-1;i>=0;i--){const k=sessionStorage.key(i);if(k&&k.startsWith(STAR_SALE_DRAFT_PREFIX))sessionStorage.removeItem(k);}}catch(e){}}
+function setupStarSaleDraftAutosave(){const m=document.getElementById("newSaleModule");if(!m||m.dataset.draftBound==="1")return;m.dataset.draftBound="1";let pending=false;const q=()=>{if(pending)return;pending=true;Promise.resolve().then(()=>{pending=false;saveStarSaleDraft();});};m.addEventListener("input",q);m.addEventListener("change",q);}
+
 function setNewSaleMode(mode){
  const type=document.getElementById("saleType");if(!type)return;type.value=mode;toggleNewSaleType();
  const selector=document.getElementById("newSaleModeSelector");if(selector)selector.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.saleMode===mode));
@@ -3185,6 +3199,8 @@ if (blockHeading) {
   document.getElementById("newSaleModule").style.display =
     name === "New Sale" ? "block" : "none";
   if (name === "New Sale") {
+    setupStarSaleDraftAutosave();
+    restoreStarSaleDraft();
     loadNewSaleOptions();
   }
 
@@ -5024,6 +5040,7 @@ button.textContent = "SAVE INSTALLMENT";
   printWindow.print();
 }
 async function logout(){
+clearAllStarSaleDrafts();
 if(db) await db.auth.signOut();
 showLogin();
 }
@@ -6310,6 +6327,7 @@ p_recovery_person_id: null
     if (postSaveWarnings.length) saleMessage("SALE SAVED, BUT PLEASE CHECK: " + postSaveWarnings.join(" | "), true);
     printDeliverySlip(deliveryPrintWindow);
     deliveryPrintWindow = null;
+    clearStarSaleDraft();
   } catch (error) {
     if (deliveryPrintWindow && !deliveryPrintWindow.closed) deliveryPrintWindow.close();
     saleMessage("SAVE FAILED: " + error.message, true);
@@ -6416,6 +6434,7 @@ async function saveNewCashSale() {
       method, products, total:Number(data.total_amount || total), remarks:saleField("saleRemarks") || "-"
     };
     printCashSaleReceipt(w); w = null;
+    clearStarSaleDraft();
     saleMessage("CASH SALE SAVED! Account: " + data.account_number + " | Receipt: " + data.receipt_number + " | Total: Rs " + total.toLocaleString("en-PK") + " | Balance: Rs 0" + (stockLedgerWarnings.length ? " | Stock Ledger warning: " + stockLedgerWarnings.join("; ") : ""));
   } catch (e) {
     if (w && !w.closed) w.close();
