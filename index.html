@@ -5007,7 +5007,7 @@ msg.textContent =
       monthlyInstallment: account.monthly_installment || 0,
       planAdvance: account.advance_amount || 0,
       totalPaid: Math.max(0, Number(account.total_amount || 0) - newBalance),
-      preBalance: newBalance + installmentPart,
+      preBalance: newBalance + installmentPart + advancePart,
       discount: 0,
       visitCharges: 0,
       remainingInstallments: account.monthly_installment ? Math.ceil(newBalance / Number(account.monthly_installment)) : 0,
@@ -6568,7 +6568,7 @@ async function printCustomerAccountStatement() {
   }
 }
 
-function printDeliverySlip(existingWindow) {
+async function printDeliverySlip(existingWindow) {
   const s=window.lastDeliverySlip;
   if(!s){alert("Please save the sale first.");return;}
   const w=existingWindow||window.open("","_blank","width=900,height=700");
@@ -6576,23 +6576,48 @@ function printDeliverySlip(existingWindow) {
   const safe=v=>String(v??"-").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const money=v=>Number(v||0).toLocaleString("en-PK");
   const key="star_delivery_slip_printed:"+String(s.saleId||s.accountNumber);
-  let duplicate=s.printedOnce===true;try{duplicate=duplicate||localStorage.getItem(key)==="1";}catch(_){}
-  const products=(s.products||[]).map(p=>'<tr><td>'+safe(p.company)+'</td><td>'+safe(p.name)+'</td><td>'+safe(p.model)+'</td><td>'+safe(p.serials)+'</td><td>'+safe(p.quantity)+'</td><td>'+money(p.unitPrice)+'</td><td>'+money(p.lineTotal)+'</td></tr>').join("");
-  const guarantors=(s.guarantors||[]).map((g,i)=>'<tr><td>'+(i+1)+'</td><td>'+safe(g.full_name)+'</td><td>'+safe(g.father_name)+'</td><td>'+safe(g.cnic)+'</td><td>'+safe(g.mobile_1)+'</td></tr>').join("");
+  let duplicate=s.printedOnce===true;
+  try{duplicate=duplicate||localStorage.getItem(key)==="1";}catch(_){}
+  let photoUrl=s.photoUrl||"";
+  if(!photoUrl&&s.customerPhotoPath){
+    try{
+      const {data,error}=await db.storage.from("star-customer-photos").createSignedUrl(s.customerPhotoPath,3600);
+      if(!error)photoUrl=data?.signedUrl||"";
+    }catch(err){console.warn("Delivery slip photo unavailable:",err);}
+  }
+  const products=(s.products||[]).map(p=>'<tr><td>'+safe(p.company)+'</td><td>'+safe(p.name)+'</td><td>'+safe(p.model)+'</td><td>'+safe(p.serials)+'</td></tr>').join("");
   const html='<!doctype html><html><head><meta charset="utf-8"><title>Star Electronics Delivery Slip</title><style>'+
-  '*{box-sizing:border-box}@page{size:A5 landscape;margin:7mm}body{font:10px Arial;color:#111;margin:0}.paper{border:1px solid #444;position:relative;overflow:hidden}.head{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;padding:8px 10px;border-bottom:1px solid #555}.logo{font-size:25px;font-weight:900;color:#123b32}.brand{text-align:center}.brand strong{font-size:21px;letter-spacing:1px}.brand div{font-size:10px;margin-top:3px}.photo{width:75px;height:78px;border:1px solid #777;object-fit:cover;justify-self:end}.photoempty{width:75px;height:78px;border:1px solid #999;display:grid;place-items:center;font-size:9px;justify-self:end}.title{text-align:left;font-size:16px;font-weight:bold;padding:6px 10px;border-bottom:1px solid #555}.meta{display:flex;justify-content:space-between;padding:5px 10px;border-bottom:1px solid #555;font-size:10px}.notice{margin:7px 8px;padding:7px 10px;border:2px solid #263b63;display:flex;justify-content:space-between;align-items:center;font-weight:bold}.notice .urdu{font-size:15px}.notice .due{text-align:right;font-size:12px}.body{display:grid;grid-template-columns:1.7fr .9fr;border-top:1px solid #555}.left{padding:7px 9px;border-right:1px solid #555}.fields{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}.field{font-size:10px;padding:3px 0;border-bottom:1px dotted #aaa}.field b{display:inline-block;min-width:85px}.pt{font-weight:bold;background:#eee;padding:5px;margin-top:6px}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #888;padding:4px;text-align:left}.right{padding:8px}.sum{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dotted #aaa;font-size:10px}.sum.total{font-weight:bold;font-size:12px}.sign{display:flex;justify-content:space-between;border-top:1px solid #555;padding:18px 10px 5px;margin-top:8px;font-size:9px}.sign span{width:30%;text-align:center;border-top:1px solid #555;padding-top:4px}.watermark{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:58px;font-weight:900;color:rgba(0,0,0,.2);white-space:nowrap;pointer-events:none}.duplicate .watermark{display:block}.copy{text-align:right;padding:3px 8px;font-size:9px}.actions{text-align:center;margin-bottom:7px}.actions button{width:auto;padding:7px 15px;background:#123b32;color:#fff;border:0}@media print{.actions{display:none}}</style></head><body>'+
+  '*{box-sizing:border-box}@page{size:A5 landscape;margin:6mm}body{font:10px Arial,sans-serif;color:#111;margin:0}.paper{border:1px solid #444;position:relative;overflow:hidden}'+
+  '.head{display:grid;grid-template-columns:1fr 2.4fr 1fr;align-items:center;padding:7px 10px;border-bottom:1px solid #555;min-height:72px}.logo{font-size:22px;font-weight:900;color:#123b32}.brand{text-align:center}.brand strong{font-size:21px;letter-spacing:1px;color:#123b32}.brand div{font-size:10px;margin-top:3px}.photo{width:72px;height:72px;object-fit:cover;border:1px solid #777;justify-self:end}.photoempty{width:72px;height:72px;border:1px solid #999;display:grid;place-items:center;font-size:9px;justify-self:end}'+
+  '.title{text-align:left;font-size:16px;font-weight:bold;padding:5px 9px;border-bottom:1px solid #555}.meta{display:grid;grid-template-columns:1fr 1fr 1.5fr;border-bottom:1px solid #555;font-size:10px}.meta div{padding:5px 8px;border-right:1px solid #777}.meta div:last-child{border:0;text-align:right}'+
+  '.notice{margin:6px 7px;padding:7px 10px;border:2px solid #263b63;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:bold}.notice .urdu{font-size:15px}.notice .due{text-align:right;font-size:12px}'+
+  '.body{display:grid;grid-template-columns:1.65fr .9fr;border-top:1px solid #555;border-bottom:1px solid #555}.left{padding:7px 9px;border-right:1px solid #555}.fields{display:grid;grid-template-columns:1fr 1fr;gap:3px 9px}.field{font-size:10px;padding:3px 0;border-bottom:1px dotted #aaa}.field b{display:inline-block;min-width:80px}.pt{font-weight:bold;background:#eee;padding:5px;margin-top:6px}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #888;padding:5px;text-align:left}.right{padding:7px 9px}.sum{display:flex;justify-content:space-between;gap:7px;padding:4px 0;border-bottom:1px dotted #aaa;font-size:10px}.sum.total{font-weight:bold;font-size:12px}.received{border:1px solid #777;margin-top:7px;height:55px;text-align:center;font-weight:bold;padding:5px}.received span{display:block;margin-top:20px;font-weight:normal}'+
+  '.foot{display:flex;justify-content:space-between;align-items:end;padding:10px 9px 5px;font-size:9px}.foot span{width:30%;text-align:center;border-top:1px solid #555;padding-top:4px}.watermark{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:58px;font-weight:900;color:rgba(0,0,0,.2);white-space:nowrap;pointer-events:none}.duplicate .watermark{display:block}.copy{text-align:right;padding:3px 8px;font-size:9px}.actions{text-align:center;margin-bottom:6px}.actions button{width:auto;padding:7px 15px;background:#123b32;color:#fff;border:0}@media print{.actions{display:none}}</style></head><body>'+
   '<div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="paper '+(duplicate?'duplicate':'')+'"><div class="watermark">DUPLICATE</div>'+
   '<header class="head"><div class="logo">★<br>STAR</div><div class="brand"><strong>STAR ELECTRONICS</strong><div>'+safe(s.branchName)+'</div><div>Where Trust Meets Convenience</div></div>'+
-  (s.photoUrl?'<img class="photo" src="'+safe(s.photoUrl)+'">':'<div class="photoempty">Customer Photo</div>')+'</header>'+
-  '<div class="title">DELIVERY SLIP</div><div class="meta"><span><b>Account No:</b> '+safe(s.accountNumber)+'</span><span><b>Sale Date:</b> '+safe(s.saleDate)+'</span><span><b>Customer Code:</b> '+safe(s.customerCode)+'</span></div>'+
-  '<div class="notice"><div class="urdu">آسان اقساط — آپ کے اعتماد کا شکریہ</div><div class="due">ماہانہ قسط کی آخری تاریخ: ہر ماہ <b>5</b> تاریخ</div></div>'+
-  '<section class="body"><div class="left"><div class="fields"><div class="field"><b>Customer</b> '+safe(s.customerName)+'</div><div class="field"><b>Father Name</b> '+safe(s.fatherName)+'</div><div class="field"><b>Mobile</b> '+safe(s.mobile)+'</div><div class="field"><b>CNIC</b> '+safe(s.cnic)+'</div><div class="field" style="grid-column:1/-1"><b>Address</b> '+safe(s.address)+'</div></div>'+
-  '<div class="pt">PRODUCT DETAILS</div><table><tr><th>Company / Brand</th><th>Product</th><th>Model</th><th>Serial No.</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr>'+products+'</table>'+
-  '<div class="pt">GUARANTORS</div><table><tr><th>#</th><th>Name</th><th>Father</th><th>CNIC</th><th>Mobile</th></tr>'+(guarantors||'<tr><td colspan="5">No guarantor</td></tr>')+'</table></div>'+
-  '<aside class="right"><div class="sum"><b>Installment Price</b><span>Rs '+money(s.totalAmount)+'</span></div><div class="sum"><b>Advance</b><span>Rs '+money(s.advance)+'</span></div><div class="sum"><b>Monthly Installment</b><span>Rs '+money(s.monthlyInstallment)+'</span></div><div class="sum"><b>Duration</b><span>'+safe(s.duration)+' Months</span></div><div class="sum total"><b>Balance</b><span>Rs '+money(s.remainingBalance)+'</span></div>'+
-  '<div class="sum"><b>Marketing</b><span>'+safe(s.marketingPerson)+'</span></div><div class="sum"><b>Inquiry</b><span>'+safe(s.inquiryPerson)+'</span></div><div class="sum"><b>Delivered By</b><span>'+safe(s.deliveryPerson)+'</span></div></aside></section>'+
-  '<div class="sign"><span>Customer Signature</span><span>Delivered By</span><span>Authorized Signature</span></div><div class="copy">Receipt Copy: '+(duplicate?'DUPLICATE':'ORIGINAL')+'</div></main></body></html>';
-  w.document.open();w.document.write(html);w.document.close();s.printedOnce=true;try{localStorage.setItem(key,"1");}catch(_){}w.focus();w.print();
+  (photoUrl?'<img class="photo" src="'+safe(photoUrl)+'" alt="Customer Photo">':'<div class="photoempty">Customer Photo</div>')+'</header>'+
+  '<div class="title">DELIVERY SLIP</div><div class="meta"><div><b>Account No:</b> '+safe(s.accountNumber)+'</div><div><b>Sale Date:</b> '+safe(s.saleDate)+'</div><div><b>Print Date & Time:</b> '+safe(new Date().toLocaleString("en-PK"))+'</div></div>'+
+  '<div class="notice"><div class="urdu">آسان اقساط کی سہولت — آپ کے اعتماد کا شکریہ</div><div class="due">قسط جمع کرانے کی آخری تاریخ<br>ہر ماہ <b>5</b> تاریخ</div></div>'+
+  '<section class="body"><div class="left"><div class="fields"><div class="field"><b>Acc. No.</b> '+safe(s.accountNumber)+'</div><div class="field"><b>Customer Code</b> '+safe(s.customerCode)+'</div>'+
+  '<div class="field"><b>Customer</b> '+safe(s.customerName)+'</div><div class="field"><b>Father Name</b> '+safe(s.fatherName)+'</div>'+
+  '<div class="field"><b>Mobile</b> '+safe(s.mobile)+'</div><div class="field"><b>CNIC</b> '+safe(s.cnic)+'</div>'+
+  '<div class="field" style="grid-column:1/-1"><b>Address</b> '+safe(s.address)+'</div></div>'+
+  '<div class="pt">PRODUCT DETAILS</div><table><tr><th>Company / Brand</th><th>Product</th><th>Model No.</th><th>Serial No.</th></tr>'+
+  (products||'<tr><td colspan="4">No product details</td></tr>')+'</table></div>'+
+  '<aside class="right"><div class="sum"><b>Price</b><span>Rs '+money(s.totalAmount)+'</span></div>'+
+  '<div class="sum"><b>Duration</b><span>'+safe(s.duration)+' Months</span></div>'+
+  '<div class="sum"><b>Plan Advance</b><span>Rs '+money(s.advance)+'</span></div>'+
+  '<div class="sum"><b>Installment</b><span>Rs '+money(s.monthlyInstallment)+'</span></div>'+
+  '<div class="sum"><b>Pro Advance</b><span>Rs '+money(s.proAdvance||0)+'</span></div>'+
+  '<div class="sum"><b>Advance</b><span>Rs '+money(s.advance)+'</span></div>'+
+  '<div class="sum"><b>Total Paid</b><span>Rs '+money(s.totalPaid??s.advance)+'</span></div>'+
+  '<div class="sum total"><b>Balance</b><span>Rs '+money(s.remainingBalance)+'</span></div>'+
+  '<div class="received">Received By<span>'+safe(s.receivedBy||"")+'</span></div></aside></section>'+
+  '<div class="foot"><span>Customer Signature</span><span>Delivered By: '+safe(s.deliveryPerson)+'</span><span>Authorized Signature</span></div>'+
+  '<div class="copy">Receipt Copy: '+(duplicate?'DUPLICATE':'ORIGINAL')+'</div></main></body></html>';
+  w.document.open();w.document.write(html);w.document.close();s.printedOnce=true;
+  try{localStorage.setItem(key,"1");}catch(_){}
+  w.focus();w.print();
 }
   // ==================================
 // STAR ELECTRONICS EMPLOYEE MANAGEMENT
