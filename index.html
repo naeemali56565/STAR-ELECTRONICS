@@ -3271,7 +3271,7 @@ function ensureUnifiedModuleMenu(moduleId){
 }
 async function searchStarDeliveryAccount(){
  const input=document.getElementById("deliveryAccountSearch"),box=document.getElementById("deliveryAccountResult");
- const q=String(input?.value||"").trim().replace(/[%,()]/g," ");
+ const q=String(input?.value||"").trim().replace(/[%,().]/g," ");
  if(q.length<2){box.textContent="کم از کم 2 حروف، CNIC یا موبائل نمبر درج کریں۔";return;}
  box.textContent="Searching pending sales...";
  try{
@@ -6684,7 +6684,9 @@ async function printCustomerAccountStatement() {
   try {
     const { data: sale, error: saleError } = await db.from("star_sales")
       .select("id,account_number,customer_id,total_amount,advance_amount,remaining_balance,sale_date,branch_name,monthly_installment,total_installments,due_day,sale_status")
-      .eq("account_number", slip.accountNumber).single();
+      .eq("account_number", slip.accountNumber)
+      .eq("sale_type", "Installment")
+      .eq("delivery_status", "Delivered").single();
     if (saleError) throw saleError;
 
     const [{ data: installments, error: installmentError }, { data: payments, error: paymentError }] = await Promise.all([
