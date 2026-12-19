@@ -2981,6 +2981,7 @@ function printActiveModule(){
  let source=active;
  if(active.id==="stockManagementModule"){source=active.querySelector(".stock-view.active")||active;}
  const clone=source.cloneNode(true);
+ clone.querySelectorAll("[data-module-nav]").forEach(el=>el.remove());
  clone.querySelectorAll("button,input,select,textarea").forEach(el=>el.remove());
  clone.querySelectorAll("label").forEach(el=>{if(!el.textContent.trim())el.remove();});
  clone.querySelectorAll("[style*='display:none'],[style*='display: none']").forEach(el=>el.remove());
