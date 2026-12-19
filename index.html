@@ -1291,7 +1291,7 @@ function applyBranchPermissionUI(){
  if(window.starCurrentUserRole==="super_admin")return;
  const branchId=window.starSelectedBranchId;
  if(!branchId||branchId==="all")return;
- const ids=["stockPurchaseBranch","stockManualBranch","serialCorrectionBranch","stockCurrentBranch","stockTransferFrom","stockTransferTo","stockReturnBranch","stockLedgerBranch","stockReportBranch","stockManagerBranch","empBranch","expenseBranch","expenseHistoryBranch","expenseReportBranch","payrollBranch"];
+ const ids=["saleBranch","stockPurchaseBranch","stockManualBranch","serialCorrectionBranch","stockCurrentBranch","stockTransferFrom","stockTransferTo","stockReturnBranch","stockLedgerBranch","stockReportBranch","stockManagerBranch","empBranch","expenseBranch","expenseHistoryBranch","expenseReportBranch","payrollBranch"];
  ids.forEach(id=>{
   const el=document.getElementById(id);if(!el)return;
   if(![...el.options].some(o=>o.value===branchId)){const opt=document.createElement("option");opt.value=branchId;opt.textContent="My Branch";el.appendChild(opt);}
