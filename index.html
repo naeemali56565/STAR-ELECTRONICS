@@ -173,6 +173,15 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 .new-sale-mode-selector{display:none!important}
 /* Clear selected state for the menu currently being used */
 .module-workspace-menu button.active,.stock-menu-button.active,.report-menu-button.active,#expensesModule .expense-menu button.active{background:linear-gradient(135deg,#147a55 0%,#1c9668 100%)!important;border-color:#116344!important;color:#fff!important;box-shadow:0 3px 0 #0d563b,0 5px 10px rgba(20,100,72,.22)!important;font-weight:800}
+/* New Sale: two mode buttons above a full-width working form */
+.new-sale-workspace{display:flex!important;flex-direction:column!important;gap:12px!important;width:100%;min-width:0}
+.new-sale-workspace .new-sale-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;position:static;padding:12px}
+.new-sale-workspace .new-sale-menu h3{grid-column:1/-1;margin:2px 4px 4px}
+.new-sale-workspace .new-sale-menu button{width:100%;min-height:48px;margin:0;text-align:center;font-size:14px}
+.new-sale-workspace .new-sale-menu button.active{background:linear-gradient(135deg,#147a55,#1c9668)!important;color:#fff!important;border-color:#116344!important}
+.new-sale-workspace .module-workspace-content{width:100%;max-width:100%;min-width:0}
+.new-sale-workspace .module-workspace-content>*{width:100%;max-width:100%}
+@media(max-width:600px){.new-sale-workspace .new-sale-menu{padding:9px;gap:8px}.new-sale-workspace .new-sale-menu button{font-size:12px;padding:10px 6px}}
 </style>
 </head>
 <body>
@@ -3129,7 +3138,9 @@ function ensureUnifiedModuleMenu(moduleId){
  const content=document.createElement("div");content.className="module-workspace-content";
  while(module.firstChild)content.appendChild(module.firstChild);
  if(moduleId==="newSaleModule"){
-  [["CASH SALE","Cash"],["INSTALLMENT SALE","Installment"]].forEach(([label,mode],i)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.addEventListener("click",()=>{setNewSaleMode(mode);menu.querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");});if(i===1)b.classList.add("active");menu.appendChild(b);});
+  workspace.classList.add("new-sale-workspace");
+  menu.classList.add("new-sale-menu");
+  [["CASH SALE","Cash"],["INSTALLMENT SALE","Installment"]].forEach(([label,mode],i)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.saleMode=mode;b.addEventListener("click",()=>{setNewSaleMode(mode);menu.querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");});if(i===1)b.classList.add("active");menu.appendChild(b);});
   const type=document.getElementById("saleType");if(type){type.style.display="none";if(type.previousElementSibling?.tagName==="LABEL")type.previousElementSibling.style.display="none";}
   const saleHeading=Array.from(content.querySelectorAll("h3")).find(el=>el.textContent.trim()==="Sale Type");if(saleHeading)saleHeading.style.display="none";
   workspace.append(menu,content);module.appendChild(workspace);setNewSaleMode("Installment");return;
@@ -5659,7 +5670,7 @@ async function loadNewSaleOptions() {
       String(now.getMonth() + 1).padStart(2, "0") + "-" +
       String(now.getDate()).padStart(2, "0");
     const isSuperAdmin = window.starCurrentUserRole === "super_admin";
-    saleDate.value = today;
+    if (!saleDate.value) saleDate.value = today;
     saleDate.readOnly = !isSuperAdmin;
     saleDate.setAttribute("aria-readonly", String(!isSuperAdmin));
     saleDate.style.pointerEvents = isSuperAdmin ? "auto" : "none";
@@ -5822,10 +5833,10 @@ function toggleNewSaleType() {
   const cash = saleField("saleType") === "Cash";
   const addProductButton = document.getElementById("addAnotherSaleProductButton");
   if (addProductButton) addProductButton.style.display = cash ? "inline-block" : "none";
-  if (!cash) {
-    const productRows = document.querySelectorAll("#saleProducts .product-row");
-    productRows.forEach((row, index) => { if (index > 0) row.remove(); });
-  }
+  // Preserve additional cash-sale product rows when switching modes.
+  document.querySelectorAll("#saleProducts .product-row").forEach((row,index)=>{
+    if(index>0) row.style.display = cash ? "" : "none";
+  });
   document.getElementById("saleInstallmentOnly").style.display = cash ? "none" : "block";
   document.getElementById("salePlanOnly").style.display = cash ? "none" : "block";
   document.getElementById("cashSalePaymentFields").style.display = cash ? "block" : "none";
