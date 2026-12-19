@@ -2343,14 +2343,13 @@ function printStockView(view, title) {
  const clone = panel.cloneNode(true);
  if(view==="reports"){
   clone.querySelector(".stock-history-tools")?.remove();
+  clone.querySelector("h3")?.remove();
+  clone.querySelectorAll("[data-stock-report-filter-note]").forEach(el=>el.remove());
   const all=window.starCurrentUserRole==="super_admin"&&!!document.getElementById("stockReportAllBranches")?.checked;
   const branchSelect=document.getElementById("stockReportBranch");
   const branchName=all?"ALL BRANCHES":(branchSelect?.selectedOptions?.[0]?.textContent||"Selected Branch");
-  const reportDate=document.getElementById("stockReportDate")?.value||"—";
-  const productSelect=document.getElementById("stockReportProduct");
-  const productName=productSelect?.value?(productSelect.selectedOptions?.[0]?.textContent||"Selected Product"):"All Products";
   const meta=document.createElement("div");meta.style.cssText="margin:10px 0 16px;font-size:12px;line-height:1.6";
-  meta.innerHTML="<h2 style=\"text-align:center;margin:0 0 10px\">STOCK REPORT</h2><b>Branch:</b> "+branchName+"<br><b>Report Date (As Of):</b> "+reportDate+"<br><b>Product / Model:</b> "+productName;
+  meta.innerHTML="<h2 style=\"text-align:center;margin:0 0 10px\">📊 STOCK REPORTS</h2><div><b>Print Date:</b> "+new Date().toLocaleString("en-GB")+"</div><div><b>Branch:</b> "+branchName+"</div>";
   clone.prepend(meta);
  }
  clone.querySelectorAll("button").forEach(b => b.remove());
