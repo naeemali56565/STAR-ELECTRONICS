@@ -5037,7 +5037,7 @@ button.textContent = "SAVE INSTALLMENT";
   }
 }
 
-async async function printInstallmentReceipt(existingWindow) {
+async function printInstallmentReceipt(existingWindow) {
   const r=window.lastInstallmentReceipt;
   if(!r){alert("Please save the installment payment first.");return;}
   const w=existingWindow||window.open("","_blank","width=900,height=700");
@@ -5076,7 +5076,9 @@ async async function printInstallmentReceipt(existingWindow) {
   w.document.open();w.document.write(html);w.document.close();
   r.printedOnce=true;try{localStorage.setItem(printKey,"1");}catch(_){}
   w.focus();w.print();
-}async function logout(){
+}
+
+async function logout(){
 clearAllStarSaleDrafts();
 clearAllStarFormDrafts();
 if(db) await db.auth.signOut();
@@ -6331,7 +6333,6 @@ p_recovery_person_id: null
       customerCode: data.customer_code || "-",
       customerName: customer.full_name || "-",
       customerPhotoPath: customerPhotoPath,
-      photoUrl: customerPhotoUrl || "",
       fatherName: customer.father_name || "-",
       cnic: customer.cnic || "-",
       mobile: customer.mobile_1 || "-",
