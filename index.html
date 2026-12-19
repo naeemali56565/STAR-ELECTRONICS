@@ -336,7 +336,7 @@ FORGOT PASSWORD?
           <div id="stockLedgerHistory" class="stock-info">Stock ledger records will appear here.</div>
           <small>Note: User name and entry timestamp are not stored in the stock movement table. Available movement dates and reference details will be shown.</small>
         </div>
-        <div id="stockViewReports" class="stock-view card"><h3>📊 STOCK REPORTS</h3><div class="stock-history-tools"><label>Report Date<input type="date" id="stockReportDate"></label><label id="stockReportAllBranchesWrap" style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#e8f5ef;border:1px solid #cbded3;border-radius:7px;font-weight:700"><input type="checkbox" id="stockReportAllBranches" data-mode="report" onchange="toggleStockAllBranches(this.dataset.mode)"> ALL BRANCHES <small style="font-weight:400">(Super Admin: view every branch)</small></label><label>Branch<select id="stockReportBranch"><option value="">Loading branches...</option></select></label><label>Product / Model<select id="stockReportProduct" onchange="filterStockReportRows()"><option value="">ALL SAVED PRODUCTS</option></select></label><button type="button" onclick="loadStockBranchReport()">SHOW STOCK REPORT</button><div id="stockReportHistory" class="stock-info" style="display:none"></div></div></div>
+        <div id="stockViewReports" class="stock-view card"><h3>📊 STOCK REPORTS</h3><div class="stock-history-tools"><label>Report Date<input type="date" id="stockReportDate"></label><label id="stockReportAllBranchesWrap" style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#e8f5ef;border:1px solid #cbded3;border-radius:7px;font-weight:700"><input type="checkbox" id="stockReportAllBranches" data-mode="report" onchange="toggleStockAllBranches(this.dataset.mode)"> ALL BRANCHES <small style="font-weight:400">(Super Admin: view every branch)</small></label><label>Branch<select id="stockReportBranch"><option value="">Loading branches...</option></select></label><label>Product / Model<select id="stockReportProduct" onchange="filterStockReportRows()"><option value="">ALL SAVED PRODUCTS</option></select></label><button type="button" onclick="loadStockBranchReport(true)">SHOW STOCK REPORT</button><div id="stockReportHistory" class="stock-info" style="display:none"></div></div></div>
       </div>
     </div>
   </div>
@@ -2039,8 +2039,9 @@ function filterStockReportRows(){
  if(!note&&target){note=document.createElement("p");note.dataset.stockReportFilterNote="1";target.prepend(note);}
  if(note)note.textContent=productId?(shown?shown+" matching product row(s).":"No stock movement found for this product on the selected date."):"";
 }
-async function loadStockBranchReport(){
+async function loadStockBranchReport(userRequested=false){
  const target=document.getElementById("stockReportHistory");if(!target||!db)return;
+ if(!userRequested){target.replaceChildren();target.dataset.loaded="0";target.style.display="none";return;}
  target.style.display="block";target.dataset.loaded="1";
  const role=window.starCurrentUserRole;
  const all=role==="super_admin"&&!!document.getElementById("stockReportAllBranches")?.checked;
@@ -2338,7 +2339,20 @@ async function loadStockLedgerHistory(){
 function printStockView(view, title) {
  const panel = document.getElementById("stockView" + view.charAt(0).toUpperCase() + view.slice(1));
  if (!panel) { alert("Stock section not found."); return; }
+ if(view==="reports"&&document.getElementById("stockReportHistory")?.dataset.loaded!=="1"){alert("Please press SHOW STOCK REPORT before printing.");return;}
  const clone = panel.cloneNode(true);
+ if(view==="reports"){
+  clone.querySelector(".stock-history-tools")?.remove();
+  const all=window.starCurrentUserRole==="super_admin"&&!!document.getElementById("stockReportAllBranches")?.checked;
+  const branchSelect=document.getElementById("stockReportBranch");
+  const branchName=all?"ALL BRANCHES":(branchSelect?.selectedOptions?.[0]?.textContent||"Selected Branch");
+  const reportDate=document.getElementById("stockReportDate")?.value||"—";
+  const productSelect=document.getElementById("stockReportProduct");
+  const productName=productSelect?.value?(productSelect.selectedOptions?.[0]?.textContent||"Selected Product"):"All Products";
+  const meta=document.createElement("div");meta.style.cssText="margin:10px 0 16px;font-size:12px;line-height:1.6";
+  meta.innerHTML="<h2 style=\"text-align:center;margin:0 0 10px\">STOCK REPORT</h2><b>Branch:</b> "+branchName+"<br><b>Report Date (As Of):</b> "+reportDate+"<br><b>Product / Model:</b> "+productName;
+  clone.prepend(meta);
+ }
  clone.querySelectorAll("button").forEach(b => b.remove());
  if (view === "ledger") { clone.querySelectorAll("h3,p,small").forEach(el => el.remove()); }
  const popup = window.open("", "_blank");
