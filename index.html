@@ -4753,7 +4753,7 @@ async function saveRecoveryPayment() {
     advancePart = Number(paymentResult.advance_amount || 0);
     const newBalance = Number(paymentResult.remaining_balance || 0);
     const firstReceipt = receiptNumbers[0];
-const lastReceiptNumber = receiptNumber - 1;
+const lastReceiptNumber = receiptNumbers[receiptNumbers.length - 1];
 
 msg.textContent =
   "ادائیگی کامیابی سے محفوظ ہوگئی!\n" +
