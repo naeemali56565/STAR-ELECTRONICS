@@ -987,14 +987,15 @@ FORGOT PASSWORD?
       <option value="">Select Product</option>
     </select>
 
+    <div class="p-serial-box" style="display:block!important;margin-top:12px;padding:12px;border:2px solid #2563eb;border-radius:8px;background:#eff6ff;">
+      <label style="color:#1d4ed8;font-weight:800;">SELECT SERIAL NUMBER / IMEI</label>
+      <select class="p-serial-select" size="1" disabled style="width:100%;min-height:46px;background:#fff;color:#172033;border:2px solid #2563eb;padding:8px;border-radius:6px;font-size:15px;"></select>
+      <small class="p-serial-status" style="display:block;margin-top:6px;color:#1e40af;">پہلے اوپر سے پروڈکٹ منتخب کریں۔</small>
+    </div>
+
     <label>Quantity</label>
     <input class="p-quantity" type="number" min="1" value="1">
     <div class="p-product-details" style="margin-top:10px;padding:10px;background:#f1f5f9;border-radius:8px;font-size:13px;">Select a product to view its details.</div>
-    <div class="p-serial-box" style="display:none;margin-top:12px;padding:12px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;">
-      <label>Available Serial Number(s) — quantity کے مطابق منتخب کریں</label>
-      <select class="p-serial-select" size="1" style="width:100%;min-height:42px;background:#fff;color:#172033;border:1px solid #94a3b8;padding:8px;border-radius:6px;"></select>
-      <small class="p-serial-status" style="display:block;margin-top:6px;">Select a product first.</small>
-    </div>
     <div class="cash-product-fields" style="display:none;margin-top:12px;padding:12px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;">
       <label>Company / Brand</label><input class="p-company" readonly placeholder="Company name will appear here">
       <label>Model Number</label><input class="p-model" readonly>
