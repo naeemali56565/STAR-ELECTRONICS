@@ -6640,7 +6640,7 @@ async function saveNewCashSale() {
       };
     });
     window.lastCashSaleReceipt = {
-      receipt:data.receipt_number, account:data.account_number || "Pending Delivery", code:data.customer_code,
+      receipt:data.receipt_number, saleId:data.sale_id || null, account:data.account_number || "Pending Delivery", code:data.customer_code,
       name, father:customer.father_name, cnic:customer.cnic, mobile:customer.mobile_1,
       branch:document.getElementById("saleBranch")?.selectedOptions?.[0]?.textContent || "-",
       date, seller:document.getElementById("saleMarketing")?.selectedOptions?.[0]?.textContent || "-",
@@ -6678,6 +6678,7 @@ function printCashSaleReceipt(existing) {
 async function printCustomerAccountStatement() {
   const slip = window.lastDeliverySlip;
   if (!slip) { alert("پہلے Installment Sale محفوظ کریں۔"); return; }
+  if (!slip.accountNumber || slip.accountNumber === "Pending Delivery" || slip.accountNumber === "-") { alert("Customer Account Statement، Delivery Posting کے بعد دستیاب ہوگا۔"); return; }
   const w = window.open("", "_blank", "width=1100,height=900");
   if (!w) { alert("براہ کرم Pop-ups کی اجازت دیں۔"); return; }
   starWritePrintDocument(w.document, "<p style='font-family:Arial;padding:24px'>Customer Account Statement تیار ہو رہا ہے...</p>");
@@ -7300,6 +7301,7 @@ async function searchOutstandingReports(mode) {
     let query = db
       .from("star_sales")
       .select("id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,remaining_balance,total_installments,paid_installments,sale_date,next_due_date,recovery_person_id,recovery_person_name,sale_status")
+      .eq("sale_type", "Installment")
       .order("sale_date", { ascending: false });
 
     if (officerId) {
@@ -7820,6 +7822,7 @@ async function loadRecoveryAssignments() {
     const { data: sales, error } = await db
       .from("star_sales")
       .select("id,account_number,customer_name_snapshot,recovery_person_id,recovery_person_name,remaining_balance,sale_date,sale_status")
+      .eq("sale_type", "Installment")
       .order("sale_date", { ascending: false });
 
     if (error) throw error;
@@ -7981,7 +7984,6 @@ async function loadOutstandingAging() {
       .not("recovery_person_id", "is", null)
       .eq("sale_type", "Installment")
       .gt("remaining_balance", 0)
-      .eq("sale_type", "Installment")
       .order("sale_date", { ascending: false });
 
     if (salesError) throw salesError;
