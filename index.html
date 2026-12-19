@@ -256,6 +256,7 @@ FORGOT PASSWORD?
 <h3>Management Menu</h3>
 <div class="grid">
 <div class="tile" onclick="openModule('New Sale')"><span>🛒</span><b>New Sale</b></div>
+ <div class="tile" onclick="openModule('Delivery Posting')"><span>🚚</span><b>Delivery Posting</b></div>
 <div class="tile" onclick="openModule('Customers')"><span>👥</span><b>Customers</b></div>
 <div class="tile" onclick="openModule('Installment Collection')"><span>💰</span><b>Installment Collection</b></div>
 <div class="tile" onclick="openModule('Outstanding')"><span>📋</span><b>Outstanding</b></div>
@@ -281,6 +282,17 @@ FORGOT PASSWORD?
 
 <h2 id="moduleTitle">Customer Management</h2>
 <p id="moduleText" style="display:none"></p>
+
+<div id="deliveryModule" style="display:none;">
+ <div class="card">
+  <h3>🚚 DELIVERY POSTING</h3>
+  <p>Sale save ہونے کے بعد سیریل Reserved رہے گا۔ سامان حقیقت میں کسٹمر کے حوالے کرنے کے بعد ہی یہاں Delivery Post کریں۔</p>
+  <label for="deliveryAccountSearch">Account Number</label>
+  <input id="deliveryAccountSearch" type="number" min="1" step="1" placeholder="Enter account number">
+  <button type="button" onclick="searchStarDeliveryAccount()">SEARCH ACCOUNT</button>
+  <div id="deliveryAccountResult" class="stock-info">اکاؤنٹ نمبر درج کرکے Search کریں۔</div>
+ </div>
+</div>
 
   
   <div id="stockManagementModule" style="display:none;">
@@ -1538,7 +1550,7 @@ document.getElementById("dashboard").style.display="none";
 const moduleArea=document.getElementById("moduleArea");
 if(moduleArea)moduleArea.style.display="none";
 // Always hide standalone modules when no authenticated session is active.
-["newSaleModule","customerModule","employeesModule","recoveryModule","stockManagementModule","vpnModule","blockCnicModule","productsModule","expensesModule","reportsModule","settingsModule"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display="none";});
+["newSaleModule","customerModule","employeesModule","recoveryModule","deliveryModule","stockManagementModule","vpnModule","blockCnicModule","productsModule","expensesModule","reportsModule","settingsModule"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display="none";});
 document.getElementById("userRole").textContent="LOGIN";
 }
 
@@ -2996,7 +3008,7 @@ async function saveStarPayrollEntry(){alert("Payroll database setup is the next 
 async function searchStarPayroll(){alert("Payroll database setup is the next step. No payroll records have been changed.");}
 
 function printActiveModule(){
- const modules=["stockManagementModule","customerModule","collectionReportModule","recoveryModule","vpnModule","blockCnicModule","employeesModule","newSaleModule","outstandingModule","productsModule","expensesModule"];
+ const modules=["stockManagementModule","customerModule","collectionReportModule","recoveryModule","deliveryModule","vpnModule","blockCnicModule","employeesModule","newSaleModule","outstandingModule","productsModule","expensesModule"];
  const active=modules.map(id=>document.getElementById(id)).find(el=>el&&getComputedStyle(el).display!=="none");
  if(!active){alert("No active module found.");return;}
  if(active.id==="recoveryModule"){
@@ -3256,6 +3268,53 @@ function ensureUnifiedModuleMenu(moduleId){
  panels.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.textContent=p.name;if(i===0)b.classList.add("active");b.addEventListener("click",()=>{if(moduleId==="collectionReportModule"){if(p.el.id==="collectionReportPanel")showCollectionReportPanel();if(p.el.id==="saleInquiryReportPanel")openSaleInquiryReportPanel();}showModuleView(moduleId,p.el,b,menu);});menu.appendChild(b);});
  workspace.append(menu,content);module.appendChild(workspace);
 }
+async function searchStarDeliveryAccount(){
+ const input=document.getElementById("deliveryAccountSearch"),box=document.getElementById("deliveryAccountResult");
+ const account=Number(input?.value||0);
+ if(!Number.isSafeInteger(account)||account<1){box.textContent="Valid account number enter karein.";return;}
+ box.textContent="Searching account...";
+ try{
+  const {data:sale,error}=await db.from("star_sales")
+   .select("id,account_number,sale_type,sale_status,delivery_status,delivery_date,branch_id,branch_name,customer_name_snapshot,customer_father_name_snapshot,customer_mobile_snapshot")
+   .eq("account_number",account).maybeSingle();
+  if(error)throw error;
+  if(!sale){box.textContent="Account not found or you do not have permission to view it.";return;}
+  const [{data:items,error:itemError},{data:serials,error:serialError}] = await Promise.all([
+   db.from("star_sale_items").select("id,product_id,quantity").eq("sale_id",sale.id).order("created_at"),
+   db.from("star_product_serials").select("serial_number,status,product_id").eq("sale_id",sale.id).order("serial_number")
+  ]);
+  if(itemError)throw itemError;if(serialError)throw serialError;
+  const productIds=[...new Set((items||[]).map(x=>x.product_id))];
+  let products=[];
+  if(productIds.length){const p=await db.from("star_products").select("id,company_name,product_name,model_number").in("id",productIds);if(p.error)throw p.error;products=p.data||[];}
+  const byId=new Map(products.map(p=>[p.id,p]));
+  const lines=(items||[]).map(it=>{
+   const p=byId.get(it.product_id)||{};
+   const sns=(serials||[]).filter(x=>x.product_id===it.product_id);
+   return "<tr><td>"+escapeHtml([p.company_name,p.product_name,p.model_number].filter(Boolean).join(" / ")||"Product")+"</td><td>"+it.quantity+"</td><td>"+escapeHtml(sns.map(x=>x.serial_number+" ("+x.status+")").join(", ")||"—")+"</td></tr>";
+  }).join("");
+  const delivered=sale.delivery_status==="Delivered";
+  box.innerHTML="<div><b>Account #"+sale.account_number+"</b> — "+escapeHtml(sale.sale_type)+" Sale</div>"+
+   "<div>Customer: "+escapeHtml(sale.customer_name_snapshot||"—")+" | Mobile: "+escapeHtml(sale.customer_mobile_snapshot||"—")+"</div>"+
+   "<div>Branch: "+escapeHtml(sale.branch_name||"—")+"</div>"+
+   "<div>Sale Status: "+escapeHtml(sale.sale_status)+" | Delivery Status: <b>"+escapeHtml(sale.delivery_status||"Pending")+"</b></div>"+
+   "<table style='width:100%;border-collapse:collapse;margin-top:10px'><thead><tr><th>Product</th><th>Qty</th><th>Serial / IMEI & Status</th></tr></thead><tbody>"+lines+"</tbody></table>"+
+   (delivered?"<p style='color:#16734b;font-weight:700;margin-top:10px'>Delivery already posted on "+escapeHtml(sale.delivery_date||"—")+".</p>":
+    "<p style='margin-top:10px;color:#9a3412'>Confirm that the physical goods have been handed to the customer before posting.</p><button type='button' onclick='postStarDelivery("+JSON.stringify(sale.id)+")' style='background:#147a55'>CONFIRM & POST DELIVERY</button>");
+  window.starDeliverySaleId=sale.id;
+ }catch(e){box.textContent="Search error: "+(e.message||String(e));}
+}
+async function postStarDelivery(saleId){
+ const box=document.getElementById("deliveryAccountResult");
+ if(!saleId||!confirm("Confirm: سامان حقیقت میں کسٹمر کے حوالے ہو چکا ہے؟ Delivery Post کرنے کے بعد ہی serial Sold ہوگا."))return;
+ box.textContent="Posting delivery securely...";
+ try{
+  const {data,error}=await db.rpc("post_star_sale_delivery",{p_sale_id:saleId});
+  if(error)throw error;
+  box.textContent="Delivery successfully posted for Account #"+(data?.account_number||"")+"; serials marked Sold: "+(data?.serials_marked_sold??0)+".";
+  await searchStarDeliveryAccount();
+ }catch(e){box.textContent="Delivery posting failed: "+(e.message||String(e));}
+}
 function openModule(name){
   if (name === "Employees") {
     checkEmployeeAdminAccess();
@@ -3291,6 +3350,7 @@ if (blockHeading) {
 
   document.getElementById("newSaleModule").style.display =
     name === "New Sale" ? "block" : "none";
+  document.getElementById("deliveryModule").style.display = name === "Delivery Posting" ? "block" : "none";
   if (name === "New Sale") {
     setupStarSaleDraftAutosave();
     restoreStarSaleDraft();
@@ -3805,7 +3865,7 @@ function printCollectionReport() {
 }
 
 function hideAllAppModules(){
-  ["newSaleModule","customerModule","employeesModule","recoveryModule","stockManagementModule","vpnModule","outstandingModule","blockCnicModule","collectionReportModule","productsModule","expensesModule","settingsModule"].forEach(id=>{
+  ["newSaleModule","customerModule","employeesModule","recoveryModule","deliveryModule","stockManagementModule","vpnModule","outstandingModule","blockCnicModule","collectionReportModule","productsModule","expensesModule","settingsModule"].forEach(id=>{
     const el=document.getElementById(id);
     if(el)el.style.display="none";
   });
