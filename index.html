@@ -2761,6 +2761,7 @@ async function saveStockManagerSerials() {
   // add_star_stock_serials already writes one IN movement per serial.
   // Do not create a second opening movement here or stock history will double-count.
   message.textContent = savedCount + " serial(s) added successfully. Stock ledger updated.";
+  clearStarFormDraft("stockSerial");
   box.value = "";
   await Promise.all([loadStockManagerSerialList(),loadStockCurrentSummary(),loadStockBranchReport()]);
 }
@@ -3075,7 +3076,8 @@ function showManualStockTool(tool,button){const quantity=document.getElementById
 async function loadSerialCorrectionOptions(){if(window.starCurrentUserRole!=="super_admin")return;const branch=document.getElementById("serialCorrectionBranch"),product=document.getElementById("serialCorrectionProduct");if(!branch||!product)return;const copyOptions=(source,target)=>{const value=target.value;target.innerHTML=source.innerHTML;target.value=value;};copyOptions(document.getElementById("stockManualBranch"),branch);copyOptions(document.getElementById("stockManualProduct"),product);await loadSerialCorrectionList();}
 async function loadSerialCorrectionList(){const branch=document.getElementById("serialCorrectionBranch")?.value,product=document.getElementById("serialCorrectionProduct")?.value,select=document.getElementById("serialCorrectionOld"),msg=document.getElementById("serialCorrectionMessage");if(!select)return;select.innerHTML='<option value="">Loading available serials...</option>';if(!branch||!product){select.innerHTML='<option value="">Select branch and product first</option>';return;}const {data,error}=await db.from("star_product_serials").select("serial_number,status").eq("branch_id",branch).eq("product_id",product).eq("status","available").order("serial_number");if(error){select.innerHTML='<option value="">Could not load serials</option>';if(msg)msg.textContent="Load error: "+error.message;return;}select.innerHTML='<option value="">Select existing available serial</option>'; (data||[]).forEach(item=>{const option=document.createElement("option");option.value=item.serial_number;option.textContent=item.serial_number;select.appendChild(option);});if(msg)msg.textContent=(data||[]).length+" available serial(s) found. Sold serials cannot be corrected from this screen.";}
 async function loadSerialCorrectionHistory(){const target=document.getElementById("serialCorrectionHistory");const branch=stockField("serialCorrectionBranch"),product=stockField("serialCorrectionProduct");if(!target)return;if(!branch||!product){target.textContent="Select branch and product to view correction history.";return;}target.textContent="Loading correction history...";const {data,error}=await db.from("star_serial_correction_audit").select("old_serial_number,new_serial_number,reason,changed_at").eq("branch_id",branch).eq("product_id",product).order("changed_at",{ascending:false}).limit(50);if(error){target.textContent="History unavailable: "+error.message;return;}if(!data?.length){target.textContent="No serial corrections recorded for this product.";return;}const table=document.createElement("table");table.style.width="100%";table.innerHTML="<thead><tr><th>Date / Time</th><th>Old Serial</th><th>Correct Serial</th><th>Reason</th></tr></thead>";const body=document.createElement("tbody");data.forEach(item=>{const tr=document.createElement("tr");[new Date(item.changed_at).toLocaleString(),item.old_serial_number,item.new_serial_number,item.reason].forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"");tr.appendChild(td);});body.appendChild(tr);});table.appendChild(body);target.replaceChildren(table);}
-async function correctStockSerial(){const msg=document.getElementById("serialCorrectionMessage");try{if(window.starCurrentUserRole!=="super_admin")throw Error("Only Super Admin can correct serial numbers.");const branch=stockField("serialCorrectionBranch"),product=stockField("serialCorrectionProduct"),oldSerial=stockField("serialCorrectionOld"),newSerial=stockField("serialCorrectionNew"),reason=stockField("serialCorrectionReason");if(!branch||!product||!oldSerial||!newSerial||!reason)throw Error("Select branch, product and existing serial; enter the correct serial and reason.");if(oldSerial.toLowerCase()===newSerial.toLowerCase())throw Error("New serial is the same as existing serial.");if(!confirm("Replace "+oldSerial+" with "+newSerial+"?"))return;msg.textContent="Saving serial correction...";const {data,error}=await db.rpc("correct_star_stock_serial",{p_branch_id:branch,p_product_id:product,p_old_serial_number:oldSerial,p_new_serial_number:newSerial,p_reason:reason});if(error)throw error;msg.textContent="Serial corrected successfully. Reference: "+data;document.getElementById("serialCorrectionNew").value="";document.getElementById("serialCorrectionReason").value="";await Promise.all([loadSerialCorrectionList(),loadSerialCorrectionHistory(),loadStockManagerSerialList(),loadStockCurrentSummary(),loadStockBranchReport()]);}catch(e){msg.textContent="Correction error: "+e.message;}}
+async function correctStockSerial(){const msg=document.getElementById("serialCorrectionMessage");try{if(window.starCurrentUserRole!=="super_admin")throw Error("Only Super Admin can correct serial numbers.");const branch=stockField("serialCorrectionBranch"),product=stockField("serialCorrectionProduct"),oldSerial=stockField("serialCorrectionOld"),newSerial=stockField("serialCorrectionNew"),reason=stockField("serialCorrectionReason");if(!branch||!product||!oldSerial||!newSerial||!reason)throw Error("Select branch, product and existing serial; enter the correct serial and reason.");if(oldSerial.toLowerCase()===newSerial.toLowerCase())throw Error("New serial is the same as existing serial.");if(!confirm("Replace "+oldSerial+" with "+newSerial+"?"))return;msg.textContent="Saving serial correction...";const {data,error}=await db.rpc("correct_star_stock_serial",{p_branch_id:branch,p_product_id:product,p_old_serial_number:oldSerial,p_new_serial_number:newSerial,p_reason:reason});if(error)throw error;msg.textContent="Serial corrected successfully. Reference: "+data;
+ clearStarFormDraft("stockCorrection");document.getElementById("serialCorrectionNew").value="";document.getElementById("serialCorrectionReason").value="";await Promise.all([loadSerialCorrectionList(),loadSerialCorrectionHistory(),loadStockManagerSerialList(),loadStockCurrentSummary(),loadStockBranchReport()]);}catch(e){msg.textContent="Correction error: "+e.message;}}
 
 function showStockView(view, button) {
   const module = document.getElementById("stockManagementModule");
@@ -4524,6 +4526,7 @@ const remaining = Math.max(0, total - paid);
         "Next Due Date: " + (account.next_due_date || "Not available");
 
       document.getElementById("recoveryAmount").value = "";
+    clearStarFormDraft("recovery");
 
       document.getElementById("recoveryMessage").textContent =
         "Account selected. Payment entry is the next step.";
@@ -8226,6 +8229,7 @@ async function blockCnicRecord() {
     if (error) throw error;
 
     message.textContent = "CNIC BLOCKED SUCCESSFULLY.";
+    clearStarFormDraft("block");
 
     document.getElementById("blockReason").value = "";
     document.getElementById("blockRemarks").value = "";
@@ -8300,6 +8304,7 @@ async function unblockCnicRecord() {
     if (error) throw error;
 
     message.textContent = "CNIC UNBLOCKED SUCCESSFULLY.";
+    clearStarFormDraft("block");
 
     document.getElementById("unblockReason").value = "";
     document.getElementById("unblockRemarks").value = "";
