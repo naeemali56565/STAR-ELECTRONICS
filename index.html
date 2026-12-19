@@ -1764,6 +1764,7 @@ async function saveRateProduct() {
   }
 
   message.textContent = "Product saved successfully.";
+  clearStarFormDraft("product");
 
   resetRateProductForm();
   await loadProductsAndRates();
@@ -1895,6 +1896,7 @@ async function saveInstallmentPlan() {
   }
 
   message.textContent = "Installment plan saved successfully.";
+  clearStarFormDraft("plan");
 
   resetPlanForm();
   await loadProductsAndRates();
@@ -2891,6 +2893,7 @@ async function saveStockPurchase(){
   });
   if(error)throw error;
   msg.textContent="Purchase invoice saved successfully. Reference: "+data;
+  clearStarFormDraft("stockPurchase");
   document.getElementById("stockPurchaseSupplier").value="";
   document.getElementById("stockPurchaseInvoice").value="";
   document.getElementById("stockPurchaseNotes").value="";
@@ -2906,7 +2909,8 @@ async function saveStockManualEntry(){
  try{const branch=stockField("stockManualBranch"),product=stockField("stockManualProduct"),qty=stockField("stockManualQty"),type=stockField("stockManualType");validateStockForm(branch,product,qty);
  if(type==="manual_out"&&!confirm("Confirm stock decrease?"))return;
  await recordStockMovementFromForm({date:stockField("stockManualDate"),branch,product,type,quantity:qty,reference:stockField("stockManualReason"),notes:stockField("stockManualNotes")});
- msg.textContent="Manual stock entry saved.";document.getElementById("stockManualQty").value="";await refreshStockViews();
+ msg.textContent="Manual stock entry saved.";
+ clearStarFormDraft("stockManual");document.getElementById("stockManualQty").value="";await refreshStockViews();
  }catch(e){msg.textContent="Save error: "+e.message;}
 }
 async function loadStockTransferSerials(){
@@ -2948,6 +2952,7 @@ async function saveStockTransfer(){
   const {data,error}=await db.rpc("star_record_stock_transfer",{p_transfer_date:transferDate,p_from_branch_id:from,p_to_branch_id:to,p_product_id:product,p_quantity:Number(qty),p_reference_no:reference||null,p_notes:notes||null,p_serial_numbers:isSerial?serials:null});
   if(error)throw error;
   msg.textContent="Transfer recorded successfully. Voucher: "+data;
+  clearStarFormDraft("stockTransfer");
   printStockTransferReceipt(receiptWindow,{voucher:data,date:transferDate,from:branchName(from),to:branchName(to),product:productName,quantity:qty,reference,notes,serials});
   document.getElementById("stockTransferQty").value="";
   await loadStockTransferSerials();await refreshStockViews();
@@ -3046,6 +3051,7 @@ async function saveStockReturn(){
   });
   if(error)throw error;
   msg.textContent="Saved successfully. Voucher: "+voucher;
+  clearStarFormDraft("stockReturn");
   if(voucherPopup)printStockReturnVoucher({voucher,date,branchName,productName,typeName,quantity:qty,serial,reason,notes},voucherPopup);
   else msg.textContent+=" Pop-up was blocked; allow pop-ups and use Print / Save PDF from history.";
   document.getElementById("stockReturnQty").value="";
@@ -3144,6 +3150,78 @@ function setNewSaleMode(mode){
  const menu=document.querySelector("#newSaleModule .new-sale-menu");if(menu)menu.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.saleMode===mode));
  const selector=document.getElementById("newSaleModeSelector");if(selector)selector.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.saleMode===mode));
 }
+
+// Secure, tab-scoped drafts for non-sale entry forms.
+// Only explicitly approved entry fields are stored; search/report fields and file inputs are excluded.
+const STAR_FORM_DRAFT_PREFIX="star_electronics_form_draft_v1:";
+const STAR_FORM_DRAFT_TTL=4*60*60*1000;
+const STAR_FORM_DRAFT_GROUPS={
+ customer:{module:"customerModule",ids:["cName","cFather","cCnic","cMobile1","cMobile2","cOfficialMobile","cHomeAddress","cOfficialAddress","cOccupation","cDesignation","cIncome","cRemarks"]},
+ recovery:{module:"recoveryModule",ids:["recoveryAmount","recoveryMethod","recoveryDate","recoveryEmployee","recoveryRemarks"]},
+ block:{module:"blockCnicModule",ids:["blockCnicInput","blockPersonName","blockReason","blockRemarks","unblockReason","unblockRemarks"]},
+ employee:{module:"employeesModule",ids:["empName","empCnic","empFather","empMobile","empBranch","empMainDesignation","empEditId"]},
+ product:{module:"productsModule",ids:["rateProductId","rateProductCompany","rateProductName","rateModelNumber","rateTrackSerial","rateProductCost","rateCashPrice","rateInstallmentPrice"]},
+ plan:{module:"productsModule",ids:["planId","planProductId","planDuration","planAmount","planAdvance"]},
+ stockPurchase:{module:"stockManagementModule",ids:["stockPurchaseBranch","stockPurchaseDate","stockPurchaseReceivedDate","stockPurchaseSupplier","stockPurchaseInvoice","stockPurchaseMethod","stockPurchaseNotes"]},
+ stockManual:{module:"stockManagementModule",ids:["stockManualDate","stockManualBranch","stockManualProduct","stockManualType","stockManualQty","stockManualReason","stockManualNotes"]},
+ stockSerial:{module:"stockManagementModule",ids:["stockManagerBranch","stockManagerProduct","stockManagerSerials"]},
+ stockCorrection:{module:"stockManagementModule",ids:["serialCorrectionBranch","serialCorrectionProduct","serialCorrectionOld","serialCorrectionNew","serialCorrectionReason"]},
+ stockTransfer:{module:"stockManagementModule",ids:["stockTransferDate","stockTransferFrom","stockTransferTo","stockTransferProduct","stockTransferQty","stockTransferRef","stockTransferNotes"]},
+ stockReturn:{module:"stockManagementModule",ids:["stockReturnDate","stockReturnBranch","stockReturnProduct","stockReturnType","stockReturnQty","stockReturnSerial","stockReturnReason","stockReturnNotes"]},
+ expense:{module:"expensesModule",ids:["expenseDate","expenseBranch","expenseCategory","expenseDescription","expenseAmount","expensePaymentMethod","expensePaidTo","expenseReceipt","expenseRemarks","expenseNewCategory"]},
+ payroll:{module:"expensesModule",ids:["payrollDate","payrollBranch","payrollEmployee","payrollType","payrollAmount","payrollReason","payrollStatus","payrollPaymentMethod"]}
+};
+function starFormDraftKey(group){
+ const user=window.starCurrentUserId||"",branch=window.starSelectedBranchId||"";
+ return user&&branch?STAR_FORM_DRAFT_PREFIX+user+":"+branch+":"+group:"";
+}
+function saveStarFormDraft(group){
+ const cfg=STAR_FORM_DRAFT_GROUPS[group],key=starFormDraftKey(group);if(!cfg||!key)return;
+ const values={};
+ cfg.ids.forEach(id=>{const e=document.getElementById(id);if(!e||e.type==="file")return;values[id]=(e.type==="checkbox"||e.type==="radio")?{checked:e.checked,value:e.value}:e.value;});
+ if(group==="employee")values.__roles=Array.from(document.querySelectorAll("#employeesModule .emp-role:checked")).map(e=>e.value);
+ try{sessionStorage.setItem(key,JSON.stringify({version:1,updatedAt:Date.now(),values}));}catch(e){}
+}
+function restoreStarFormDraft(group){
+ const cfg=STAR_FORM_DRAFT_GROUPS[group],key=starFormDraftKey(group);if(!cfg||!key)return false;
+ try{
+  const raw=sessionStorage.getItem(key);if(!raw)return false;
+  const draft=JSON.parse(raw);
+  if(!draft||draft.version!==1||!Number.isFinite(draft.updatedAt)||Date.now()-draft.updatedAt>STAR_FORM_DRAFT_TTL){sessionStorage.removeItem(key);return false;}
+  Object.entries(draft.values||{}).forEach(([id,value])=>{
+   if(id==="__roles")return;
+   const e=document.getElementById(id);if(!e||e.type==="file")return;
+   if(value&&typeof value==="object"&&"checked"in value){e.checked=!!value.checked;if(value.value!==undefined)e.value=value.value;}
+   else e.value=value??"";
+  });
+  if(group==="employee"){
+   const roles=new Set(draft.values?.__roles||[]);
+   document.querySelectorAll("#employeesModule .emp-role").forEach(e=>e.checked=roles.has(e.value));
+  }
+  return true;
+ }catch(e){return false;}
+}
+function clearStarFormDraft(group){
+ const key=starFormDraftKey(group);if(key)try{sessionStorage.removeItem(key);}catch(e){}
+}
+function setupStarFormDrafts(){
+ if(window.starFormDraftsBound)return;window.starFormDraftsBound=true;
+ const allIds=new Set(Object.values(STAR_FORM_DRAFT_GROUPS).flatMap(x=>x.ids));
+ const saveForTarget=target=>{
+  const id=target?.id;if(!id||!allIds.has(id))return;
+  Object.entries(STAR_FORM_DRAFT_GROUPS).forEach(([group,cfg])=>{if(cfg.ids.includes(id))saveStarFormDraft(group);});
+ };
+ document.addEventListener("input",e=>saveForTarget(e.target),true);
+ document.addEventListener("change",e=>saveForTarget(e.target),true);
+ document.addEventListener("change",e=>{if(e.target?.classList?.contains("emp-role"))saveStarFormDraft("employee");},true);
+}
+function restoreStarModuleDrafts(moduleId){
+ Object.entries(STAR_FORM_DRAFT_GROUPS).forEach(([group,cfg])=>{if(cfg.module===moduleId)restoreStarFormDraft(group);});
+}
+function clearAllStarFormDrafts(){
+ try{for(let i=sessionStorage.length-1;i>=0;i--){const key=sessionStorage.key(i);if(key&&key.startsWith(STAR_FORM_DRAFT_PREFIX))sessionStorage.removeItem(key);}}catch(e){}
+}
+
 function ensureUnifiedModuleMenu(moduleId){
  const module=document.getElementById(moduleId);if(!module||module.querySelector(":scope > .module-workspace"))return;
  const configs={customerModule:"CUSTOMER MENU",newSaleModule:"NEW SALE",employeesModule:"EMPLOYEE MENU",recoveryModule:"INSTALLMENT COLLECTION",outstandingModule:"OUTSTANDING MENU",vpnModule:"VPN SEARCH MENU",blockCnicModule:"CNIC SECURITY MENU",productsModule:"PRODUCTS MENU",collectionReportModule:"REPORTS MENU"};
@@ -3236,6 +3314,8 @@ document.getElementById("productsModule").style.display =
  document.getElementById("expensesModule").style.display = name === "Expenses" ? "block" : "none";
  if (name === "Expenses") { showExpenseView("new"); loadExpenseSetupOptions(); }
  if (name === "Products & Rates") loadProductsAndRates();
+ setupStarFormDrafts();
+ restoreStarModuleDrafts(({ "Customers":"customerModule","Installment Collection":"recoveryModule","Block / Unblock CNIC":"blockCnicModule","Employees":"employeesModule","Products & Rates":"productsModule","Inventory Management":"stockManagementModule","Expenses":"expensesModule" })[name]||"");
   if(!moduleHistoryActive){
     history.pushState({starModule:true}, "", "#module");
     moduleHistoryActive = true;
@@ -3782,6 +3862,7 @@ async function saveCustomer(){
   }
 
   msg.textContent = "Customer saved successfully! Customer Code: " + data.customer_code;
+  clearStarFormDraft("customer");
 
   ["cName","cFather","cCnic","cMobile1","cMobile2",
    "cOfficialMobile","cHomeAddress","cOfficialAddress",
@@ -5043,6 +5124,7 @@ button.textContent = "SAVE INSTALLMENT";
 }
 async function logout(){
 clearAllStarSaleDrafts();
+clearAllStarFormDrafts();
 if(db) await db.auth.signOut();
 showLogin();
 }
@@ -6769,6 +6851,7 @@ async function saveEmployee() {
   message.textContent = editId
     ? "Employee updated successfully! Code: " + generatedCode
     : "Employee added successfully! Code: " + generatedCode;
+  clearStarFormDraft("employee");
 
   cancelEmployeeEdit();
   await loadEmployees();
