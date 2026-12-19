@@ -170,6 +170,7 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 #expensesModule .expense-content{min-width:0!important}
 @media(max-width:900px){.module-workspace{grid-template-columns:minmax(104px,30%) minmax(0,1fr)!important;gap:8px}.module-workspace-menu{padding:7px;position:static}.module-workspace-menu h3{font-size:11px}.module-workspace-menu button{font-size:11px;padding:10px 6px;overflow-wrap:anywhere}#expensesModule .expense-layout{grid-template-columns:minmax(104px,30%) minmax(0,1fr)!important;gap:8px!important}#expensesModule .expense-menu{padding:7px}#expensesModule .expense-menu button{font-size:11px;padding:10px 6px;overflow-wrap:anywhere}}
 .new-sale-mode-selector{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}.new-sale-mode-selector button{background:linear-gradient(180deg,#fff,#edf2ef);color:#33483d;border:1px solid #cbd8d0;border-radius:10px;padding:13px;font-weight:800;box-shadow:0 3px 0 #cbd5ce,0 4px 7px rgba(25,45,35,.1)}.new-sale-mode-selector button.active{background:linear-gradient(180deg,#e4eee8,#d6e4db);color:#244b38;border-color:#aebfb3}.module-view-panel{min-width:0}.module-view-panel>.card{margin-bottom:0}@media(max-width:520px){.new-sale-mode-selector{grid-template-columns:1fr 1fr}.new-sale-mode-selector button{font-size:12px;padding:11px 6px}}
+.new-sale-mode-selector{display:none!important}
 </style>
 </head>
 <body>
@@ -3085,12 +3086,18 @@ function prepareModuleViews(id,content){
   const main=content.querySelector(":scope > .card");
   if(main){const nested=Array.from(main.children).filter(el=>el.classList.contains("card"));nested.forEach(el=>el.remove());add("🔎 SEARCH CUSTOMER / GUARANTOR",main);nested.forEach((el,i)=>{content.appendChild(el);add(i===0?"👤 CUSTOMER HISTORY":"🤝 GUARANTOR HISTORY",el);});}
  }else if(id==="productsModule"){
-  const card=content.querySelector(":scope > .card");if(card){makeHeadingViews(card,"h4","products");card.querySelectorAll(":scope > .module-view-panel").forEach((el,i)=>add(["📦 PRODUCT DETAILS","💳 INSTALLMENT PLAN","📋 SAVED PRODUCTS & PLANS"][i]||"PRODUCT SETTINGS",el));}
+  const card=content.querySelector(":scope > .card");if(card){
+   makeHeadingViews(card,"h4","products");
+   let productPanels=Array.from(card.querySelectorAll(":scope > .module-view-panel"));
+   if(productPanels.length>1&&!productPanels[0].querySelector("select,textarea,button")){while(productPanels[0].firstChild)productPanels[1].insertBefore(productPanels[0].firstChild,productPanels[1].firstChild);productPanels[0].remove();productPanels=Array.from(card.querySelectorAll(":scope > .module-view-panel"));}
+   productPanels.forEach((el,i)=>add(["📦 PRODUCT DETAILS","💳 INSTALLMENT PLAN","📋 SAVED PRODUCTS","🗓️ SAVED INSTALLMENT PLANS"][i]||"PRODUCT SETTINGS",el));
+  }
  }else if(id==="outstandingModule"){
   const card=content.querySelector(":scope > .card");if(card){makeHeadingViews(card,"h3","outstanding");card.querySelectorAll(":scope > .module-view-panel").forEach((el,i)=>add(["🔎 OUTSTANDING SEARCH","📋 ACCOUNT ASSIGNMENTS","📊 RECOVERY PERFORMANCE","⏳ OUTSTANDING AGING"][i]||"REPORT DETAILS",el));const details=content.querySelector("#outstandingCustomerDetails");if(details)add("👤 CUSTOMER DETAILS",details);}
  }else if(id==="blockCnicModule"){
   const card=content.querySelector(":scope > .card");if(card){makeHeadingViews(card,"h3","blockCnic");card.querySelectorAll(":scope > .module-view-panel").forEach((el,i)=>add(i===0?"🛡️ BLOCK / UNBLOCK CNIC":"📜 BLOCK HISTORY",el));}
  }else if(id==="collectionReportModule"){
+  ["openCollectionReportButton","openSaleInquiryReportButton"].forEach(buttonId=>{const b=content.querySelector("#"+buttonId);if(b)b.style.display="none";});
   add("💰 COLLECTION REPORT",content.querySelector("#collectionReportPanel"));add("📊 SALE & INQUIRY REPORT",content.querySelector("#saleInquiryReportPanel"));
  }
  if(!panels.length)Array.from(content.children).forEach((el,i)=>add("SECTION "+(i+1),el));
@@ -3116,9 +3123,7 @@ function ensureUnifiedModuleMenu(moduleId){
  const content=document.createElement("div");content.className="module-workspace-content";
  while(module.firstChild)content.appendChild(module.firstChild);
  if(moduleId==="newSaleModule"){
-  const selector=document.createElement("div");selector.id="newSaleModeSelector";selector.className="new-sale-mode-selector";selector.dataset.moduleNav="true";
-  [["CASH SALE","Cash"],["INSTALLMENT SALE","Installment"]].forEach(([label,mode])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.saleMode=mode;b.addEventListener("click",()=>setNewSaleMode(mode));selector.appendChild(b);});
-  content.insertBefore(selector,content.firstChild);
+  [["CASH SALE","Cash"],["INSTALLMENT SALE","Installment"]].forEach(([label,mode],i)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.addEventListener("click",()=>{setNewSaleMode(mode);menu.querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");});if(i===1)b.classList.add("active");menu.appendChild(b);});
   const type=document.getElementById("saleType");if(type){type.style.display="none";if(type.previousElementSibling?.tagName==="LABEL")type.previousElementSibling.style.display="none";}
   const saleHeading=Array.from(content.querySelectorAll("h3")).find(el=>el.textContent.trim()==="Sale Type");if(saleHeading)saleHeading.style.display="none";
   workspace.append(menu,content);module.appendChild(workspace);setNewSaleMode("Installment");return;
