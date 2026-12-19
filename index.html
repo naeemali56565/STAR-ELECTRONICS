@@ -1341,8 +1341,13 @@ function applyBranchPermissionUI(){
  const ids=["saleBranch","stockPurchaseBranch","stockManualBranch","serialCorrectionBranch","stockCurrentBranch","stockTransferFrom","stockTransferTo","stockReturnBranch","stockLedgerBranch","stockReportBranch","stockManagerBranch","empBranch","expenseBranch","expenseHistoryBranch","expenseReportBranch","payrollBranch"];
  ids.forEach(id=>{
   const el=document.getElementById(id);if(!el)return;
-  if(![...el.options].some(o=>o.value===branchId)){const opt=document.createElement("option");opt.value=branchId;opt.textContent="My Branch";el.appendChild(opt);}
-  el.value=branchId;el.disabled=true;el.style.display="none";
+  if(el.tagName==="SELECT"){
+   if(![...el.options].some(o=>o.value===branchId)){const opt=document.createElement("option");opt.value=branchId;opt.textContent="My Branch";el.appendChild(opt);}
+   el.value=branchId;
+  }else{
+   el.value=branchId;
+  }
+  el.disabled=true;el.style.display="none";
   const wrapped=el.closest("label");if(wrapped)wrapped.style.display="none";
   else if(el.previousElementSibling&&el.previousElementSibling.tagName==="LABEL")el.previousElementSibling.style.display="none";
  });
@@ -1421,6 +1426,7 @@ if (roleData === "super_admin") {
   branchSelector.style.display = "none";
 }
 // END GLOBAL BRANCH ACCESS SETUP
+applyBranchPermissionUI();
 
 document.getElementById("loginArea").style.display="none";
 document.getElementById("dashboard").style.display="block";
