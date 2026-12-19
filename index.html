@@ -987,10 +987,10 @@ FORGOT PASSWORD?
       <option value="">Select Product</option>
     </select>
 
-    <div class="p-serial-box" style="display:block!important;margin-top:12px;padding:12px;border:2px solid #2563eb;border-radius:8px;background:#eff6ff;">
-      <label style="color:#1d4ed8;font-weight:800;">SELECT SERIAL NUMBER / IMEI</label>
-      <select class="p-serial-select" size="1" disabled style="width:100%;min-height:46px;background:#fff;color:#172033;border:2px solid #2563eb;padding:8px;border-radius:6px;font-size:15px;"></select>
-      <small class="p-serial-status" style="display:block;margin-top:6px;color:#1e40af;">پہلے اوپر سے پروڈکٹ منتخب کریں۔</small>
+    <div class="p-serial-box" style="display:block!important;margin-top:7px;padding:7px 9px;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;">
+      <label style="display:block;margin-bottom:4px;color:#1d4ed8;font-size:12px;font-weight:700;">SERIAL NUMBER / IMEI</label>
+      <select class="p-serial-select" size="1" disabled style="width:100%;min-height:38px;background:#fff;color:#172033;border:1px solid #60a5fa;padding:5px 7px;border-radius:5px;font-size:14px;"></select>
+      <small class="p-serial-status" style="display:block;margin-top:4px;color:#1e40af;font-size:11px;">پہلے اوپر سے پروڈکٹ منتخب کریں۔</small>
     </div>
 
     <label>Quantity</label>
@@ -5246,6 +5246,16 @@ function addSaleProductRow() {
 // ========================================
 
 window.starSaleProducts = [];
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
 
 async function loadAvailableSaleSerials(row) {
   const box=row?.querySelector(".p-serial-box");
