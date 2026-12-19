@@ -3310,7 +3310,7 @@ async function postStarDelivery(saleId){
  const box=document.getElementById("deliveryAccountResult");
  if(!saleId||!confirm("Confirm: سامان حقیقت میں کسٹمر کے حوالے ہو چکا ہے؟ Delivery Post کرنے کے بعد ہی Account Number بنے گا اور Serial Sold ہوگا."))return;
  box.textContent="Posting delivery securely...";
- try{const {data,error}=await db.rpc("post_star_sale_delivery",{p_sale_id:saleId});if(error)throw error;box.innerHTML="<b style='color:#16734b'>Delivery successfully posted.</b><div>New Account #: <b>"+escapeHtml(data?.account_number||"—")+"</b></div><div>Serials marked Sold: "+(data?.serials_marked_sold??0)+"</div>";}
+ try{const {data,error}=await db.rpc("post_star_sale_delivery",{p_sale_id:saleId});if(error)throw error;if(window.lastDeliverySlip?.saleId===saleId)window.lastDeliverySlip.accountNumber=data?.account_number||"Pending Delivery";if(window.lastCashSaleReceipt?.saleId===saleId)window.lastCashSaleReceipt.account=data?.account_number||"Pending Delivery";box.innerHTML="<b style='color:#16734b'>Delivery successfully posted.</b><div>New Account #: <b>"+escapeHtml(data?.account_number||"—")+"</b></div><div>Serials marked Sold: "+(data?.serials_marked_sold??0)+"</div>";}
  catch(e){box.textContent="Delivery posting failed: "+(e.message||String(e));}
 }
 function openModule(name){
