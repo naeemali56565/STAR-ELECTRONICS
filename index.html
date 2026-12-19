@@ -1287,6 +1287,22 @@ window.login = async function(){
   await loadDashboard();
 }
 
+function applyBranchPermissionUI(){
+ if(window.starCurrentUserRole==="super_admin")return;
+ const branchId=window.starSelectedBranchId;
+ if(!branchId||branchId==="all")return;
+ const ids=["stockPurchaseBranch","stockManualBranch","serialCorrectionBranch","stockCurrentBranch","stockTransferFrom","stockTransferTo","stockReturnBranch","stockLedgerBranch","stockReportBranch","stockManagerBranch","empBranch","expenseBranch","expenseHistoryBranch","expenseReportBranch","payrollBranch"];
+ ids.forEach(id=>{
+  const el=document.getElementById(id);if(!el)return;
+  if(![...el.options].some(o=>o.value===branchId)){const opt=document.createElement("option");opt.value=branchId;opt.textContent="My Branch";el.appendChild(opt);}
+  el.value=branchId;el.disabled=true;el.style.display="none";
+  const wrapped=el.closest("label");if(wrapped)wrapped.style.display="none";
+  else if(el.previousElementSibling&&el.previousElementSibling.tagName==="LABEL")el.previousElementSibling.style.display="none";
+ });
+ ["stockCurrentAllBranches","stockReportAllBranches"].forEach(id=>{const el=document.getElementById(id);if(el){el.checked=false;const wrap=el.closest("label");if(wrap)wrap.style.display="none";}});
+ const global=document.getElementById("globalBranchSelector");if(global)global.style.display="none";
+}
+
 async function loadDashboard(){
 if(!db)return;
 
@@ -2538,6 +2554,7 @@ async function loadStockManagementData() {
     productSelect.onchange = loadStockManagerSerialList;
   }
   ["serialCorrectionBranch","serialCorrectionProduct"].forEach(id=>{const el=document.getElementById(id);if(!el)return;const source=document.getElementById(id==="serialCorrectionBranch"?"stockManualBranch":"stockManualProduct");if(source){el.innerHTML=source.innerHTML;el.value=source.value;}el.onchange=loadSerialCorrectionList;});
+  applyBranchPermissionUI();
   const manualButton = document.querySelector("#stockManagementModule .stock-menu-button[onclick*='manual']");
   if (manualButton) manualButton.style.display = window.starCurrentUserRole === "super_admin" ? "" : "none";
   toggleStockAllBranches("current"); toggleStockAllBranches("report");
@@ -2861,7 +2878,9 @@ async function loadExpenseSetupOptions(){
  });
  const {data:employees,error:employeeError}=await db.from("star_employees").select("id,employee_name,father_name,branch_id").eq("is_active",true).order("employee_name");
  if(employeeError){const m=document.getElementById("expensesModuleMessage");if(m)m.textContent="Employee list error: "+employeeError.message;return;}
- ["payrollEmployee","payrollHistoryEmployee"].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='<option value="">Select Employee</option>'+(employees||[]).map(e=>'<option value="'+e.id+'" data-branch="'+e.branch_id+'">'+e.employee_name+(e.father_name?' - '+e.father_name:'')+'</option>').join("");});
+ const visibleEmployees=window.starCurrentUserRole==="super_admin"?(employees||[]):(employees||[]).filter(e=>String(e.branch_id)===String(window.starSelectedBranchId));
+ ["payrollEmployee","payrollHistoryEmployee"].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='<option value="">Select Employee</option>'+visibleEmployees.map(e=>'<option value="'+e.id+'" data-branch="'+e.branch_id+'">'+e.employee_name+(e.father_name?' - '+e.father_name:'')+'</option>').join("");});
+ applyBranchPermissionUI();
 }
 async function saveStarExpense(){alert("Expense database setup is the next step. No expense has been saved yet.");}
 async function searchStarExpenses(){alert("Expense database setup is the next step. No records have been changed.");}
@@ -6439,7 +6458,9 @@ async function loadEmployeeBranches() {
     select.appendChild(option);
   });
 
-  select.value = previouslySelectedBranch;
+  if(window.starCurrentUserRole!=="super_admin"&&window.starSelectedBranchId)select.value=window.starSelectedBranchId;
+  else select.value=previouslySelectedBranch;
+  applyBranchPermissionUI();
 }
 
 
