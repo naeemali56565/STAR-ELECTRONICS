@@ -1451,7 +1451,7 @@ if (roleData === "super_admin") {
 
   branchSelect.onchange = function () {
     window.starSelectedBranchId = this.value;
-    const label = this.selectedOptions[0]?.textContent || "";
+    const label = this.selectedOptions?.[0]?.textContent || "";
     document.getElementById("userRole").textContent =
       this.value === "all" ? "ADMIN" : shortBranchCode(label);
   };
@@ -3043,9 +3043,9 @@ async function saveStockReturn(){
   if(!reason)throw Error("Please enter the return / damage reason.");
   if(!Number.isInteger(Number(qty)))throw Error("Quantity must be a whole number.");
   if(Number(qty)!==1 && serial)throw Error("For serial / IMEI stock, process one unit per entry.");
-  const branchName=document.getElementById("stockReturnBranch")?.selectedOptions[0]?.textContent||"";
-  const productName=document.getElementById("stockReturnProduct")?.selectedOptions[0]?.textContent||"";
-  const typeName=document.getElementById("stockReturnType")?.selectedOptions[0]?.textContent||type;
+  const branchName=document.getElementById("stockReturnBranch")?.selectedOptions?.[0]?.textContent||"";
+  const productName=document.getElementById("stockReturnProduct")?.selectedOptions?.[0]?.textContent||"";
+  const typeName=document.getElementById("stockReturnType")?.selectedOptions?.[0]?.textContent||type;
   const voucher="SRD-"+Date.now().toString().slice(-8);
   // Open synchronously from the Save click so mobile browsers do not block the voucher popup.
   voucherPopup=window.open("","_blank");
@@ -3467,7 +3467,7 @@ async function searchCollectionReport() {
         '</tbody></table></div>';
     };
 
-    const filterLabel = document.getElementById("collectionReportFilter").selectedOptions[0].textContent;
+    const filterLabel = document.getElementById("collectionReportFilter").selectedOptions?.[0].textContent;
     let html = '<h3>' + safe(filterLabel) + '</h3>' +
       '<p><b>Total Installment Collection:</b> ' + money(total) + ' | <b>Entries:</b> ' + paymentRows.length + '</p>';
 
@@ -5021,7 +5021,7 @@ msg.textContent =
       itemName: "Installment Sale",
       amount, installmentPart, advancePart, remainingBalance: newBalance,
       method, date,
-      recoveryPerson: document.getElementById("recoveryEmployee").selectedOptions[0]?.textContent || "-"
+      recoveryPerson: document.getElementById("recoveryEmployee").selectedOptions?.[0]?.textContent || "-"
 
     };
 
@@ -6447,7 +6447,7 @@ p_recovery_person_id: null
       cnic: customer.cnic || "-",
       mobile: customer.mobile_1 || "-",
       address: customer.home_address || "-",
-      branchName: document.getElementById("saleBranch")?.selectedOptions[0]?.textContent || "-",
+      branchName: document.getElementById("saleBranch")?.selectedOptions?.[0]?.textContent || "-",
       saleDate: saleDate,
       products: items.map(item => {
         const product = (window.starSaleProducts || []).find(p => p.id === item.product_id);
@@ -6470,9 +6470,9 @@ p_recovery_person_id: null
       previousBalance: 0,
       currentAddedBalance: Number(data.remaining_balance ?? remaining),
       remainingBalance: Number(data.remaining_balance ?? remaining),
-      marketingPerson: document.getElementById("saleMarketing")?.selectedOptions[0]?.textContent || "-",
-      inquiryPerson: document.getElementById("saleInquiry")?.selectedOptions[0]?.textContent || "-",
-      deliveryPerson: document.getElementById("saleDelivery")?.selectedOptions[0]?.textContent || "-",
+      marketingPerson: document.getElementById("saleMarketing")?.selectedOptions?.[0]?.textContent || "-",
+      inquiryPerson: document.getElementById("saleInquiry")?.selectedOptions?.[0]?.textContent || "-",
+      deliveryPerson: document.getElementById("saleDelivery")?.selectedOptions?.[0]?.textContent || "-",
       recoveryPerson: "-"
     };
     if (postSaveWarnings.length) saleMessage("SALE SAVED, BUT PLEASE CHECK: " + postSaveWarnings.join(" | "), true);
@@ -6579,9 +6579,9 @@ async function saveNewCashSale() {
     window.lastCashSaleReceipt = {
       receipt:data.receipt_number, account:data.account_number, code:data.customer_code,
       name, father:customer.father_name, cnic:customer.cnic, mobile:customer.mobile_1,
-      branch:document.getElementById("saleBranch")?.selectedOptions[0]?.textContent || "-",
-      date, seller:document.getElementById("saleMarketing")?.selectedOptions[0]?.textContent || "-",
-      marketing:document.getElementById("saleMarketing")?.selectedOptions[0]?.textContent || "-",
+      branch:document.getElementById("saleBranch")?.selectedOptions?.[0]?.textContent || "-",
+      date, seller:document.getElementById("saleMarketing")?.selectedOptions?.[0]?.textContent || "-",
+      marketing:document.getElementById("saleMarketing")?.selectedOptions?.[0]?.textContent || "-",
       method, products, total:Number(data.total_amount || total), remarks:saleField("saleRemarks") || "-"
     };
     printCashSaleReceipt(w); w = null;
