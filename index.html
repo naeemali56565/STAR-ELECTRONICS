@@ -5736,7 +5736,7 @@ function toggleNewSaleType() {
 // ========================================
 
 // Upload private customer photo and save its storage path on the customer record.
-async function uploadStarCustomerPhoto(customerCnic) {
+async function uploadStarCustomerPhoto(customerCnic, saleId) {
   const input = document.getElementById("saleCustomerPhoto");
   const file = input?.files?.[0];
   if (!file) return null;
@@ -5746,26 +5746,19 @@ async function uploadStarCustomerPhoto(customerCnic) {
   if (file.size > 5 * 1024 * 1024) {
     throw new Error("Customer photo must be 5 MB or smaller.");
   }
-  const cleanCnic = String(customerCnic || "").replace(/\D/g, "");
+  const cleanCnic = String(customerCnic || "").replace(/\\D/g, "");
   if (!cleanCnic) throw new Error("Enter customer CNIC before uploading photo.");
+  if (!saleId) throw new Error("Customer photo could not be linked because the saved account ID is missing.");
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
   const path = cleanCnic + "/" + Date.now() + "." + ext;
   const { error: uploadError } = await db.storage
     .from("star-customer-photos")
     .upload(path, file, { contentType: file.type, upsert: false });
   if (uploadError) throw new Error("Sale saved, but customer photo upload failed: " + uploadError.message);
-  const { data: customerRow, error: customerLookupError } = await db
-    .from("star_customers")
-    .select("id")
-    .eq("cnic", customerCnic)
-    .limit(1)
-    .maybeSingle();
-  if (customerLookupError) throw new Error("Photo uploaded, but customer record lookup failed: " + customerLookupError.message);
-  if (!customerRow?.id) throw new Error("Photo uploaded, but customer record was not found to attach it.");
-  const { error: photoSaveError } = await db
-    .from("star_customers")
-    .update({ photo_url: path })
-    .eq("id", customerRow.id);
+  const { error: photoSaveError } = await db.rpc("update_star_customer_photo", {
+    p_sale_id: saleId,
+    p_photo_path: path
+  });
   if (photoSaveError) throw new Error("Photo uploaded, but saving its link failed: " + photoSaveError.message);
   return path;
 }
@@ -5797,8 +5790,11 @@ async function uploadStarGuarantorPhotos(saleId) {
       if (guarantorError) throw guarantorError;
       const target = (guarantorRows || []).find(g => String(g.cnic || "").replace(/\D/g, "") === cnic);
       if (!target) throw new Error("Could not find this sale's guarantor record by CNIC.");
-      const { error: updateError } = await db.from("star_guarantors")
-        .update({ photo_url: path }).eq("id", target.id);
+      const { error: updateError } = await db.rpc("update_star_guarantor_photo", {
+        p_sale_id: saleId,
+        p_guarantor_id: target.id,
+        p_photo_path: path
+      });
       if (updateError) throw updateError;
     } catch (error) {
       warnings.push(name + ": " + (error.message || error));
@@ -6127,12 +6123,7 @@ p_recovery_person_id: null
 
     const stockLedgerWarnings = await recordStarSaleStockMovements(branchId,items,data.account_number,saleDate);
     const postSaveWarnings = stockLedgerWarnings.map(message=>"Stock Ledger warning: "+message);
-    let customerPhotoPath = null;
-    const photoInput = document.getElementById("saleCustomerPhoto");
-    if (photoInput?.files?.length) {
-      try { customerPhotoPath = await uploadStarCustomerPhoto(customer.cnic); }
-      catch (photoError) { postSaveWarnings.push(photoError.message); }
-    }
+
     let savedSaleId = data.sale_id || data.id || data.sale?.id || null;
     if (!savedSaleId && data.account_number) {
       const { data: savedSale, error: savedSaleError } = await db.from("star_sales")
@@ -6140,6 +6131,14 @@ p_recovery_person_id: null
       if (savedSaleError) postSaveWarnings.push("Could not retrieve saved sale ID: " + savedSaleError.message);
       else savedSaleId = savedSale?.id || null;
     }
+
+    let customerPhotoPath = null;
+    const photoInput = document.getElementById("saleCustomerPhoto");
+    if (photoInput?.files?.length) {
+      try { customerPhotoPath = await uploadStarCustomerPhoto(customer.cnic,savedSaleId); }
+      catch (photoError) { postSaveWarnings.push(photoError.message); }
+    }
+
     if (savedSaleId) {
       postSaveWarnings.push(...await uploadStarGuarantorPhotos(savedSaleId));
       try { await saveStarSaleSecurity(savedSaleId, branchId); }
