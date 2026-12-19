@@ -2998,6 +2998,10 @@ function printActiveModule(){
  const modules=["stockManagementModule","customerModule","collectionReportModule","recoveryModule","vpnModule","blockCnicModule","employeesModule","newSaleModule","outstandingModule","productsModule","expensesModule"];
  const active=modules.map(id=>document.getElementById(id)).find(el=>el&&getComputedStyle(el).display!=="none");
  if(!active){alert("No active module found.");return;}
+ if(active.id==="recoveryModule"){
+   alert("Installment Collection module ka page print nahi hota. Pehle SAVE INSTALLMENT karein; receipt khud open hogi. Dobara print ke liye PRINT RECEIPT button use karein.");
+   return;
+ }
  let source=active;
  if(active.id==="stockManagementModule"){source=active.querySelector(".stock-view.active")||active;}
  const clone=source.cloneNode(true);
