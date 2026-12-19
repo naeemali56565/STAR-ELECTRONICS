@@ -2029,39 +2029,44 @@ function toggleStockAllBranches(mode) {
 }
 function filterStockReportRows(){
  const target=document.getElementById("stockReportHistory");
- if(!target||target.dataset.loaded!=="1")return;
  const productId=document.getElementById("stockReportProduct")?.value||"";
- const rows=[...(target?.querySelectorAll("tbody tr")||[])];
- let shown=0;
- rows.forEach(row=>{const match=!productId||row.dataset.productId===productId;row.style.display=match?"":"none";if(match)shown++;});
- const total=target?.querySelector("tfoot tr");if(total)total.style.display=productId?"none":"";
- let note=target?.querySelector("[data-stock-report-filter-note]");
- if(!note&&target){note=document.createElement("p");note.dataset.stockReportFilterNote="1";target.prepend(note);}
- if(note)note.textContent=productId?(shown?shown+" matching product row(s).":"No stock movement found for this product on the selected date."):"";
+ if(!productId){
+  if(target){target.replaceChildren();target.dataset.loaded="0";target.style.display="none";}
+  return;
+ }
+ if(target&&target.dataset.loaded==="1"){
+  const rows=[...target.querySelectorAll("tbody tr")];
+  rows.forEach(row=>row.style.display=row.dataset.productId===productId?"":"none");
+ }
 }
 async function loadStockBranchReport(userRequested=false){
  const target=document.getElementById("stockReportHistory");if(!target||!db)return;
  if(!userRequested){target.replaceChildren();target.dataset.loaded="0";target.style.display="none";return;}
+ const productId=document.getElementById("stockReportProduct")?.value||"";
+ if(!productId){
+  target.replaceChildren();target.dataset.loaded="0";target.style.display="none";
+  alert("Please select a Product / Model first. Stock details will appear only after product selection.");
+  return;
+ }
  target.style.display="block";target.dataset.loaded="1";
  const role=window.starCurrentUserRole;
  const all=role==="super_admin"&&!!document.getElementById("stockReportAllBranches")?.checked;
  const branchId=document.getElementById("stockReportBranch")?.value||null;
  const reportDate=document.getElementById("stockReportDate")?.value;
- if(!reportDate){target.textContent="Please select a report date first.";return;}
- if(!all&&!branchId){target.textContent="Please select a branch first.";return;}
+ if(!reportDate){target.replaceChildren();target.dataset.loaded="0";target.style.display="none";alert("Please select a report date first.");return;}
+ if(!all&&!branchId){target.replaceChildren();target.dataset.loaded="0";target.style.display="none";alert("Please select a branch first.");return;}
  target.textContent="Loading stock report...";
  const {data,error}=await db.rpc("star_stock_report_as_of",{p_report_date:reportDate,p_all_branches:all,p_branch_id:all?null:branchId});
- if(error){target.textContent="Stock report error: "+error.message;return;}
- const rows=data||[];
- if(!rows.length){target.textContent="No stock movement was found up to this date for the selected branch(es). Check whether Opening Stock or earlier stock entries have been recorded.";return;}
+ if(error){target.dataset.loaded="0";target.style.display="none";target.textContent="Stock report error: "+error.message;return;}
+ const rows=(data||[]).filter(x=>String(x.product_id||"")===productId);
+ if(!rows.length){target.replaceChildren();target.dataset.loaded="1";target.textContent="No stock movement found for the selected product on this date and branch.";return;}
  const table=document.createElement("table");table.style.width="100%";
  table.innerHTML="<thead><tr><th>Branch</th><th>Product / Model</th><th>Stock In</th><th>Stock Out</th><th>Remaining Stock</th></tr></thead>";
  const body=document.createElement("tbody");let totalIn=0,totalOut=0,totalBalance=0;
  rows.forEach(x=>{const stockIn=Number(x.stock_in)||0,stockOut=Number(x.stock_out)||0,balance=Number(x.balance)||0;totalIn+=stockIn;totalOut+=stockOut;totalBalance+=balance;const tr=document.createElement("tr");tr.dataset.productId=x.product_id||"";[x.branch_name,x.product_name+(x.model_number?" / "+x.model_number:""),stockIn,stockOut,balance].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.appendChild(td);});body.appendChild(tr);});
  table.appendChild(body);const foot=document.createElement("tfoot"),totalRow=document.createElement("tr");
  ["TOTAL","",totalIn,totalOut,totalBalance].forEach(v=>{const td=document.createElement("th");td.textContent=String(v);totalRow.appendChild(td);});foot.appendChild(totalRow);table.appendChild(foot);
- const summary=document.createElement("p");summary.style.fontWeight="700";summary.textContent="Stock as of "+reportDate+" | Branches: "+new Set(rows.map(x=>x.branch_id).filter(Boolean)).size+" | Product rows: "+rows.length;
- target.replaceChildren(summary,table);filterStockReportRows();
+ target.replaceChildren(table);
 }
 async function searchStockSerialGlobally(){
  const term=(document.getElementById("stockSerialSearch")?.value||"").trim(),target=document.getElementById("stockSerialGlobalResult");
