@@ -336,7 +336,7 @@ FORGOT PASSWORD?
           <div id="stockLedgerHistory" class="stock-info">Stock ledger records will appear here.</div>
           <small>Note: User name and entry timestamp are not stored in the stock movement table. Available movement dates and reference details will be shown.</small>
         </div>
-        <div id="stockViewReports" class="stock-view card"><h3>📊 STOCK REPORTS</h3><p>Branch-wise stock movement and remaining balance as of the selected date.</p><div class="stock-history-tools"><label>Report Date<input type="date" id="stockReportDate" onchange="loadStockBranchReport()"></label><label id="stockReportAllBranchesWrap"><input type="checkbox" id="stockReportAllBranches" checked data-mode="report" onchange="toggleStockAllBranches(this.dataset.mode)"> ALL BRANCHES</label><label>Branch<select id="stockReportBranch" style="display:none"><option value="">Loading branches...</option></select></label><label>Search Product / Model<input type="search" id="stockReportSearch" placeholder="Product, model or branch" oninput="filterStockReportRows()"></label><button type="button" onclick="loadStockBranchReport()">SHOW STOCK REPORT</button><div id="stockReportHistory" class="stock-info">Select a date and press SHOW STOCK REPORT.</div></div></div>
+        <div id="stockViewReports" class="stock-view card"><h3>📊 STOCK REPORTS</h3><div class="stock-history-tools"><label>Report Date<input type="date" id="stockReportDate" onchange="loadStockBranchReport()"></label><label id="stockReportAllBranchesWrap" style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#e8f5ef;border:1px solid #cbded3;border-radius:7px;font-weight:700"><input type="checkbox" id="stockReportAllBranches" data-mode="report" onchange="toggleStockAllBranches(this.dataset.mode)"> ALL BRANCHES <small style="font-weight:400">(Super Admin: view every branch)</small></label><label>Branch<select id="stockReportBranch" onchange="loadStockBranchReport()"><option value="">Loading branches...</option></select></label><label>Product / Model<select id="stockReportProduct" onchange="filterStockReportRows()"><option value="">ALL SAVED PRODUCTS</option></select></label><button type="button" onclick="loadStockBranchReport()">SHOW STOCK REPORT</button><div id="stockReportHistory" class="stock-info">Loading stock report...</div></div></div>
       </div>
     </div>
   </div>
@@ -2029,13 +2029,14 @@ function toggleStockAllBranches(mode) {
 }
 function filterStockReportRows(){
  const target=document.getElementById("stockReportHistory");
- const term=(document.getElementById("stockReportSearch")?.value||"").toLowerCase().trim();
+ const productId=document.getElementById("stockReportProduct")?.value||"";
  const rows=[...(target?.querySelectorAll("tbody tr")||[])];
  let shown=0;
- rows.forEach(row=>{const match=row.textContent.toLowerCase().includes(term);row.style.display=match?"":"none";if(match)shown++;});
+ rows.forEach(row=>{const match=!productId||row.dataset.productId===productId;row.style.display=match?"":"none";if(match)shown++;});
+ const total=target?.querySelector("tfoot tr");if(total)total.style.display=productId?"none":"";
  let note=target?.querySelector("[data-stock-report-filter-note]");
  if(!note&&target){note=document.createElement("p");note.dataset.stockReportFilterNote="1";target.prepend(note);}
- if(note)note.textContent=term?(shown?shown+" matching row(s) shown.":"No matching product or branch found."):"";
+ if(note)note.textContent=productId?(shown?shown+" matching product row(s).":"No stock movement found for this product on the selected date."):"";
 }
 async function loadStockBranchReport(){
  const target=document.getElementById("stockReportHistory");if(!target||!db)return;
@@ -2053,7 +2054,7 @@ async function loadStockBranchReport(){
  const table=document.createElement("table");table.style.width="100%";
  table.innerHTML="<thead><tr><th>Branch</th><th>Product / Model</th><th>Stock In</th><th>Stock Out</th><th>Remaining Stock</th></tr></thead>";
  const body=document.createElement("tbody");let totalIn=0,totalOut=0,totalBalance=0;
- rows.forEach(x=>{const stockIn=Number(x.stock_in)||0,stockOut=Number(x.stock_out)||0,balance=Number(x.balance)||0;totalIn+=stockIn;totalOut+=stockOut;totalBalance+=balance;const tr=document.createElement("tr");[x.branch_name,x.product_name+(x.model_number?" / "+x.model_number:""),stockIn,stockOut,balance].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.appendChild(td);});body.appendChild(tr);});
+ rows.forEach(x=>{const stockIn=Number(x.stock_in)||0,stockOut=Number(x.stock_out)||0,balance=Number(x.balance)||0;totalIn+=stockIn;totalOut+=stockOut;totalBalance+=balance;const tr=document.createElement("tr");tr.dataset.productId=x.product_id||"";[x.branch_name,x.product_name+(x.model_number?" / "+x.model_number:""),stockIn,stockOut,balance].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.appendChild(td);});body.appendChild(tr);});
  table.appendChild(body);const foot=document.createElement("tfoot"),totalRow=document.createElement("tr");
  ["TOTAL","",totalIn,totalOut,totalBalance].forEach(v=>{const td=document.createElement("th");td.textContent=String(v);totalRow.appendChild(td);});foot.appendChild(totalRow);table.appendChild(foot);
  const summary=document.createElement("p");summary.style.fontWeight="700";summary.textContent="Stock as of "+reportDate+" | Branches: "+new Set(rows.map(x=>x.branch_id).filter(Boolean)).size+" | Product rows: "+rows.length;
@@ -2410,8 +2411,8 @@ async function loadStockManagementData() {
       if (id === "stockTransferFrom") loadStockTransferSerials();
     };
   });
-  ["stockPurchaseProduct","stockManualProduct","stockTransferProduct","stockReturnProduct","stockLedgerProduct"].forEach(id=>{
-    const el=document.getElementById(id);if(!el)return;el.innerHTML=id==="stockLedgerProduct"?'<option value="">ALL PRODUCTS</option>':'<option value="">Select Product</option>';
+  ["stockPurchaseProduct","stockManualProduct","stockTransferProduct","stockReturnProduct","stockLedgerProduct","stockReportProduct"].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;el.innerHTML=(id==="stockLedgerProduct"||id==="stockReportProduct")?'<option value="">ALL SAVED PRODUCTS</option>':'<option value="">Select Product</option>';
     products.forEach(product=>{const option=document.createElement("option");option.value=product.id;option.textContent=product.product_name+(product.model_number?" - "+product.model_number:"");if(id==="stockTransferProduct")option.dataset.trackSerial=String(!!product.track_serial);el.appendChild(option);});
     if(id==="stockTransferProduct")el.onchange=loadStockTransferSerials;
   });
@@ -2427,9 +2428,9 @@ async function loadStockManagementData() {
   const reportBranchSelect=document.getElementById("stockReportBranch");
   if(reportAllInput){
     const canSeeAll=window.starCurrentUserRole==="super_admin";
-    reportAllInput.checked=canSeeAll;
-    if(reportAllLabel)reportAllLabel.style.display=canSeeAll?"":"none";
-    if(reportBranchSelect)reportBranchSelect.style.display=canSeeAll?"none":"block";
+    reportAllInput.checked=false;
+    if(reportAllLabel)reportAllLabel.style.display=canSeeAll?"flex":"none";
+    if(reportBranchSelect){reportBranchSelect.style.display="block";if(reportBranchSelect.value==="all"){const first=[...reportBranchSelect.options].find(option=>option.value&&option.value!=="all");if(first)reportBranchSelect.value=first.value;}}
   }
   const firstDay=today.slice(0,8)+"01";
   ["purchaseHistoryFrom"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=firstDay;});
@@ -2764,6 +2765,7 @@ function printActiveModule(){
  clone.querySelectorAll("[style*='display:none'],[style*='display: none']").forEach(el=>el.remove());
  const w=window.open("","_blank");if(!w){alert("Please allow pop-ups to print or save PDF.");return;}
  const title=active.id==="stockManagementModule"?(source.querySelector("h3")?.textContent||"INVENTORY MANAGEMENT"):document.getElementById("moduleTitle").textContent;
+ if(active.id==="stockManagementModule"&&source.id==="stockViewReports"){const duplicate=clone.querySelector("h3");if(duplicate)duplicate.remove();const detailLine=[...clone.querySelectorAll("p")].find(p=>p.textContent.includes("Branch-wise stock movement and remaining balance"));if(detailLine)detailLine.remove();}
  const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+title+'</title><style>body{font-family:Arial;padding:20px;color:#111}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #777;padding:7px;text-align:left;vertical-align:top}th{background:#eee}.card{margin:12px 0;padding:10px;border:1px solid #ddd}h2,h3{margin:10px 0}@media print{body{padding:5mm}}</style></head><body><h2>'+title+'</h2><p>Print Date: '+new Date().toLocaleString("en-GB")+'</p>'+clone.innerHTML+'</body></html>';
  starWritePrintDocument(w.document,html);w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
