@@ -3294,6 +3294,7 @@ if (blockHeading) {
   if (name === "New Sale") {
     setupStarSaleDraftAutosave();
     restoreStarSaleDraft();
+    ensureExtraSaleRowRemoveButtons();
     loadNewSaleOptions();
   }
 
@@ -5229,6 +5230,26 @@ function removeExtraSaleRow(button, rowSelector, containerId) {
     });
   }
   if (typeof saveStarSaleDraft === "function") saveStarSaleDraft();
+}
+function ensureExtraSaleRowRemoveButtons() {
+  const configs = [
+    { id: "saleGuarantors", selector: ".guarantor-row", label: "✕ REMOVE THIS GUARANTOR" },
+    { id: "saleSecurityRows", selector: ".sale-security-row", label: "✕ REMOVE THIS SECURITY" }
+  ];
+  configs.forEach(config => {
+    const host = document.getElementById(config.id);
+    if (!host) return;
+    Array.from(host.querySelectorAll(config.selector)).forEach((row, index) => {
+      if (index === 0 || row.querySelector(".remove-extra-row")) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "remove-extra-row";
+      button.textContent = config.label;
+      button.style.cssText = "display:block;margin:0 0 12px auto;padding:7px 11px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:7px;font-weight:700;";
+      button.addEventListener("click", () => removeExtraSaleRow(button, config.selector, config.id));
+      row.insertBefore(button, row.firstChild);
+    });
+  });
 }
 
 function addSaleProductRow() {
