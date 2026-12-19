@@ -3289,7 +3289,7 @@ async function searchStarDeliveryAccount(){
 async function openStarDeliverySale(saleId){
  const box=document.getElementById("deliveryAccountResult");box.textContent="Loading sale details...";
  try{
-  const {data:sale,error}=await db.from("star_sales").select("id,account_number,sale_type,sale_status,delivery_status,delivery_date,branch_id,branch_name,customer_name_snapshot,customer_father_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot").eq("id",saleId).maybeSingle();
+  const {data:sale,error}=await db.from("star_sales").select("id,account_number,sale_type,sale_status,delivery_status,delivery_date,branch_id,branch_name,customer_name_snapshot,customer_father_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,advance_amount,total_amount").eq("id",saleId).maybeSingle();
   if(error)throw error;if(!sale){box.textContent="Sale not found or access denied.";return;}
   const [{data:items,error:itemError},{data:serials,error:serialError}]=await Promise.all([
    db.from("star_sale_items").select("id,product_id,quantity").eq("sale_id",sale.id).order("created_at"),
@@ -3303,15 +3303,31 @@ async function openStarDeliverySale(saleId){
   const delivered=sale.delivery_status==="Delivered";
   box.innerHTML="<div><b>"+(sale.account_number?"Account #"+sale.account_number:"Pending Delivery — Account Number Not Assigned")+"</b> — "+escapeHtml(sale.sale_type)+" Sale</div><div>Customer: "+escapeHtml(sale.customer_name_snapshot||"—")+" | Mobile: "+escapeHtml(sale.customer_mobile_snapshot||"—")+"</div><div>CNIC: "+escapeHtml(sale.customer_cnic_snapshot||"—")+" | Branch: "+escapeHtml(sale.branch_name||"—")+"</div><div>Sale Status: "+escapeHtml(sale.sale_status)+" | Delivery Status: <b>"+escapeHtml(sale.delivery_status||"Pending")+"</b></div><table style='width:100%;border-collapse:collapse;margin-top:10px'><thead><tr><th>Product</th><th>Qty</th><th>Serial / IMEI & Status</th></tr></thead><tbody>"+lines+"</tbody></table>"+
    (delivered?"<p style='color:#16734b;font-weight:700;margin-top:10px'>Delivery already posted on "+escapeHtml(sale.delivery_date||"—")+". Account #"+escapeHtml(sale.account_number||"—")+"</p>":"<p style='margin-top:10px;color:#9a3412'>صرف اسی وقت تصدیق کریں جب سامان حقیقت میں کسٹمر کے حوالے ہو چکا ہو۔ Posting کے بعد ہی Account Number بنے گا اور Serial Sold ہوگا۔</p><button type='button' onclick='postStarDelivery("+JSON.stringify(sale.id)+")' style='background:#147a55'>CONFIRM & POST DELIVERY</button>");
-  window.starDeliverySaleId=sale.id;
+  window.starDeliverySaleId=sale.id;window.starDeliverySaleData=sale;
  }catch(e){box.textContent="Sale loading error: "+(e.message||String(e));}
 }
 async function postStarDelivery(saleId){
  const box=document.getElementById("deliveryAccountResult");
- if(!saleId||!confirm("Confirm: سامان حقیقت میں کسٹمر کے حوالے ہو چکا ہے؟ Delivery Post کرنے کے بعد ہی Account Number بنے گا اور Serial Sold ہوگا."))return;
- box.textContent="Posting delivery securely...";
- try{const {data,error}=await db.rpc("post_star_sale_delivery",{p_sale_id:saleId});if(error)throw error;if(window.lastDeliverySlip?.saleId===saleId)window.lastDeliverySlip.accountNumber=data?.account_number||"Pending Delivery";if(window.lastCashSaleReceipt?.saleId===saleId)window.lastCashSaleReceipt.account=data?.account_number||"Pending Delivery";box.innerHTML="<b style='color:#16734b'>Delivery successfully posted.</b><div>New Account #: <b>"+escapeHtml(data?.account_number||"—")+"</b></div><div>Serials marked Sold: "+(data?.serials_marked_sold??0)+"</div>";}
- catch(e){box.textContent="Delivery posting failed: "+(e.message||String(e));}
+ const sale=window.starDeliverySaleData;
+ if(!saleId||!sale||sale.id!==saleId){box.textContent="Please search and open the pending sale again.";return;}
+ const advance= sale.sale_type==="Installment" ? Math.max(0,Number(sale.advance_amount)||0) : 0;
+ let paymentMethod="Cash";
+ if(advance>0){
+   const entered=prompt("Delivery ke waqt Rs "+advance.toLocaleString("en-PK")+" advance receive karne ka payment method likhein (Cash / Bank Transfer / Easypaisa / JazzCash):","Cash");
+   if(entered===null)return;
+   paymentMethod=entered.trim();
+   if(!paymentMethod){alert("Advance payment method zaroor likhein.");return;}
+ }
+ const confirmText="Confirm: سامان حقیقت میں کسٹمر کے حوالے ہو چکا ہے؟"+(advance>0?"\n\nRs "+advance.toLocaleString("en-PK")+" Advance bhi isi waqt receive ho chuka hai ("+paymentMethod+").":"")+"\n\nSave Delivery ke baad Account Number banega aur Serial Sold hoga.";
+ if(!confirm(confirmText))return;
+ box.textContent="Posting delivery and recording advance payment securely...";
+ try{
+  const {data,error}=await db.rpc("post_star_sale_delivery",{p_sale_id:saleId,p_payment_method:paymentMethod});
+  if(error)throw error;
+  if(window.lastDeliverySlip?.saleId===saleId)window.lastDeliverySlip.accountNumber=data?.account_number||"Pending Delivery";
+  if(window.lastCashSaleReceipt?.saleId===saleId)window.lastCashSaleReceipt.account=data?.account_number||"Pending Delivery";
+  box.innerHTML="<b style='color:#16734b'>Delivery successfully posted.</b><div>New Account #: <b>"+escapeHtml(data?.account_number||"—")+"</b></div><div>Serials marked Sold: "+(data?.serials_marked_sold??0)+"</div>"+(Number(data?.advance_received)>0?"<div>Advance Received: <b>Rs "+Number(data.advance_received).toLocaleString("en-PK")+"</b></div><div>Advance Receipt #: <b>"+escapeHtml(data?.advance_receipt_number||"—")+"</b></div><div>Payment Method: "+escapeHtml(data?.payment_method||paymentMethod)+"</div>":"");
+ }catch(e){box.textContent="Delivery posting failed: "+(e.message||String(e));}
 }
 function openModule(name){
   if (name === "Employees") {
