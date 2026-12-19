@@ -1145,13 +1145,15 @@ SAVE NEW SALE
 <div id="expensesModule" style="display:none;">
   <div class="card">
     <h3>💳 EXPENSES MANAGEMENT</h3>
-    <div class="expense-menu" style="display:flex;flex-direction:column;align-items:stretch;gap:9px;margin:14px 0;max-width:260px;">
+    <div class="expense-layout" style="display:flex;align-items:flex-start;gap:18px;margin-top:14px;flex-wrap:wrap;">
+    <div class="expense-menu" style="display:flex;flex-direction:column;align-items:stretch;gap:9px;flex:0 0 230px;max-width:230px;margin:0;">
       <button type="button" onclick="showExpenseView('new')" style="background:#16834a;">➕ NEW EXPENSE</button>
       <button type="button" onclick="showExpenseView('history')" style="background:#1768ad;">📜 EXPENSE HISTORY</button>
       <button type="button" onclick="showExpenseView('categories')" style="background:#9a620c;">📂 EXPENSE CATEGORIES</button>
       <button type="button" onclick="showExpenseView('reports')" style="background:#6941a5;">📊 EXPENSE REPORTS</button>
       <button type="button" onclick="showExpenseView('payroll')" style="background:#087e91;">👥 HR PAYROLL</button>
     </div>
+    <div class="expense-content" style="flex:1 1 520px;min-width:0;">
     <section id="expenseViewNew" class="expense-view" style="display:none;">
       <h4>➕ NEW EXPENSE</h4>
       <label>Expense Date</label><input id="expenseDate" type="date">
@@ -1194,6 +1196,8 @@ SAVE NEW SALE
       <label>Month</label><input id="payrollHistoryMonth" type="month"><button type="button" onclick="searchStarPayroll()">SEARCH PAYROLL</button>
       <div id="payrollHistoryResults" style="overflow-x:auto;margin-top:12px;"></div><p id="payrollHistoryMessage"></p>
     </section>
+    </div>
+    </div>
   </div>
 </div>
 <!-- END EXPENSES MODULE -->
