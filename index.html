@@ -2422,6 +2422,15 @@ async function loadStockManagementData() {
   const today= new Date().toLocaleDateString("en-CA");
   const reportDateInput=document.getElementById("stockReportDate");
   if(reportDateInput&&!reportDateInput.value)reportDateInput.value=today;
+  const reportAllInput=document.getElementById("stockReportAllBranches");
+  const reportAllLabel=document.getElementById("stockReportAllBranchesWrap");
+  const reportBranchSelect=document.getElementById("stockReportBranch");
+  if(reportAllInput){
+    const canSeeAll=window.starCurrentUserRole==="super_admin";
+    reportAllInput.checked=canSeeAll;
+    if(reportAllLabel)reportAllLabel.style.display=canSeeAll?"":"none";
+    if(reportBranchSelect)reportBranchSelect.style.display=canSeeAll?"none":"block";
+  }
   const firstDay=today.slice(0,8)+"01";
   ["purchaseHistoryFrom"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=firstDay;});
   ["purchaseHistoryTo"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=today;});
