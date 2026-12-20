@@ -257,6 +257,7 @@ FORGOT PASSWORD?
 <div class="grid">
 <div class="tile" onclick="openModule('New Sale')"><span>🛒</span><b>New Sale</b></div>
  <div class="tile" onclick="openModule('Delivery Posting')"><span>🚚</span><b>Delivery Posting</b></div>
+ <div class="tile" onclick="openModule('Edit Sales')"><span>✏️</span><b>EDIT SALES</b></div>
 <div class="tile" onclick="openModule('Customers')"><span>👥</span><b>Customers</b></div>
 <div class="tile" onclick="openModule('Installment Collection')"><span>💰</span><b>Installment Collection</b></div>
 <div class="tile" onclick="openModule('Outstanding')"><span>📋</span><b>Outstanding</b></div>
@@ -294,7 +295,22 @@ FORGOT PASSWORD?
  </div>
 </div>
 
-  
+<div id="editSalesModule" style="display:none;">
+ <div class="card">
+  <h3>✏️ SALE CORRECTION / EDIT</h3>
+  <p>یہ حصہ صرف Super Admin کے لیے ہے۔ Installment Sale کو Account Number / CNIC / Mobile اور Cash Sale کو Bill Receipt Number / CNIC / Mobile سے تلاش کریں۔</p>
+  <div class="new-sale-mode-selector" style="display:grid!important">
+   <button type="button" id="editInstallmentMode" class="active" onclick="setEditSalesMode('Installment')">EDIT INSTALLMENT SALE</button>
+   <button type="button" id="editCashMode" onclick="setEditSalesMode('Cash')">CASH SALE EDIT</button>
+  </div>
+  <label id="editSalesSearchLabel">Account Number / CNIC / Mobile</label>
+  <input id="editSalesSearchInput" placeholder="اکاؤنٹ نمبر، CNIC یا موبائل درج کریں">
+  <button type="button" onclick="searchEditableSales()">SEARCH SALE</button>
+  <div id="editSalesSearchResults" class="stock-info">پہلے Sale کی قسم منتخب کریں اور پھر سرچ کریں۔</div>
+  <div id="editSalesEditor" style="display:none;margin-top:14px"></div>
+ </div>
+</div>
+
   <div id="stockManagementModule" style="display:none;">
     <div class="stock-module-layout">
       <aside class="stock-module-menu">
@@ -1551,7 +1567,7 @@ document.getElementById("dashboard").style.display="none";
 const moduleArea=document.getElementById("moduleArea");
 if(moduleArea)moduleArea.style.display="none";
 // Always hide standalone modules when no authenticated session is active.
-["newSaleModule","customerModule","employeesModule","recoveryModule","deliveryModule","stockManagementModule","vpnModule","blockCnicModule","productsModule","expensesModule","reportsModule","settingsModule"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display="none";});
+["newSaleModule","customerModule","employeesModule","recoveryModule","deliveryModule","editSalesModule","stockManagementModule","vpnModule","blockCnicModule","productsModule","expensesModule","reportsModule","settingsModule"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display="none";});
 document.getElementById("userRole").textContent="LOGIN";
 }
 
@@ -3329,7 +3345,119 @@ async function postStarDelivery(saleId){
   box.innerHTML="<b style='color:#16734b'>Delivery successfully posted.</b><div>New Account #: <b>"+escapeHtml(data?.account_number||"—")+"</b></div><div>Serials marked Sold: "+(data?.serials_marked_sold??0)+"</div>"+(Number(data?.advance_received)>0?"<div>Advance Received: <b>Rs "+Number(data.advance_received).toLocaleString("en-PK")+"</b></div><div>Advance Receipt #: <b>"+escapeHtml(data?.advance_receipt_number||"—")+"</b></div><div>Payment Method: "+escapeHtml(data?.payment_method||paymentMethod)+"</div>":"");
  }catch(e){box.textContent="Delivery posting failed: "+(e.message||String(e));}
 }
+let editSalesMode = "Installment";
+window.editSalesCurrentSale = null;
+window.editSalesEmployees = [];
+function setEditSalesMode(mode){
+ editSalesMode=mode;
+ const a=document.getElementById("editInstallmentMode"),b=document.getElementById("editCashMode");
+ if(a)a.classList.toggle("active",mode==="Installment");
+ if(b)b.classList.toggle("active",mode==="Cash");
+ const l=document.getElementById("editSalesSearchLabel"),i=document.getElementById("editSalesSearchInput"),r=document.getElementById("editSalesSearchResults"),e=document.getElementById("editSalesEditor");
+ if(l)l.textContent=mode==="Cash"?"Cash Bill / Receipt Number / CNIC / Mobile":"Account Number / CNIC / Mobile";
+ if(i)i.placeholder=mode==="Cash"?"Cash Receipt Number، CNIC یا موبائل درج کریں":"Account Number، CNIC یا موبائل درج کریں";
+ if(r)r.textContent="اب سرچ کریں۔";
+ if(e){e.style.display="none";e.innerHTML="";}
+ window.editSalesCurrentSale=null;
+}
+async function searchEditableSales(){
+ const box=document.getElementById("editSalesSearchResults"),q=String(document.getElementById("editSalesSearchInput")?.value||"").trim();
+ const role=await db.rpc("current_user_role");
+ if(role.error||role.data!=="super_admin"){box.textContent="صرف Super Admin اس حصے کو استعمال کر سکتا ہے۔";return;}
+ if(q.length<2){box.textContent="کم از کم 2 حروف یا نمبر درج کریں۔";return;}
+ box.textContent="Searching...";
+ try{
+  let sales=[];
+  if(editSalesMode==="Cash" && /^\d+$/.test(q)){
+   const p=await db.from("star_payments").select("sale_id").eq("receipt_number",Number(q)).eq("payment_type","Cash Sale").limit(10);
+   if(p.error)throw p.error;
+   const ids=[...new Set((p.data||[]).map(x=>x.sale_id).filter(Boolean))];
+   if(ids.length){const z=await db.from("star_sales").select("*").in("id",ids).eq("sale_type","Cash");if(z.error)throw z.error;sales=z.data||[];}
+  }
+  if(!sales.length){
+   let query=db.from("star_sales").select("*").eq("sale_type",editSalesMode).eq("sale_status","Active");
+   if(editSalesMode==="Installment" && /^\d+$/.test(q)){
+    const n=await db.from("star_sales").select("*").eq("account_number",Number(q)).eq("sale_type","Installment").eq("sale_status","Active").limit(10);
+    if(n.error)throw n.error;sales=n.data||[];
+   }
+   if(!sales.length){
+    const safe=q.replace(/[%,().]/g," ").trim();
+    query=query.or("customer_name_snapshot.ilike.%"+safe+"%,customer_cnic_snapshot.ilike.%"+safe+"%,customer_mobile_snapshot.ilike.%"+safe+"%");
+    const z=await query.order("sale_date",{ascending:false}).limit(20);if(z.error)throw z.error;sales=z.data||[];
+   }
+  }
+  if(!sales.length){box.textContent="اس سرچ کے مطابق کوئی Active "+editSalesMode+" Sale نہیں ملی۔";return;}
+  box.innerHTML="<b>Matching Sales: "+sales.length+"</b><div style='display:grid;gap:8px;margin-top:9px'>"+sales.map(s=>"<div style='border:1px solid #dbe4ee;border-radius:9px;padding:10px;background:#fff'><b>"+escapeHtml(s.customer_name_snapshot||"Customer")+"</b><div>"+(s.sale_type==="Cash"?"Cash Receipt / Bill":"Account #")+": "+escapeHtml(s.account_number||"Pending Delivery")+"</div><div>CNIC: "+escapeHtml(s.customer_cnic_snapshot||"—")+" | Mobile: "+escapeHtml(s.customer_mobile_snapshot||"—")+"</div><div>Branch: "+escapeHtml(s.branch_name||"—")+" | Date: "+escapeHtml(s.sale_date||"—")+"</div><button type='button' style='margin-top:7px' onclick='loadEditableSale("+JSON.stringify(s.id)+")'>OPEN & EDIT</button></div>").join("")+"</div>";
+ }catch(e){box.textContent="Search failed: "+(e.message||String(e));}
+}
+async function loadEditableSale(saleId){
+ const box=document.getElementById("editSalesEditor");box.style.display="block";box.textContent="Loading sale details...";
+ try{
+  const [sr,cr,lr,er]=await Promise.all([
+   db.from("star_sales").select("*").eq("id",saleId).single(),
+   db.from("star_customers").select("*").eq("id",window.editSalesCurrentSale?.customer_id||"00000000-0000-0000-0000-000000000000").maybeSingle(),
+   db.from("star_sale_guarantors").select("guarantor_id").eq("sale_id",saleId),
+   db.from("star_employees").select("id,employee_name,father_name,branch_id,designation").eq("is_active",true).order("employee_name")
+  ]);
+  if(sr.error)throw sr.error;if(er.error)throw er.error;
+  const sale=sr.data; if(sale.sale_type!==editSalesMode)throw new Error("Selected sale type does not match current edit tab.");
+  const customerRes=await db.from("star_customers").select("*").eq("id",sale.customer_id).single();if(customerRes.error)throw customerRes.error;
+  let guarantors=[];
+  const gids=(lr.data||[]).map(x=>x.guarantor_id);
+  if(gids.length){const gr=await db.from("star_guarantors").select("*").in("id",gids);if(gr.error)throw gr.error;guarantors=gr.data||[];}
+  const paymentRes=sale.sale_type==="Cash"?await db.from("star_payments").select("receipt_number,received_amount,payment_method").eq("sale_id",sale.id).eq("payment_type","Cash Sale").eq("is_reversed",false).maybeSingle():{data:null,error:null};
+  if(paymentRes.error)throw paymentRes.error;
+  window.editSalesCurrentSale=sale;window.editSalesEmployees=(er.data||[]).filter(x=>x.branch_id===sale.branch_id);
+  const c=customerRes.data;
+  const field=(id,label,val,type="text")=>"<label>"+label+"<input id='"+id+"' type='"+type+"' value='"+escapeHtml(val??"")+"'></label>";
+  const employee=(id,label,val)=>"<label>"+label+"<select id='"+id+"'><option value=''>— Not Assigned —</option>"+window.editSalesEmployees.map(x=>"<option value='"+x.id+"' "+(x.id===val?"selected":"")+">"+escapeHtml(x.employee_name+(x.father_name?" — "+x.father_name:""))+"</option>").join("")+"</select></label>";
+  box.innerHTML="<div class='stock-info'><b>"+escapeHtml(sale.sale_type)+" Sale</b> | "+(sale.sale_type==="Cash"?"Receipt # "+escapeHtml(paymentRes.data?.receipt_number||"—"):"Account # "+escapeHtml(sale.account_number||"Pending Delivery"))+"<br>Branch: "+escapeHtml(sale.branch_name||"—")+"</div>"+
+   "<h3>Customer Information</h3><div class='stock-entry-grid'>"+
+   field("esName","Customer Name",c.full_name)+field("esFather","Father Name",c.father_name)+field("esCnic","CNIC",c.cnic)+field("esMobile1","Mobile 1",c.mobile_1)+field("esMobile2","Mobile 2",c.mobile_2)+field("esOfficialMobile","Official Mobile",c.official_mobile)+field("esHome","Home Address",c.home_address)+field("esOfficialAddress","Official Address",c.official_address)+field("esOccupation","Occupation",c.occupation)+field("esDesignation","Designation",c.designation)+field("esIncome","Monthly Income",c.monthly_income,"number")+"</div>"+
+   (guarantors.length?"<h3>Guarantor Information</h3>"+guarantors.map((g,i)=>"<div class='card' data-guarantor='"+g.id+"'><b>Guarantor "+(i+1)+"</b><div class='stock-entry-grid'>"+field("gName"+i,"Name",g.full_name)+field("gFather"+i,"Father Name",g.father_name)+field("gCnic"+i,"CNIC",g.cnic)+field("gMobile"+i,"Mobile 1",g.mobile_1)+field("gMobile2"+i,"Mobile 2",g.mobile_2)+field("gOfficial"+i,"Official Mobile",g.official_mobile)+field("gAddress"+i,"Home Address",g.home_address)+field("gOfficialAddress"+i,"Official Address",g.official_address)+"</div></div>").join(""):"")+
+   "<h3>Staff / Sale Details</h3><div class='stock-entry-grid'>"+
+   employee("esSeller","Sales Person",sale.seller_id)+employee("esMarketing","Marketing Person",sale.marketing_officer_id)+employee("esInquiry","Inquiry Person",sale.inquiry_person_id)+employee("esRecovery","Recovery Person",sale.recovery_person_id)+employee("esDelivery","Delivery Person",sale.delivery_person_id)+
+   field("esDate","Sale Date",sale.sale_date,"date")+(sale.sale_type==="Installment"?field("esDueDay","Due Day (1-25)",sale.installment_due_day,"number"):"")+
+   (sale.sale_type==="Cash"?field("esCashTotal","Correct Cash Sale Total (Rs)",sale.total_amount,"number"):"")+
+   field("esRemarks","Remarks",sale.remarks)+"</div>"+
+   "<p style='color:#9a3412;background:#fff7ed;padding:10px;border-radius:8px'>CNIC change پر Block List کی پابندی بھی لاگو ہوگی۔ Cash amount بدلنے پر اسی Cash Sale کی اصل payment receipt amount بھی update ہوگی۔</p>"+
+   "<button type='button' onclick='saveEditableSale()'>SAVE CORRECTIONS</button>";
+  box.dataset.guarantorIds=JSON.stringify(guarantors.map(g=>g.id));
+ }catch(e){box.textContent="Could not load sale: "+(e.message||String(e));}
+}
+async function saveEditableSale(){
+ const sale=window.editSalesCurrentSale,box=document.getElementById("editSalesEditor");if(!sale)return;
+ const val=id=>document.getElementById(id)?.value??"";
+ const changes={customer:{
+  full_name:val("esName").trim(),father_name:val("esFather").trim(),cnic:val("esCnic").trim(),
+  mobile_1:val("esMobile1").trim(),mobile_2:val("esMobile2").trim(),official_mobile:val("esOfficialMobile").trim(),
+  home_address:val("esHome").trim(),official_address:val("esOfficialAddress").trim(),
+  occupation:val("esOccupation").trim(),designation:val("esDesignation").trim(),monthly_income:val("esIncome"),
+ }};
+ if(!changes.customer.full_name){alert("Customer name is required.");return;}
+ if(!val("esDate")){alert("Sale date is required.");return;}
+ changes.sale_date=val("esDate");changes.remarks=val("esRemarks");
+ changes.seller_id=val("esSeller");changes.marketing_officer_id=val("esMarketing");
+ changes.inquiry_person_id=val("esInquiry");changes.recovery_person_id=val("esRecovery");changes.delivery_person_id=val("esDelivery");
+ if(sale.sale_type==="Installment"){const d=Number(val("esDueDay"));if(!Number.isInteger(d)||d<1||d>25){alert("Due Day 1 سے 25 کے درمیان ہونا چاہیے۔");return;}changes.due_day=d;}
+ if(sale.sale_type==="Cash"){const amount=Number(val("esCashTotal"));if(!Number.isFinite(amount)||amount<=0){alert("Cash sale total درست درج کریں۔");return;}changes.cash_total=amount;}
+ const gids=JSON.parse(box.dataset.guarantorIds||"[]");
+ if(gids.length)changes.guarantors=gids.map((id,i)=>({id,full_name:val("gName"+i).trim(),father_name:val("gFather"+i).trim(),cnic:val("gCnic"+i).trim(),mobile_1:val("gMobile"+i).trim(),mobile_2:val("gMobile2"+i).trim(),official_mobile:val("gOfficial"+i).trim(),home_address:val("gAddress"+i).trim(),official_address:val("gOfficialAddress"+i).trim()}));
+ if(!confirm("کیا آپ تمام تبدیلیاں محفوظ کرنا چاہتے ہیں؟ پرانا اور نیا ریکارڈ Audit Log میں محفوظ ہوگا۔"))return;
+ const role=await db.rpc("current_user_role");if(role.error||role.data!=="super_admin"){alert("صرف Super Admin تبدیلی محفوظ کر سکتا ہے۔");return;}
+ const {data,error}=await db.rpc("admin_edit_star_sale",{p_sale_id:sale.id,p_changes:changes});
+ if(error){alert("Update failed: "+error.message);return;}
+ alert("Sale successfully updated. تمام متعلقہ ریکارڈ اور Audit Log اپڈیٹ ہو گئے۔");
+ await searchEditableSales();
+ await loadEditableSale(sale.id);
+}
+
 function openModule(name){
+  if (name === "Edit Sales") {
+    db.rpc("current_user_role").then(({data,error})=>{
+      if(error || data!=="super_admin"){alert("Edit Sales صرف Super Admin استعمال کر سکتا ہے۔");return;}
+    });
+  }
   if (name === "Employees") {
     checkEmployeeAdminAccess();
   }
@@ -3365,6 +3493,7 @@ if (blockHeading) {
   document.getElementById("newSaleModule").style.display =
     name === "New Sale" ? "block" : "none";
   document.getElementById("deliveryModule").style.display = name === "Delivery Posting" ? "block" : "none";
+  document.getElementById("editSalesModule").style.display = name === "Edit Sales" ? "block" : "none";
   if (name === "New Sale") {
     setupStarSaleDraftAutosave();
     restoreStarSaleDraft();
