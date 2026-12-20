@@ -3395,15 +3395,40 @@ async function searchEditableSales(){
   box.innerHTML="<b>Matching Sales: "+sales.length+"</b><div style='display:grid;gap:8px;margin-top:9px'>"+sales.map(s=>"<div style='border:1px solid #dbe4ee;border-radius:9px;padding:10px;background:#fff'><b>"+escapeHtml(s.customer_name_snapshot||"Customer")+"</b><div>"+(s.sale_type==="Cash"?"Cash Bill / Receipt #":"Account #")+": "+escapeHtml(s.sale_type==="Cash"?(cashReceiptBySale[s.id]||"—"):(s.account_number||"Pending Delivery"))+"</div><div>CNIC: "+escapeHtml(s.customer_cnic_snapshot||"—")+" | Mobile: "+escapeHtml(s.customer_mobile_snapshot||"—")+"</div><div>Branch: "+escapeHtml(s.branch_name||"—")+" | Date: "+escapeHtml(s.sale_date||"—")+"</div><button type='button' style='margin-top:7px' onclick='loadEditableSale("+JSON.stringify(s.id)+")'>OPEN & EDIT</button></div>").join("")+"</div>";
  }catch(e){box.textContent="Search failed: "+(e.message||String(e));}
 }
+function renderEditableSaleItems(items,products,serials,links){
+ const esc=escapeHtml;
+ return (items||[]).map((it,i)=>{
+  const current=(links||[]).filter(x=>x.sale_item_id===it.id).map(x=>x.serial_number);
+  const options=(products||[]).map(p=>"<option value='"+p.id+"' "+(p.id===it.product_id?"selected":"")+">"+esc((p.company_name||"")+" "+(p.product_name||"")+" "+(p.model_number||""))+"</option>").join("");
+  const serialOptions=(serials||[]).filter(s=>s.product_id===it.product_id).map(s=>"<option value='"+esc(s.serial_number)+"' "+(current.some(x=>x.toLowerCase()===s.serial_number.toLowerCase())?"selected":"")+">"+esc(s.serial_number)+" ("+esc(s.status)+")</option>").join("");
+  return "<div class='card' style='border:1px solid #cbd5e1' data-edit-item='"+i+"'><b>Product Line "+(i+1)+"</b><div class='stock-entry-grid'>"+
+   "<label>Product / Model<select id='esItemProduct"+i+"' onchange='refreshEditableItemSerials("+i+")'>"+options+"</select></label>"+
+   "<label>Quantity<input id='esItemQty"+i+"' type='number' min='1' step='1' value='"+Number(it.quantity||1)+"'></label>"+
+   "<label>Purchase Cost<input id='esItemCost"+i+"' type='number' min='0' step='0.01' value='"+Number(it.product_cost||0)+"'></label>"+
+   "<label>Cash Price (per unit)<input id='esItemCash"+i+"' type='number' min='0' step='0.01' value='"+Number(it.cash_price||0)+"'></label>"+
+   "<label>Installment Price (per unit)<input id='esItemInstallment"+i+"' type='number' min='0' step='0.01' value='"+Number(it.installment_price||0)+"'></label>"+
+   "<label style='grid-column:1/-1'>Serial / IMEI — Ctrl/Select multiple on computer; mobile par multiple select karein<select id='esItemSerials"+i+"' multiple size='5' style='min-height:120px;background:#f8fafc;color:#172033;border:1px solid #94a3b8'>"+serialOptions+"</select></label>"+
+   "</div></div>";
+ }).join("")||"<p>اس Sale میں کوئی Product Line نہیں ملی۔</p>";
+}
+function refreshEditableItemSerials(i){
+ const productId=document.getElementById("esItemProduct"+i)?.value;
+ const sel=document.getElementById("esItemSerials"+i);if(!sel)return;
+ const rows=(window.editSalesSerials||[]).filter(x=>x.product_id===productId);
+ sel.innerHTML=rows.map(x=>"<option value='"+escapeHtml(x.serial_number)+"'>"+escapeHtml(x.serial_number)+" ("+escapeHtml(x.status)+")</option>").join("");
+}
 async function loadEditableSale(saleId){
  const box=document.getElementById("editSalesEditor");box.style.display="block";box.textContent="Loading sale details...";
  try{
-  const [sr,lr,er]=await Promise.all([
+  const [sr,lr,er,ir,pr,cr]=await Promise.all([
    db.from("star_sales").select("*").eq("id",saleId).single(),
    db.from("star_sale_guarantors").select("guarantor_id").eq("sale_id",saleId),
-   db.from("star_employees").select("id,employee_name,father_name,branch_id,designation").eq("is_active",true).order("employee_name")
+   db.from("star_employees").select("id,employee_name,father_name,branch_id,designation").eq("is_active",true).order("employee_name"),
+   db.from("star_sale_items").select("*").eq("sale_id",saleId).order("line_no"),
+   db.from("star_products").select("id,product_name,model_number,company_name,product_cost,cash_price,installment_price,track_serial").order("product_name"),
+   db.from("star_sale_item_serials").select("sale_item_id,serial_number").eq("sale_id",saleId)
   ]);
-  if(sr.error)throw sr.error;if(lr.error)throw lr.error;if(er.error)throw er.error;
+  if(sr.error)throw sr.error;if(lr.error)throw lr.error;if(er.error)throw er.error;if(ir.error)throw ir.error;if(pr.error)throw pr.error;if(cr.error)throw cr.error;
   const sale=sr.data; if(sale.sale_type!==editSalesMode)throw new Error("Selected sale type does not match current edit tab.");
   const customerRes=await db.from("star_customers").select("*").eq("id",sale.customer_id).single();if(customerRes.error)throw customerRes.error;
   let guarantors=[];
@@ -3411,19 +3436,28 @@ async function loadEditableSale(saleId){
   if(gids.length){const gr=await db.from("star_guarantors").select("*").in("id",gids);if(gr.error)throw gr.error;guarantors=gr.data||[];}
   const paymentRes=sale.sale_type==="Cash"?await db.from("star_payments").select("receipt_number,received_amount,payment_method").eq("sale_id",sale.id).eq("payment_type","Cash Sale").eq("is_reversed",false).maybeSingle():{data:null,error:null};
   if(paymentRes.error)throw paymentRes.error;
+  const srials=await db.from("star_product_serials").select("id,product_id,serial_number,status,sale_id,sale_item_id").eq("branch_id",sale.branch_id).or("status.eq.available,sale_id.eq."+sale.id);
+  if(srials.error)throw srials.error;
+  window.editSalesProducts=pr.data||[];
+  window.editSalesSerials=srials.data||[];
+  window.editSalesItems=ir.data||[];
+  window.editSalesItemSerialLinks=cr.data||[];
   window.editSalesCurrentSale=sale;window.editSalesEmployees=(er.data||[]).filter(x=>x.branch_id===sale.branch_id);
   const c=customerRes.data;
   const field=(id,label,val,type="text")=>"<label>"+label+"<input id='"+id+"' type='"+type+"' value='"+escapeHtml(val??"")+"'></label>";
   const employee=(id,label,val)=>"<label>"+label+"<select id='"+id+"'><option value=''>— Not Assigned —</option>"+window.editSalesEmployees.map(x=>"<option value='"+x.id+"' "+(x.id===val?"selected":"")+">"+escapeHtml(x.employee_name+(x.father_name?" — "+x.father_name:""))+"</option>").join("")+"</select></label>";
   box.innerHTML="<div class='stock-info'><b>"+escapeHtml(sale.sale_type)+" Sale</b> | "+(sale.sale_type==="Cash"?"Receipt # "+escapeHtml(paymentRes.data?.receipt_number||"—"):"Account # "+escapeHtml(sale.account_number||"Pending Delivery"))+"<br>Branch: "+escapeHtml(sale.branch_name||"—")+"</div>"+
    "<h3>Customer Information</h3><div class='stock-entry-grid'>"+
-   field("esName","Customer Name",c.full_name)+field("esFather","Father Name",c.father_name)+field("esCnic","CNIC",c.cnic)+field("esMobile1","Mobile 1",c.mobile_1)+field("esMobile2","Mobile 2",c.mobile_2)+field("esOfficialMobile","Official Mobile",c.official_mobile)+field("esHome","Home Address",c.home_address)+field("esOfficialAddress","Official Address",c.official_address)+field("esOccupation","Occupation",c.occupation)+field("esDesignation","Designation",c.designation)+field("esIncome","Monthly Income",c.monthly_income,"number")+"</div>"+
-   (guarantors.length?"<h3>Guarantor Information</h3>"+guarantors.map((g,i)=>"<div class='card' data-guarantor='"+g.id+"'><b>Guarantor "+(i+1)+"</b><div class='stock-entry-grid'>"+field("gName"+i,"Name",g.full_name)+field("gFather"+i,"Father Name",g.father_name)+field("gCnic"+i,"CNIC",g.cnic)+field("gMobile"+i,"Mobile 1",g.mobile_1)+field("gMobile2"+i,"Mobile 2",g.mobile_2)+field("gOfficial"+i,"Official Mobile",g.official_mobile)+field("gAddress"+i,"Home Address",g.home_address)+field("gOfficialAddress"+i,"Official Address",g.official_address)+"</div></div>").join(""):"")+
+   field("esName","Customer Name",c.full_name)+field("esFather","Father Name",c.father_name)+field("esCnic","CNIC",c.cnic)+field("esMobile1","Mobile 1",c.mobile_1)+field("esMobile2","Mobile 2",c.mobile_2)+field("esOfficialMobile","Official Mobile",c.official_mobile)+field("esHome","Home Address",c.home_address)+field("esOfficialAddress","Official Address",c.official_address)+field("esOccupation","Occupation",c.occupation)+field("esDesignation","Designation",c.designation)+field("esIncome","Monthly Income",c.monthly_income,"number")+field("esMarital","Marital Status",c.marital_status)+field("esResidence","Residence Status",c.residence_status)+field("esCustomerPhoto","Customer Photo URL",c.photo_url)+field("esCustomerRemarks","Customer Remarks",c.remarks)+"</div>"+
+   (guarantors.length?"<h3>Guarantor Information</h3>"+guarantors.map((g,i)=>"<div class='card' data-guarantor='"+g.id+"'><b>Guarantor "+(i+1)+"</b><div class='stock-entry-grid'>"+field("gName"+i,"Name",g.full_name)+field("gFather"+i,"Father Name",g.father_name)+field("gCnic"+i,"CNIC",g.cnic)+field("gMobile"+i,"Mobile 1",g.mobile_1)+field("gMobile2"+i,"Mobile 2",g.mobile_2)+field("gOfficial"+i,"Official Mobile",g.official_mobile)+field("gAddress"+i,"Home Address",g.home_address)+field("gOfficialAddress"+i,"Official Address",g.official_address)+field("gOccupation"+i,"Occupation",g.occupation)+field("gIncome"+i,"Monthly Income",g.monthly_income,"number")+field("gRelation"+i,"Relation",g.relation)+field("gPhoto"+i,"Photo URL",g.photo_url)+"</div></div>").join(""):"")+
    "<h3>Staff / Sale Details</h3><div class='stock-entry-grid'>"+
    employee("esSeller","Sales Person",sale.seller_id)+employee("esMarketing","Marketing Person",sale.marketing_officer_id)+employee("esInquiry","Inquiry Person",sale.inquiry_person_id)+employee("esRecovery","Recovery Person",sale.recovery_person_id)+employee("esDelivery","Delivery Person",sale.delivery_person_id)+
    field("esDate","Sale Date",sale.sale_date,"date")+(sale.sale_type==="Installment"?field("esDueDay","Due Day (1-25)",sale.installment_due_day,"number"):"")+
    (sale.sale_type==="Cash"?field("esCashTotal","Correct Cash Sale Total (Rs)",sale.total_amount,"number"):"")+
    field("esRemarks","Remarks",sale.remarks)+"</div>"+
+   "<h3>PRODUCTS / MODELS / PRICES / SERIAL NUMBERS</h3><p>ہر پروڈکٹ کی لائن میں ماڈل، مقدار، قیمت اور اسی برانچ کے دستیاب یا اسی سیل کے محفوظ/فروخت شدہ سیریل منتخب کریں۔</p>"+
+   "<div id='editSaleItemsWrap'>"+renderEditableSaleItems(window.editSalesItems,window.editSalesProducts,window.editSalesSerials,window.editSalesItemSerialLinks)+"</div>"+
+   "<div class='stock-info'>نئی پروڈکٹ یا سیریل منتخب کرنے پر Save کے ساتھ پرانا اسٹاک واپس اور نیا اسٹاک جاری ہوگا۔ Installment Sale میں پہلے سے وصول شدہ اقساط کی صورت میں کل معاہدہ رقم بدلنے پر سسٹم روک دے گا تاکہ ادائیگیوں کا حساب خراب نہ ہو۔</div>"+
    "<p style='color:#9a3412;background:#fff7ed;padding:10px;border-radius:8px'>CNIC change پر Block List کی پابندی بھی لاگو ہوگی۔ Cash amount بدلنے پر اسی Cash Sale کی اصل payment receipt amount بھی update ہوگی۔</p>"+
    "<button type='button' onclick='saveEditableSale()'>SAVE CORRECTIONS</button>";
   box.dataset.guarantorIds=JSON.stringify(guarantors.map(g=>g.id));
@@ -3437,6 +3471,7 @@ async function saveEditableSale(){
   mobile_1:val("esMobile1").trim(),mobile_2:val("esMobile2").trim(),official_mobile:val("esOfficialMobile").trim(),
   home_address:val("esHome").trim(),official_address:val("esOfficialAddress").trim(),
   occupation:val("esOccupation").trim(),designation:val("esDesignation").trim(),monthly_income:val("esIncome"),
+  marital_status:val("esMarital"),residence_status:val("esResidence"),photo_url:val("esCustomerPhoto"),remarks:val("esCustomerRemarks"),
  }};
  if(!changes.customer.full_name){alert("Customer name is required.");return;}
  if(!val("esDate")){alert("Sale date is required.");return;}
@@ -3446,7 +3481,18 @@ async function saveEditableSale(){
  if(sale.sale_type==="Installment"){const d=Number(val("esDueDay"));if(!Number.isInteger(d)||d<1||d>25){alert("Due Day 1 سے 25 کے درمیان ہونا چاہیے۔");return;}changes.due_day=d;}
  if(sale.sale_type==="Cash"){const amount=Number(val("esCashTotal"));if(!Number.isFinite(amount)||amount<=0){alert("Cash sale total درست درج کریں۔");return;}changes.cash_total=amount;}
  const gids=JSON.parse(box.dataset.guarantorIds||"[]");
- if(gids.length)changes.guarantors=gids.map((id,i)=>({id,full_name:val("gName"+i).trim(),father_name:val("gFather"+i).trim(),cnic:val("gCnic"+i).trim(),mobile_1:val("gMobile"+i).trim(),mobile_2:val("gMobile2"+i).trim(),official_mobile:val("gOfficial"+i).trim(),home_address:val("gAddress"+i).trim(),official_address:val("gOfficialAddress"+i).trim()}));
+ if(gids.length)changes.guarantors=gids.map((id,i)=>({id,full_name:val("gName"+i).trim(),father_name:val("gFather"+i).trim(),cnic:val("gCnic"+i).trim(),mobile_1:val("gMobile"+i).trim(),mobile_2:val("gMobile2"+i).trim(),official_mobile:val("gOfficial"+i).trim(),home_address:val("gAddress"+i).trim(),official_address:val("gOfficialAddress"+i).trim(),occupation:val("gOccupation"+i).trim(),monthly_income:val("gIncome"+i),relation:val("gRelation"+i).trim(),photo_url:val("gPhoto"+i).trim()}));
+ changes.items=(window.editSalesItems||[]).map((item,i)=>({
+  id:item.id,
+  product_id:val("esItemProduct"+i),
+  quantity:Number(val("esItemQty"+i)),
+  product_cost:val("esItemCost"+i),
+  cash_price:val("esItemCash"+i),
+  installment_price:val("esItemInstallment"+i),
+  serial_numbers:Array.from(document.getElementById("esItemSerials"+i)?.selectedOptions||[]).map(o=>o.value)
+ }));
+ if(changes.items.some(x=>!x.product_id||!Number.isInteger(x.quantity)||x.quantity<1)){alert("ہر پروڈکٹ کی درست Product اور Quantity منتخب کریں۔");return;}
+
  if(!confirm("کیا آپ تمام تبدیلیاں محفوظ کرنا چاہتے ہیں؟ پرانا اور نیا ریکارڈ Audit Log میں محفوظ ہوگا۔"))return;
  const role=await db.rpc("current_user_role");if(role.error||role.data!=="super_admin"){alert("صرف Super Admin تبدیلی محفوظ کر سکتا ہے۔");return;}
  const {data,error}=await db.rpc("admin_edit_star_sale",{p_sale_id:sale.id,p_changes:changes});
