@@ -3387,7 +3387,12 @@ async function searchEditableSales(){
    }
   }
   if(!sales.length){box.textContent="اس سرچ کے مطابق کوئی Active "+editSalesMode+" Sale نہیں ملی۔";return;}
-  box.innerHTML="<b>Matching Sales: "+sales.length+"</b><div style='display:grid;gap:8px;margin-top:9px'>"+sales.map(s=>"<div style='border:1px solid #dbe4ee;border-radius:9px;padding:10px;background:#fff'><b>"+escapeHtml(s.customer_name_snapshot||"Customer")+"</b><div>"+(s.sale_type==="Cash"?"Cash Receipt / Bill":"Account #")+": "+escapeHtml(s.account_number||"Pending Delivery")+"</div><div>CNIC: "+escapeHtml(s.customer_cnic_snapshot||"—")+" | Mobile: "+escapeHtml(s.customer_mobile_snapshot||"—")+"</div><div>Branch: "+escapeHtml(s.branch_name||"—")+" | Date: "+escapeHtml(s.sale_date||"—")+"</div><button type='button' style='margin-top:7px' onclick='loadEditableSale("+JSON.stringify(s.id)+")'>OPEN & EDIT</button></div>").join("")+"</div>";
+  let cashReceiptBySale={};
+  if(editSalesMode==="Cash"){
+   const pr=await db.from("star_payments").select("sale_id,receipt_number").in("sale_id",sales.map(x=>x.id)).eq("payment_type","Cash Sale").eq("is_reversed",false);
+   if(pr.error)throw pr.error;(pr.data||[]).forEach(p=>{cashReceiptBySale[p.sale_id]=p.receipt_number;});
+  }
+  box.innerHTML="<b>Matching Sales: "+sales.length+"</b><div style='display:grid;gap:8px;margin-top:9px'>"+sales.map(s=>"<div style='border:1px solid #dbe4ee;border-radius:9px;padding:10px;background:#fff'><b>"+escapeHtml(s.customer_name_snapshot||"Customer")+"</b><div>"+(s.sale_type==="Cash"?"Cash Bill / Receipt #":"Account #")+": "+escapeHtml(s.sale_type==="Cash"?(cashReceiptBySale[s.id]||"—"):(s.account_number||"Pending Delivery"))+"</div><div>CNIC: "+escapeHtml(s.customer_cnic_snapshot||"—")+" | Mobile: "+escapeHtml(s.customer_mobile_snapshot||"—")+"</div><div>Branch: "+escapeHtml(s.branch_name||"—")+" | Date: "+escapeHtml(s.sale_date||"—")+"</div><button type='button' style='margin-top:7px' onclick='loadEditableSale("+JSON.stringify(s.id)+")'>OPEN & EDIT</button></div>").join("")+"</div>";
  }catch(e){box.textContent="Search failed: "+(e.message||String(e));}
 }
 async function loadEditableSale(saleId){
