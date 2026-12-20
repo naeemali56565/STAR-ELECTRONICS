@@ -704,7 +704,7 @@ FORGOT PASSWORD?
  <div class="card vpn-results-section" id="vpnCustomerSection">
   <h3>👤 Customer Results</h3><p id="vpnCustomerCount">Customer Accounts: 0</p>
   <div class="vpn-table-wrap"><table class="vpn-result-table"><thead><tr>
-   <th>Branch</th><th>Account No.</th><th>Name / CNIC</th><th>Product / Model</th><th>Customer Mobile</th><th>Installment</th><th>Balance</th><th>Print</th><th>Select</th>
+   <th>Branch</th><th>Account No.</th><th>Name / CNIC</th><th>Product / Model</th><th>Customer Mobile</th><th>Installment</th><th>Balance</th><th>Print</th><th>PDF</th><th>Select</th>
   </tr></thead><tbody id="vpnCustomerResults"></tbody></table></div>
  </div>
  <div class="card vpn-results-section" id="vpnGuarantorSection">
@@ -4310,20 +4310,20 @@ async function searchVPN(){
     const record={id:s.id,branch:s.location||s.branch_name||"-",account:s.account_number||"-",name,cnic,mobile:s.customer_mobile||person.mobile_1||"-",product,installment,balance:s.remaining_balance};
     const tr=document.createElement("tr");
     if(blocked.has(String(kind==="customer"?person.cnic:person.cnic||"").replace(/\\D/g,"")))tr.style.background="#fff0f0";
-    tr.innerHTML='<td>'+esc(record.branch)+'</td><td>'+esc(record.account)+'</td><td>'+esc(record.name)+'<br><small>CNIC: '+esc(record.cnic)+'</small></td><td>'+esc(product)+'</td><td>'+esc(record.mobile)+'</td><td>'+esc(money(installment))+'</td><td>'+esc(money(record.balance))+'</td><td></td><td></td>';
-    const actionCell=tr.children[7];actionCell.style.minWidth="92px";actionCell.style.whiteSpace="normal";const print=document.createElement("button");print.type="button";print.textContent="🖨 PRINT";print.style.cssText="display:block;width:100%;min-width:82px;padding:7px 5px;margin:2px 0;font-size:11px;";print.onclick=()=>printVPNLedger(s.id);actionCell.appendChild(print);const pdf=document.createElement("button");pdf.type="button";pdf.textContent="📄 SAVE PDF";pdf.style.cssText="display:block;width:100%;min-width:82px;padding:7px 5px;margin:4px 0 2px;font-size:11px;background:#1769aa;";pdf.onclick=()=>printVPNLedger(s.id,"pdf");pdf.title="Create and download the customer statement PDF directly.";actionCell.appendChild(pdf);
+    tr.innerHTML='<td>'+esc(record.branch)+'</td><td>'+esc(record.account)+'</td><td>'+esc(record.name)+'<br><small>CNIC: '+esc(record.cnic)+'</small></td><td>'+esc(product)+'</td><td>'+esc(record.mobile)+'</td><td>'+esc(money(installment))+'</td><td>'+esc(money(record.balance))+'</td><td></td><td></td><td></td>';
+    const printCell=tr.children[7];printCell.style.minWidth="82px";printCell.style.whiteSpace="normal";const print=document.createElement("button");print.type="button";print.textContent="🖨 PRINT";print.style.cssText="display:block;width:100%;min-width:76px;padding:7px 4px;margin:2px 0;font-size:11px;";print.onclick=()=>printVPNLedger(s.id);printCell.appendChild(print);const pdfCell=tr.children[8];pdfCell.style.minWidth="82px";pdfCell.style.whiteSpace="normal";const pdf=document.createElement("button");pdf.type="button";pdf.textContent="📄 SAVE PDF";pdf.style.cssText="display:block;width:100%;min-width:76px;padding:7px 4px;margin:2px 0;font-size:11px;background:#1769aa;";pdf.onclick=()=>printVPNLedger(s.id,"pdf");pdf.title="Create and download the customer statement PDF directly.";pdfCell.appendChild(pdf);
     const cb=document.createElement("input");cb.type="checkbox";cb.dataset.vpnSale=s.id;cb.dataset.vpnKey=kind+":"+person.id+":"+s.id;cb.dataset.vpnRecord=encodeURIComponent(JSON.stringify(record));
     cb.checked=!!window.vpnSelectedAccounts[cb.dataset.vpnKey];
     cb.onchange=()=>{if(cb.checked)window.vpnSelectedAccounts[cb.dataset.vpnKey]=record;else delete window.vpnSelectedAccounts[cb.dataset.vpnKey];vpnUpdateSelectedCount();};
-    tr.children[8].appendChild(cb);tbody.appendChild(tr);
+    tr.children[9].appendChild(cb);tbody.appendChild(tr);
    }));
    return count;
   };
   const cc=addRows(customers,customerBox,"customer"),gc=addRows(guarantors,guarantorBox,"guarantor");
   document.getElementById("vpnCustomerCount").textContent="Customer Accounts: "+cc;
   document.getElementById("vpnGuarantorCount").textContent="Guarantor Accounts: "+gc;
-  if(!cc&&selectOption!=="guarantor")customerBox.innerHTML='<tr><td colspan="9">No delivered installment customer record found.</td></tr>';
-  if(!gc&&selectOption!=="customer")guarantorBox.innerHTML='<tr><td colspan="8">No delivered installment guarantor record found.</td></tr>';
+  if(!cc&&selectOption!=="guarantor")customerBox.innerHTML='<tr><td colspan="10">No delivered installment customer record found.</td></tr>';
+  if(!gc&&selectOption!=="customer")guarantorBox.innerHTML='<tr><td colspan="10">No delivered installment guarantor record found.</td></tr>';
   msg.textContent="Search completed. Only delivered Installment Sale accounts are shown.";
  }catch(e){msg.textContent="VPN Search Error: "+(e.message||e);}
 }
