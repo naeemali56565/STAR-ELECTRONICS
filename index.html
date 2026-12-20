@@ -6807,57 +6807,15 @@ function printCashSaleReceipt(existing) {
 async function printCustomerAccountStatement() {
   const slip = window.lastDeliverySlip;
   if (!slip) { alert("پہلے Installment Sale محفوظ کریں۔"); return; }
-  if (!slip.accountNumber || slip.accountNumber === "Pending Delivery" || slip.accountNumber === "-") { alert("Customer Account Statement، Delivery Posting کے بعد دستیاب ہوگا۔"); return; }
-  const w = window.open("", "_blank", "width=1100,height=900");
-  if (!w) { alert("براہ کرم Pop-ups کی اجازت دیں۔"); return; }
-  starWritePrintDocument(w.document, "<p style='font-family:Arial;padding:24px'>Customer Account Statement تیار ہو رہا ہے...</p>");
-  try {
-    const { data: sale, error: saleError } = await db.from("star_sales")
-      .select("id,account_number,customer_id,total_amount,advance_amount,remaining_balance,sale_date,branch_name,monthly_installment,total_installments,due_day,sale_status")
-      .eq("account_number", slip.accountNumber)
-      .eq("sale_type", "Installment")
-      .eq("delivery_status", "Delivered").single();
-    if (saleError) throw saleError;
-
-    const [{ data: installments, error: installmentError }, { data: payments, error: paymentError }] = await Promise.all([
-      db.from("star_installments")
-        .select("installment_number,due_date,installment_amount,paid_amount,installment_status")
-        .eq("sale_id", sale.id).order("installment_number", { ascending: true }),
-      db.from("star_payments")
-        .select("payment_date,receipt_number,received_amount,payment_method,payment_type,remarks,is_reversed")
-        .eq("sale_id", sale.id).order("payment_date", { ascending: true })
-    ]);
-    if (installmentError) throw installmentError;
-    if (paymentError) throw paymentError;
-
-    let photoUrl = "";
-    if (sale.customer_id) {
-      const { data: customer, error: customerError } = await db.from("star_customers")
-        .select("photo_url,full_name,father_name,cnic,mobile_1,mobile_2,official_mobile,home_address,official_address,occupation,designation,monthly_income")
-        .eq("id", sale.customer_id).single();
-      if (customerError) throw customerError;
-      if (customer?.photo_url) {
-        const path = String(customer.photo_url);
-        if (/^https?:\/\//i.test(path)) photoUrl = path;
-        else {
-          const { data: signed, error: signedError } = await db.storage
-            .from("star-customer-photos").createSignedUrl(path, 3600);
-          if (signedError) throw signedError;
-          photoUrl = signed?.signedUrl || "";
-        }
-      }
-    }
-    const safe = v => String(v ?? "-").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-    const money = v => Number(v || 0).toLocaleString("en-PK");
-    const productRows = (slip.products || []).map(p => "<tr><td>"+safe(p.company)+"</td><td>"+safe(p.name)+"</td><td>"+safe(p.model)+"</td><td>"+safe(p.serials)+"</td><td>"+safe(p.quantity)+"</td><td>Rs "+money(p.lineTotal)+"</td></tr>").join("");
-    const guarantorRows = (slip.guarantors || []).map((g,i) => "<tr><td>"+(i+1)+"</td><td>"+safe(g.full_name)+"</td><td>"+safe(g.father_name)+"</td><td>"+safe(g.cnic)+"</td><td>"+safe(g.mobile_1)+"</td><td>"+safe(g.home_address)+"</td></tr>").join("");
-    const collectionRows = (payments || []).filter(p => !p.is_reversed).map(p => "<tr><td>"+safe(p.payment_date)+"</td><td>"+safe(p.receipt_number)+"</td><td>"+safe(p.payment_type)+"</td><td>"+safe(p.payment_method)+"</td><td>Rs "+money(p.received_amount)+"</td><td>"+safe(p.remarks)+"</td></tr>").join("");
-    const scheduleRows = (installments || []).map(i => "<tr><td>"+safe(i.installment_number)+"</td><td>"+safe(i.due_date)+"</td><td>Rs "+money(i.installment_amount)+"</td><td>Rs "+money(i.paid_amount)+"</td><td>"+safe(i.installment_status)+"</td></tr>").join("");
-    const html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Customer Account Statement</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:11px Arial;color:#172033;margin:0}.sheet{max-width:900px;margin:auto}.head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #123b32;padding-bottom:10px}.brand{font-size:24px;font-weight:bold;color:#123b32}.photo{width:105px;height:120px;object-fit:cover;border:1px solid #777}.photo-empty{width:105px;height:120px;border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#777}.title{text-align:center;font-size:17px;font-weight:bold;margin:12px 0;color:#123b32}h3{background:#eaf0ed;color:#123b32;padding:7px;margin:12px 0 5px;font-size:12px}table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#f3f5f4}.grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}.field{padding:4px;border-bottom:1px dotted #bbb}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.box{border:1px solid #aaa;padding:8px}.sign{display:flex;justify-content:space-between;margin-top:42px}.sign span{width:28%;border-top:1px solid #555;text-align:center;padding-top:6px}@media print{.actions{display:none}}</style></head><body><main class="sheet"><div class="head"><div><div class="brand">★ STAR ELECTRONICS</div><div>'+safe(sale.branch_name || slip.branchName)+'</div></div>'+(photoUrl?'<img class="photo" src="'+safe(photoUrl)+'" alt="Customer Photo">':'<div class="photo-empty">Customer Photo</div>')+'</div><div class="title">CUSTOMER ACCOUNT STATEMENT</div><h3>ACCOUNT & CUSTOMER INFORMATION</h3><div class="grid"><div class="field"><b>Account No:</b> '+safe(sale.account_number)+'</div><div class="field"><b>Customer Code:</b> '+safe(slip.customerCode)+'</div><div class="field"><b>Customer Name:</b> '+safe(slip.customerName)+'</div><div class="field"><b>Father Name:</b> '+safe(slip.fatherName)+'</div><div class="field"><b>CNIC:</b> '+safe(slip.cnic)+'</div><div class="field"><b>Mobile:</b> '+safe(slip.mobile)+'</div><div class="field"><b>Account Date:</b> '+safe(sale.sale_date)+'</div><div class="field"><b>Status:</b> '+safe(sale.sale_status)+'</div><div class="field"><b>Address:</b> '+safe(slip.address)+'</div></div><h3>PRODUCT & INSTALLMENT PLAN</h3><table><tr><th>Company</th><th>Product</th><th>Model</th><th>Serial No.</th><th>Qty</th><th>Line Price</th></tr>'+productRows+'</table><div class="summary"><div class="box"><b>Total Price</b><br>Rs '+money(sale.total_amount)+'</div><div class="box"><b>Advance</b><br>Rs '+money(sale.advance_amount)+'</div><div class="box"><b>Remaining Balance</b><br>Rs '+money(sale.remaining_balance)+'</div><div class="box"><b>Monthly Installment</b><br>Rs '+money(sale.monthly_installment ?? slip.monthlyInstallment)+'</div><div class="box"><b>Plan Duration</b><br>'+safe(sale.total_installments ?? slip.duration)+' Months</div><div class="box"><b>Due Day</b><br>'+safe(sale.due_day ?? slip.dueDay)+'</div></div><h3>MARKETING & DELIVERY STAFF</h3><div class="grid"><div class="field"><b>Marketing By:</b> '+safe(slip.marketingPerson)+'</div><div class="field"><b>Inquiry By:</b> '+safe(slip.inquiryPerson)+'</div><div class="field"><b>Delivered By:</b> '+safe(slip.deliveryPerson)+'</div><div class="field"><b>Recovery Officer:</b> '+safe(slip.recoveryPerson)+'</div></div><h3>GUARANTOR INFORMATION</h3><table><tr><th>#</th><th>Name</th><th>Father Name</th><th>CNIC</th><th>Mobile</th><th>Address</th></tr>'+guarantorRows+'</table><h3>INSTALLMENT SCHEDULE</h3><table><tr><th>No.</th><th>Due Date</th><th>Installment</th><th>Paid</th><th>Status</th></tr>'+scheduleRows+'</table><h3>INSTALLMENT COLLECTION HISTORY</h3><table><tr><th>Date</th><th>Receipt No.</th><th>Type</th><th>Method</th><th>Received</th><th>Remarks</th></tr>'+collectionRows+'</table><div class="sign"><span>Prepared By</span><span>Customer Signature</span><span>Authorized Signature</span></div></main><script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>';
-    w.document.open(); starWritePrintDocument(w.document, html); w.document.close();
-  } catch (error) {
-    w.document.body.innerHTML = "<p style='font-family:Arial;color:#b42318;padding:20px'>Statement Error: "+String(error.message || error)+"</p>";
+  if (!slip.accountNumber || slip.accountNumber === "Pending Delivery" || slip.accountNumber === "-") {
+    alert("Customer Account Statement، Delivery Posting کے بعد دستیاب ہوگا۔");
+    return;
   }
+  if (!slip.saleId) {
+    alert("اس Statement کو VPN module سے Account Number کے ذریعے کھولیں۔");
+    return;
+  }
+  return printVPNLedger(slip.saleId);
 }
 
 async function printDeliverySlip(existingWindow) {
