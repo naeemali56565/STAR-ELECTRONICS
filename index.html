@@ -705,13 +705,13 @@ FORGOT PASSWORD?
  <div class="card vpn-results-section" id="vpnCustomerSection">
   <h3>👤 Customer Results</h3><p id="vpnCustomerCount">Customer Accounts: 0</p>
   <div class="vpn-table-wrap"><table class="vpn-result-table"><thead><tr>
-   <th>Branch</th><th>Account No.</th><th>Name / CNIC</th><th>Product</th><th>Installment</th><th>Balance</th><th>Print</th><th>Select</th>
+   <th>Branch</th><th>Account No.</th><th>Name / CNIC</th><th>Product / Model</th><th>Customer Mobile</th><th>Installment</th><th>Balance</th><th>Print</th><th>Select</th>
   </tr></thead><tbody id="vpnCustomerResults"></tbody></table></div>
  </div>
  <div class="card vpn-results-section" id="vpnGuarantorSection">
   <h3>🤝 Guarantor Results</h3><p id="vpnGuarantorCount">Guarantor Accounts: 0</p>
   <div class="vpn-table-wrap"><table class="vpn-result-table"><thead><tr>
-   <th>Branch</th><th>Account No.</th><th>Name / CNIC</th><th>Product</th><th>Installment</th><th>Balance</th><th>Print</th><th>Select</th>
+   <th>Branch</th><th>Account No.</th><th>Name / CNIC</th><th>Product / Model</th><th>Customer Mobile</th><th>Installment</th><th>Balance</th><th>Print</th><th>Select</th>
   </tr></thead><tbody id="vpnGuarantorResults"></tbody></table></div>
  </div>
  <div class="card vpn-bulk-print">
@@ -4222,10 +4222,10 @@ function printSelectedVPNAccounts(){
  if(!rows.length){alert("Please tick at least one account.");return;}
  const esc=v=>String(v??"-").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const money=v=>Number(v||0).toLocaleString("en-PK");
- const body=rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.branch)+'</td><td>'+esc(r.account)+'</td><td>'+esc(r.name)+'<br>'+esc(r.cnic)+'</td><td>'+esc(r.product)+'</td><td>'+money(r.installment)+'</td><td>'+money(r.balance)+'</td></tr>').join("");
+ const body=rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.branch)+'</td><td>'+esc(r.account)+'</td><td>'+esc(r.name)+'<br>'+esc(r.cnic)+'</td><td>'+esc(r.product)+'</td><td>'+esc(r.mobile)+'</td><td>'+money(r.installment)+'</td><td>'+money(r.balance)+'</td></tr>').join("");
  const w=window.open("","_blank","width=1100,height=800");
  if(!w){alert("Please allow pop-ups to print or save PDF.");return;}
- w.document.write('<!doctype html><html><head><title>Star Electronics - Selected VPN Accounts</title><style>body{font-family:Arial;padding:22px;color:#172b24}h2{text-align:center;color:#174d3a}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #9aa;padding:8px;text-align:left}th{background:#eaf2ef}@media print{button{display:none}}</style></head><body><h2>STAR ELECTRONICS</h2><h3>Selected Customer / Guarantor Accounts</h3><p>Total Selected: '+rows.length+'</p><table><thead><tr><th>#</th><th>Branch</th><th>Account No.</th><th>Name / CNIC</th><th>Product</th><th>Installment</th><th>Balance</th></tr></thead><tbody>'+body+'</tbody></table><script>window.onload=function(){window.print();};<\/script></body></html>');
+ w.document.write('<!doctype html><html><head><title>Star Electronics - Selected VPN Accounts</title><style>body{font-family:Arial;padding:22px;color:#172b24}h2{text-align:center;color:#174d3a}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #9aa;padding:8px;text-align:left}th{background:#eaf2ef}@media print{button{display:none}}</style></head><body><h2>STAR ELECTRONICS</h2><h3>Selected Customer / Guarantor Accounts</h3><p>Total Selected: '+rows.length+'</p><table><thead><tr><th>#</th><th>Branch</th><th>Account No.</th><th>Name / CNIC</th><th>Product / Model</th><th>Customer Mobile</th><th>Installment</th><th>Balance</th></tr></thead><tbody>'+body+'</tbody></table><script>window.onload=function(){window.print();};<\/script></body></html>');
  w.document.close();
 }
 async function searchVPN(){
@@ -4262,7 +4262,7 @@ async function searchVPN(){
     const cnic=person.cnic||"-";
     const product=s.model||"-";
     const installment=s.monthly_installment;
-    const record={id:s.id,branch:s.location||s.branch_name||"-",account:s.account_number||"-",name,cnic,product,installment,balance:s.remaining_balance};
+    const record={id:s.id,branch:s.location||s.branch_name||"-",account:s.account_number||"-",name,cnic,mobile:s.customer_mobile||person.mobile_1||"-",product,installment,balance:s.remaining_balance};
     const tr=document.createElement("tr");
     if(blocked.has(String(kind==="customer"?person.cnic:person.cnic||"").replace(/\\D/g,"")))tr.style.background="#fff0f0";
     tr.innerHTML='<td>'+esc(record.branch)+'</td><td>'+esc(record.account)+'</td><td>'+esc(record.name)+'<br><small>CNIC: '+esc(record.cnic)+'</small></td><td>'+esc(product)+'</td><td>'+esc(money(installment))+'</td><td>'+esc(money(record.balance))+'</td><td></td><td></td>';
