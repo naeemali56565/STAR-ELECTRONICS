@@ -4406,7 +4406,7 @@ async function printVPNLedger(saleId){
     const [customerResult, itemsResult, paymentsResult, linksResult] = await Promise.all([
       db.from("star_customers").select("full_name,father_name,cnic,mobile_1,mobile_2,official_mobile,home_address,official_address,occupation,designation,monthly_income,photo_url").eq("id",sale.customer_id).single(),
       db.from("star_sale_items").select("id,product_id,quantity,installment_price,model_number_snapshot").eq("sale_id",saleId).order("line_no",{ascending:true}),
-      db.from("star_payments").select("payment_date,receipt_number,received_amount,payment_method,payment_type,remarks").eq("sale_id",saleId).order("payment_date",{ascending:true}),
+      db.from("star_payments").select("payment_date,receipt_number,received_amount,payment_method,payment_type,remarks,is_reversed").eq("sale_id",saleId).order("payment_date",{ascending:true}),
       db.from("star_sale_guarantors").select("guarantor_id").eq("sale_id",saleId)
     ]);
     if(customerResult.error) throw customerResult.error;
@@ -4432,7 +4432,7 @@ async function printVPNLedger(saleId){
     let guarantors = [];
     const guarantorIds = (linksResult.data || []).map(x=>x.guarantor_id).filter(Boolean);
     if(guarantorIds.length){
-      const {data,error} = await db.from("star_guarantors").select("full_name,father_name,cnic,mobile_1,home_address,official_address,relation,photo_url").in("id",guarantorIds);
+      const {data,error} = await db.from("star_guarantors").select("full_name,father_name,cnic,mobile_1,home_address,official_address,occupation,relation,photo_url").in("id",guarantorIds);
       if(error) throw error;
       guarantors = data || [];
     }
