@@ -3393,13 +3393,12 @@ async function searchEditableSales(){
 async function loadEditableSale(saleId){
  const box=document.getElementById("editSalesEditor");box.style.display="block";box.textContent="Loading sale details...";
  try{
-  const [sr,cr,lr,er]=await Promise.all([
+  const [sr,lr,er]=await Promise.all([
    db.from("star_sales").select("*").eq("id",saleId).single(),
-   db.from("star_customers").select("*").eq("id",window.editSalesCurrentSale?.customer_id||"00000000-0000-0000-0000-000000000000").maybeSingle(),
    db.from("star_sale_guarantors").select("guarantor_id").eq("sale_id",saleId),
    db.from("star_employees").select("id,employee_name,father_name,branch_id,designation").eq("is_active",true).order("employee_name")
   ]);
-  if(sr.error)throw sr.error;if(er.error)throw er.error;
+  if(sr.error)throw sr.error;if(lr.error)throw lr.error;if(er.error)throw er.error;
   const sale=sr.data; if(sale.sale_type!==editSalesMode)throw new Error("Selected sale type does not match current edit tab.");
   const customerRes=await db.from("star_customers").select("*").eq("id",sale.customer_id).single();if(customerRes.error)throw customerRes.error;
   let guarantors=[];
@@ -3452,11 +3451,10 @@ async function saveEditableSale(){
  await loadEditableSale(sale.id);
 }
 
-function openModule(name){
+async function openModule(name){
   if (name === "Edit Sales") {
-    db.rpc("current_user_role").then(({data,error})=>{
-      if(error || data!=="super_admin"){alert("Edit Sales صرف Super Admin استعمال کر سکتا ہے۔");return;}
-    });
+    const {data:editRole,error:editRoleError}=await db.rpc("current_user_role");
+    if(editRoleError || editRole!=="super_admin"){alert("Edit Sales صرف Super Admin استعمال کر سکتا ہے۔");return;}
   }
   if (name === "Employees") {
     checkEmployeeAdminAccess();
@@ -4009,7 +4007,7 @@ function printCollectionReport() {
 }
 
 function hideAllAppModules(){
-  ["newSaleModule","customerModule","employeesModule","recoveryModule","deliveryModule","stockManagementModule","vpnModule","outstandingModule","blockCnicModule","collectionReportModule","productsModule","expensesModule","settingsModule"].forEach(id=>{
+  ["newSaleModule","customerModule","employeesModule","recoveryModule","deliveryModule","editSalesModule","stockManagementModule","vpnModule","outstandingModule","blockCnicModule","collectionReportModule","productsModule","expensesModule","settingsModule"].forEach(id=>{
     const el=document.getElementById(id);
     if(el)el.style.display="none";
   });
