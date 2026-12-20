@@ -704,7 +704,7 @@ FORGOT PASSWORD?
  <div class="card vpn-results-section" id="vpnCustomerSection">
   <h3>👤 Customer Results</h3><p id="vpnCustomerCount">Customer Accounts: 0</p>
   <div class="vpn-table-wrap"><table class="vpn-result-table"><thead><tr>
-   <th>Branch</th><th>Account No.</th><th>Name / CNIC</th><th>Product / Model</th><th>Customer Mobile</th><th>Installment</th><th>Balance</th><th>Print</th><th>PDF</th><th>Select</th>
+   <th>Branch</th><th>Account No.</th><th>Name / CNIC</th><th>Product / Model</th><th>Customer Mobile</th><th>Installment</th><th>Balance</th><th>Print</th><th>Select</th>
   </tr></thead><tbody id="vpnCustomerResults"></tbody></table></div>
  </div>
  <div class="card vpn-results-section" id="vpnGuarantorSection">
@@ -4310,12 +4310,12 @@ async function searchVPN(){
     const record={id:s.id,branch:s.location||s.branch_name||"-",account:s.account_number||"-",name,cnic,mobile:s.customer_mobile||person.mobile_1||"-",product,installment,balance:s.remaining_balance};
     const tr=document.createElement("tr");
     if(blocked.has(String(kind==="customer"?person.cnic:person.cnic||"").replace(/\\D/g,"")))tr.style.background="#fff0f0";
-    tr.innerHTML='<td>'+esc(record.branch)+'</td><td>'+esc(record.account)+'</td><td>'+esc(record.name)+'<br><small>CNIC: '+esc(record.cnic)+'</small></td><td>'+esc(product)+'</td><td>'+esc(record.mobile)+'</td><td>'+esc(money(installment))+'</td><td>'+esc(money(record.balance))+'</td><td></td><td></td><td></td>';
-    const printCell=tr.children[7];printCell.style.minWidth="82px";printCell.style.whiteSpace="normal";const print=document.createElement("button");print.type="button";print.textContent="🖨 PRINT";print.style.cssText="display:block;width:100%;min-width:76px;padding:7px 4px;margin:2px 0;font-size:11px;";print.onclick=()=>printVPNLedger(s.id);printCell.appendChild(print);const pdfCell=tr.children[8];pdfCell.style.minWidth="82px";pdfCell.style.whiteSpace="normal";const pdf=document.createElement("button");pdf.type="button";pdf.textContent="📄 SAVE PDF";pdf.style.cssText="display:block;width:100%;min-width:76px;padding:7px 4px;margin:2px 0;font-size:11px;background:#1769aa;";pdf.onclick=()=>printVPNLedger(s.id,"pdf");pdf.title="Create and download the customer statement PDF directly.";pdfCell.appendChild(pdf);
+    tr.innerHTML='<td>'+esc(record.branch)+'</td><td>'+esc(record.account)+'</td><td>'+esc(record.name)+'<br><small>CNIC: '+esc(record.cnic)+'</small></td><td>'+esc(product)+'</td><td>'+esc(record.mobile)+'</td><td>'+esc(money(installment))+'</td><td>'+esc(money(record.balance))+'</td><td></td><td></td>';
+    const printCell=tr.children[7];printCell.style.minWidth="82px";printCell.style.whiteSpace="normal";const print=document.createElement("button");print.type="button";print.textContent="🖨 PRINT";print.style.cssText="display:block;width:100%;min-width:76px;padding:7px 4px;margin:2px 0;font-size:11px;";print.onclick=()=>printVPNLedger(s.id);printCell.appendChild(print);
     const cb=document.createElement("input");cb.type="checkbox";cb.dataset.vpnSale=s.id;cb.dataset.vpnKey=kind+":"+person.id+":"+s.id;cb.dataset.vpnRecord=encodeURIComponent(JSON.stringify(record));
     cb.checked=!!window.vpnSelectedAccounts[cb.dataset.vpnKey];
     cb.onchange=()=>{if(cb.checked)window.vpnSelectedAccounts[cb.dataset.vpnKey]=record;else delete window.vpnSelectedAccounts[cb.dataset.vpnKey];vpnUpdateSelectedCount();};
-    tr.children[9].appendChild(cb);tbody.appendChild(tr);
+    tr.children[8].appendChild(cb);tbody.appendChild(tr);
    }));
    return count;
   };
@@ -4632,12 +4632,32 @@ async function printVPNLedger(saleId, outputMode="print"){
           const canvas=await window.html2canvas(sheet,{scale:1.5,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:sheet.scrollWidth,windowHeight:sheet.scrollHeight,onclone:(clonedDoc)=>{const m=clonedDoc.querySelector(".company-masthead"),g=clonedDoc.querySelector(".company-gold-rule");if(m){m.style.display="block";m.style.visibility="visible";}if(g){g.style.display="block";g.style.visibility="visible";g.style.background="#c59a38";g.style.height="3px";}}});
           const imageUrl=canvas.toDataURL("image/png");
           w.document.open();
-          w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Customer Account Statement</title><style>@page{size:A4 portrait;margin:6mm}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;background:#fff}.capture{display:block;width:198mm;max-width:100%;height:auto;margin:0 auto;print-color-adjust:exact;-webkit-print-color-adjust:exact}@media screen{body{padding:6mm}}</style></head><body><img class="capture" src="'+imageUrl+'" alt="Customer Account Statement"></body></html>');
+          w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Customer Account Statement</title><style>@page{size:A4 portrait;margin:6mm}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;background:#fff;font-family:Arial,sans-serif}.capture{display:block;width:198mm;max-width:100%;height:auto;margin:0 auto;print-color-adjust:exact;-webkit-print-color-adjust:exact}.action-bar{position:fixed;z-index:9999;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:12px;padding:12px;background:#edf2f7;border-top:1px solid #b8c5d1}.action-bar button{border:0;border-radius:8px;padding:12px 28px;color:#fff;font-size:15px;font-weight:700;cursor:pointer}.print-action{background:#1769aa}.pdf-action{background:#18734a}@media screen{body{padding:6mm 6mm 76px}.capture{margin-bottom:10px}}@media print{.action-bar{display:none!important}body{padding:0}}</style></head><body><img class="capture" src="'+imageUrl+'" alt="Customer Account Statement"><div class="action-bar"><button class="print-action" type="button">🖨 PRINT</button><button class="pdf-action" type="button">📄 SAVE PDF</button></div></body></html>');
           w.document.close();
           const printImage=w.document.querySelector(".capture");
           if(printImage && !printImage.complete) await new Promise(resolve=>{printImage.onload=resolve;printImage.onerror=resolve;});
+          w.document.querySelector(".print-action").onclick=()=>{w.focus();w.print();};
+          w.document.querySelector(".pdf-action").onclick=async()=>{
+            const pdfButton=w.document.querySelector(".pdf-action");pdfButton.disabled=true;pdfButton.textContent="Preparing PDF...";
+            try{
+              const pdfSrc="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+              if(!window.jspdf?.jsPDF) await loadScript(pdfSrc);
+              if(!window.jspdf?.jsPDF) throw new Error("PDF generator is unavailable.");
+              const pdf=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
+              const margin=6,pageW=198,pageH=285,ratio=pageW/canvas.width,pageCanvasHeight=pageH/ratio;
+              const pageCount=Math.max(1,Math.ceil(canvas.height/pageCanvasHeight));
+              for(let pageIndex=0;pageIndex<pageCount;pageIndex++){
+                if(pageIndex>0)pdf.addPage("a4","portrait");
+                const slice=document.createElement("canvas");slice.width=canvas.width;slice.height=Math.min(pageCanvasHeight,canvas.height-pageIndex*pageCanvasHeight);
+                const ctx=slice.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,slice.width,slice.height);
+                ctx.drawImage(canvas,0,pageIndex*pageCanvasHeight,canvas.width,slice.height,0,0,slice.width,slice.height);
+                pdf.addImage(slice.toDataURL("image/jpeg",0.9),"JPEG",margin,margin,pageW,slice.height*ratio,undefined,"FAST");
+              }
+              pdf.save("Star-Electronics-Statement-"+String(saleId).slice(0,8)+".pdf");
+            }catch(e){alert("PDF could not be generated: "+(e.message||e));}
+            finally{pdfButton.disabled=false;pdfButton.textContent="📄 SAVE PDF";}
+          };
           w.focus();
-          w.print();
           return;
         } catch(printRenderError) {
           console.error("Statement print rendering failed:",printRenderError);
