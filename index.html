@@ -4212,8 +4212,8 @@ function vpnUpdateSelectedCount(){
 function vpnToggleAll(checked){
  document.querySelectorAll("#vpnCustomerResults input[data-vpn-sale],#vpnGuarantorResults input[data-vpn-sale]").forEach(cb=>{
   cb.checked=checked;
-  if(checked)window.vpnSelectedAccounts[cb.dataset.vpnSale]=JSON.parse(decodeURIComponent(cb.dataset.vpnRecord));
-  else delete window.vpnSelectedAccounts[cb.dataset.vpnSale];
+  if(checked)window.vpnSelectedAccounts[cb.dataset.vpnKey]=JSON.parse(decodeURIComponent(cb.dataset.vpnRecord));
+  else delete window.vpnSelectedAccounts[cb.dataset.vpnKey];
  });
  vpnUpdateSelectedCount();
 }
@@ -4267,9 +4267,9 @@ async function searchVPN(){
     if(blocked.has(String(kind==="customer"?person.cnic:person.cnic||"").replace(/\\D/g,"")))tr.style.background="#fff0f0";
     tr.innerHTML='<td>'+esc(record.branch)+'</td><td>'+esc(record.account)+'</td><td>'+esc(record.name)+'<br><small>CNIC: '+esc(record.cnic)+'</small></td><td>'+esc(product)+'</td><td>'+esc(money(installment))+'</td><td>'+esc(money(record.balance))+'</td><td></td><td></td>';
     const print=document.createElement("button");print.type="button";print.textContent="PRINT";print.onclick=()=>printVPNLedger(s.id);tr.children[6].appendChild(print);
-    const cb=document.createElement("input");cb.type="checkbox";cb.dataset.vpnSale=s.id;cb.dataset.vpnRecord=encodeURIComponent(JSON.stringify(record));
-    cb.checked=!!window.vpnSelectedAccounts[s.id];
-    cb.onchange=()=>{if(cb.checked)window.vpnSelectedAccounts[s.id]=record;else delete window.vpnSelectedAccounts[s.id];vpnUpdateSelectedCount();};
+    const cb=document.createElement("input");cb.type="checkbox";cb.dataset.vpnSale=s.id;cb.dataset.vpnKey=kind+":"+person.id+":"+s.id;cb.dataset.vpnRecord=encodeURIComponent(JSON.stringify(record));
+    cb.checked=!!window.vpnSelectedAccounts[cb.dataset.vpnKey];
+    cb.onchange=()=>{if(cb.checked)window.vpnSelectedAccounts[cb.dataset.vpnKey]=record;else delete window.vpnSelectedAccounts[cb.dataset.vpnKey];vpnUpdateSelectedCount();};
     tr.children[7].appendChild(cb);tbody.appendChild(tr);
    }));
    return count;
