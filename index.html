@@ -3395,6 +3395,16 @@ async function searchEditableSales(){
   box.innerHTML="<b>Matching Sales: "+sales.length+"</b><div style='display:grid;gap:8px;margin-top:9px'>"+sales.map(s=>"<div style='border:1px solid #dbe4ee;border-radius:9px;padding:10px;background:#fff'><b>"+escapeHtml(s.customer_name_snapshot||"Customer")+"</b><div>"+(s.sale_type==="Cash"?"Cash Bill / Receipt #":"Account #")+": "+escapeHtml(s.sale_type==="Cash"?(cashReceiptBySale[s.id]||"—"):(s.account_number||"Pending Delivery"))+"</div><div>CNIC: "+escapeHtml(s.customer_cnic_snapshot||"—")+" | Mobile: "+escapeHtml(s.customer_mobile_snapshot||"—")+"</div><div>Branch: "+escapeHtml(s.branch_name||"—")+" | Date: "+escapeHtml(s.sale_date||"—")+"</div><button type='button' style='margin-top:7px' onclick='loadEditableSale("+JSON.stringify(s.id)+")'>OPEN & EDIT</button></div>").join("")+"</div>";
  }catch(e){box.textContent="Search failed: "+(e.message||String(e));}
 }
+function renderEditableSaleSecurity(rows){
+ const field=(id,label,val,type="text")=>"<label>"+label+"<input id='"+id+"' type='"+type+"' value='"+escapeHtml(val??"")+"'></label>";
+ return (rows||[]).map((z,i)=>"<div class='card' style='border:1px solid #cbd5e1'><b>Security Record "+(i+1)+"</b><div class='stock-entry-grid'>"+
+  field("esSecFrom"+i,"Received From",z.received_from)+field("esSecType"+i,"Security Type",z.security_type)+
+  field("esSecAmount"+i,"Security Amount",z.security_amount,"number")+field("esSecCheque"+i,"Cheque Number",z.cheque_number)+
+  field("esSecStamp"+i,"Stamp Number",z.stamp_number)+field("esSecBank"+i,"Bank Name",z.bank_name)+
+  field("esSecIssue"+i,"Issue Date",z.issue_date,"date")+field("esSecReceived"+i,"Received Date",z.received_date,"date")+
+  field("esSecReturn"+i,"Return Date",z.return_date,"date")+field("esSecStatus"+i,"Security Status",z.security_status)+
+  field("esSecRemarks"+i,"Security Remarks",z.remarks)+"</div></div>").join("")||"<p>اس Sale کے ساتھ کوئی Security Record منسلک نہیں۔</p>";
+}
 function renderEditableSaleItems(items,products,serials,links){
  const esc=escapeHtml;
  return (items||[]).map((it,i)=>{
@@ -3420,16 +3430,17 @@ function refreshEditableItemSerials(i){
 async function loadEditableSale(saleId){
  const box=document.getElementById("editSalesEditor");box.style.display="block";box.textContent="Loading sale details...";
  try{
-  const [sr,lr,er,ir,pr,cr,csr]=await Promise.all([
+  const [sr,lr,er,ir,pr,cr,csr,ser]=await Promise.all([
    db.from("star_sales").select("*").eq("id",saleId).single(),
    db.from("star_sale_guarantors").select("guarantor_id").eq("sale_id",saleId),
    db.from("star_employees").select("id,employee_name,father_name,branch_id,designation").eq("is_active",true).order("employee_name"),
    db.from("star_sale_items").select("*").eq("sale_id",saleId).order("line_no"),
    db.from("star_products").select("id,product_name,model_number,company_name,product_cost,cash_price,installment_price,track_serial").order("product_name"),
    db.from("star_sale_item_serials").select("sale_item_id,serial_number").eq("sale_id",saleId),
-   db.from("star_cash_sale_item_serials").select("sale_item_id,serial_number").eq("sale_id",saleId)
+   db.from("star_cash_sale_item_serials").select("sale_item_id,serial_number").eq("sale_id",saleId),
+   db.from("star_security").select("*").eq("sale_id",saleId)
   ]);
-  if(sr.error)throw sr.error;if(lr.error)throw lr.error;if(er.error)throw er.error;if(ir.error)throw ir.error;if(pr.error)throw pr.error;if(cr.error)throw cr.error;if(csr.error)throw csr.error;
+  if(sr.error)throw sr.error;if(lr.error)throw lr.error;if(er.error)throw er.error;if(ir.error)throw ir.error;if(pr.error)throw pr.error;if(cr.error)throw cr.error;if(csr.error)throw csr.error;if(ser.error)throw ser.error;
   const sale=sr.data; if(sale.sale_type!==editSalesMode)throw new Error("Selected sale type does not match current edit tab.");
   const customerRes=await db.from("star_customers").select("*").eq("id",sale.customer_id).single();if(customerRes.error)throw customerRes.error;
   let guarantors=[];
@@ -3443,6 +3454,7 @@ async function loadEditableSale(saleId){
   window.editSalesSerials=srials.data||[];
   window.editSalesItems=ir.data||[];
   window.editSalesItemSerialLinks=[...(cr.data||[]),...(csr.data||[])];
+  window.editSalesSecurity=ser.data||[];
   window.editSalesCurrentSale=sale;window.editSalesEmployees=(er.data||[]).filter(x=>x.branch_id===sale.branch_id);
   const c=customerRes.data;
   const field=(id,label,val,type="text")=>"<label>"+label+"<input id='"+id+"' type='"+type+"' value='"+escapeHtml(val??"")+"'></label>";
@@ -3451,6 +3463,7 @@ async function loadEditableSale(saleId){
    "<h3>Customer Information</h3><div class='stock-entry-grid'>"+
    field("esName","Customer Name",c.full_name)+field("esFather","Father Name",c.father_name)+field("esCnic","CNIC",c.cnic)+field("esMobile1","Mobile 1",c.mobile_1)+field("esMobile2","Mobile 2",c.mobile_2)+field("esOfficialMobile","Official Mobile",c.official_mobile)+field("esHome","Home Address",c.home_address)+field("esOfficialAddress","Official Address",c.official_address)+field("esOccupation","Occupation",c.occupation)+field("esDesignation","Designation",c.designation)+field("esIncome","Monthly Income",c.monthly_income,"number")+field("esMarital","Marital Status",c.marital_status)+field("esResidence","Residence Status",c.residence_status)+field("esCustomerPhoto","Customer Photo URL",c.photo_url)+field("esCustomerRemarks","Customer Remarks",c.remarks)+"</div>"+
    (guarantors.length?"<h3>Guarantor Information</h3>"+guarantors.map((g,i)=>"<div class='card' data-guarantor='"+g.id+"'><b>Guarantor "+(i+1)+"</b><div class='stock-entry-grid'>"+field("gName"+i,"Name",g.full_name)+field("gFather"+i,"Father Name",g.father_name)+field("gCnic"+i,"CNIC",g.cnic)+field("gMobile"+i,"Mobile 1",g.mobile_1)+field("gMobile2"+i,"Mobile 2",g.mobile_2)+field("gOfficial"+i,"Official Mobile",g.official_mobile)+field("gAddress"+i,"Home Address",g.home_address)+field("gOfficialAddress"+i,"Official Address",g.official_address)+field("gOccupation"+i,"Occupation",g.occupation)+field("gIncome"+i,"Monthly Income",g.monthly_income,"number")+field("gRelation"+i,"Relation",g.relation)+field("gPhoto"+i,"Photo URL",g.photo_url)+"</div></div>").join(""):"")+
+   "<h3>Security / Documents</h3><div id='editSaleSecurityWrap'>"+renderEditableSaleSecurity(window.editSalesSecurity)+"</div>"+
    "<h3>Staff / Sale Details</h3><div class='stock-entry-grid'>"+
    employee("esSeller","Sales Person",sale.seller_id)+employee("esMarketing","Marketing Person",sale.marketing_officer_id)+employee("esInquiry","Inquiry Person",sale.inquiry_person_id)+employee("esRecovery","Recovery Person",sale.recovery_person_id)+employee("esDelivery","Delivery Person",sale.delivery_person_id)+
    field("esDate","Sale Date",sale.sale_date,"date")+(sale.sale_type==="Installment"?field("esDueDay","Due Day (1-25)",sale.installment_due_day,"number")+field("esAdvance","Advance Amount",sale.advance_amount,"number")+field("esTotalInstallments","Installment Duration (1-24 months)",sale.total_installments,"number")+field("esInstallmentStart","First Installment Date",sale.installment_start_date,"date"):"")+
@@ -3490,6 +3503,14 @@ async function saveEditableSale(){
 
  const gids=JSON.parse(box.dataset.guarantorIds||"[]");
  if(gids.length)changes.guarantors=gids.map((id,i)=>({id,full_name:val("gName"+i).trim(),father_name:val("gFather"+i).trim(),cnic:val("gCnic"+i).trim(),mobile_1:val("gMobile"+i).trim(),mobile_2:val("gMobile2"+i).trim(),official_mobile:val("gOfficial"+i).trim(),home_address:val("gAddress"+i).trim(),official_address:val("gOfficialAddress"+i).trim(),occupation:val("gOccupation"+i).trim(),monthly_income:val("gIncome"+i),relation:val("gRelation"+i).trim(),photo_url:val("gPhoto"+i).trim()}));
+ changes.security=(window.editSalesSecurity||[]).map((z,i)=>({
+  id:z.id,received_from:val("esSecFrom"+i),security_type:val("esSecType"+i),
+  security_amount:val("esSecAmount"+i),cheque_number:val("esSecCheque"+i),
+  stamp_number:val("esSecStamp"+i),bank_name:val("esSecBank"+i),
+  issue_date:val("esSecIssue"+i),received_date:val("esSecReceived"+i),
+  return_date:val("esSecReturn"+i),security_status:val("esSecStatus"+i),
+  remarks:val("esSecRemarks"+i)
+ }));
  changes.items=(window.editSalesItems||[]).map((item,i)=>{
   const selected=Array.from(document.getElementById("esItemSerials"+i)?.selectedOptions||[]).map(o=>o.value);
   const original=(window.editSalesItemSerialLinks||[]).filter(x=>x.sale_item_id===item.id).map(x=>x.serial_number);
