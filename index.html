@@ -4287,16 +4287,28 @@ function vpnToggleAll(checked){
  });
  vpnUpdateSelectedCount();
 }
-function printSelectedVPNAccounts(){
+async function printSelectedVPNAccounts(){
  const rows=Object.values(window.vpnSelectedAccounts||{});
  if(!rows.length){alert("Please tick at least one account.");return;}
- const esc=v=>String(v??"-").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const money=v=>Number(v||0).toLocaleString("en-PK");
- const body=rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.branch)+'</td><td>'+esc(r.account)+'</td><td>'+esc(r.name)+'<br>'+esc(r.cnic)+'</td><td>'+esc(r.product)+'</td><td>'+esc(r.mobile)+'</td><td>'+money(r.installment)+'</td><td>'+money(r.balance)+'</td></tr>').join("");
- const w=window.open("","_blank","width=1100,height=800");
- if(!w){alert("Please allow pop-ups to print or save PDF.");return;}
- w.document.write('<!doctype html><html><head><title>Star Electronics - Selected VPN Accounts</title><style>body{font-family:Arial;padding:22px;color:#172b24}h2{text-align:center;color:#174d3a}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #9aa;padding:8px;text-align:left}th{background:#eaf2ef}@media print{button{display:none}}</style></head><body><h2>STAR ELECTRONICS</h2><h3>Selected Customer / Guarantor Accounts</h3><p>Total Selected: '+rows.length+'</p><table><thead><tr><th>#</th><th>Branch</th><th>Account No.</th><th>Name / CNIC</th><th>Product / Model</th><th>Customer Mobile</th><th>Installment</th><th>Balance</th></tr></thead><tbody>'+body+'</tbody></table><script>window.onload=function(){window.print();};<\/script></body></html>');
- w.document.close();
+ const saleIds=[...new Set(rows.map(r=>r.id).filter(Boolean))];
+ if(!saleIds.length){alert("Selected records do not contain account IDs. Please search again.");return;}
+ const w=window.open("","_blank","width=1100,height=900");
+ if(!w){alert("Please allow pop-ups to create the combined PDF.");return;}
+ const bulkContext={window:w,pdf:null,accountCount:0};
+ starWritePrintDocument(w.document,"<p style='font-family:Arial;padding:24px'>Preparing "+saleIds.length+" complete customer information statements into one PDF...</p>");
+ try{
+  for(let i=0;i<saleIds.length;i++) await printVPNLedger(saleIds[i],"bulk-pdf",bulkContext);
+  if(!bulkContext.pdf||bulkContext.accountCount!==saleIds.length) throw new Error("Not all selected customer statements could be prepared.");
+  const blob=bulkContext.pdf.output("blob");
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");link.href=url;link.download="Star-Electronics-Selected-Customer-Information.pdf";
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  w.document.body.innerHTML="<div style='font-family:Arial;padding:28px;text-align:center'><h2>STAR ELECTRONICS</h2><h3>Combined PDF Ready</h3><p>"+bulkContext.accountCount+" complete customer information statements have been added to one PDF file.</p><p>You can close this window.</p></div>";
+ }catch(error){
+  console.error("Selected VPN PDF failed:",error);
+  w.document.body.innerHTML="<p style='font-family:Arial;color:#b42318;padding:24px'>Combined PDF could not be generated: "+String(error.message||error)+"</p>";
+ }
 }
 async function searchVPN(){
  const q=document.getElementById("vpnSearchInput")?.value.trim()||"";
@@ -4453,8 +4465,8 @@ function printVPNGuarantorHistory(){
   );
 }
 
-async function printVPNLedger(saleId, outputMode="print"){
-  const w = window.open("", "_blank", "width=1100,height=900");
+async function printVPNLedger(saleId, outputMode="print", bulkContext=null){
+  const w = bulkContext?.window || window.open("", "_blank", "width=1100,height=900");
   if (!w) { alert("Please allow pop-ups to print the customer statement."); return; }
   starWritePrintDocument(w.document, "<p style='font-family:Arial;padding:24px'>Loading full Customer Account Statement...</p>");
   const safe = v => String(v ?? "-").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -4610,11 +4622,11 @@ async function printVPNLedger(saleId, outputMode="print"){
         } else if(image && image.decode) {
           await image.decode().catch(()=>{});
         }
-        if(outputMode !== "pdf" && w.document.fonts?.ready) {
+        if(outputMode !== "pdf" && outputMode !== "bulk-pdf" && w.document.fonts?.ready) {
           await Promise.race([w.document.fonts.ready,new Promise(resolve=>setTimeout(resolve,700))]);
         }
       } catch(prepareError) { console.warn("Statement preparation:",prepareError); }
-      if(outputMode === "pdf"){
+      if(outputMode === "pdf" || outputMode === "bulk-pdf"){
         try {
           const loadScript = src => new Promise((resolve,reject)=>{
             const existing = document.querySelector('script[src="'+src+'"]');
@@ -4633,13 +4645,14 @@ async function printVPNLedger(saleId, outputMode="print"){
           const goldRule=w.document.querySelector(".company-gold-rule");
           if(!masthead || !goldRule || !masthead.querySelector(".brand-name")) throw new Error("Star Electronics top logo/header is missing.");
           const canvas=await window.html2canvas(sheet,{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:sheet.scrollWidth,windowHeight:sheet.scrollHeight, onclone:(clonedDoc)=>{const m=clonedDoc.querySelector(".company-masthead"),g=clonedDoc.querySelector(".company-gold-rule");if(m){m.style.display="block";m.style.visibility="visible";}if(g){g.style.display="block";g.style.visibility="visible";g.style.background="#c59a38";g.style.height="3px";}}});
-          const pdf=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
+          const pdf=bulkContext?.pdf || new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
+          if(bulkContext && !bulkContext.pdf) bulkContext.pdf=pdf;
           const margin=6, pageW=210-margin*2, pageH=297-margin*2;
           const ratio=pageW/canvas.width;
           const drawW=pageW, pageCanvasHeight=pageH/ratio;
           const pageCount=Math.max(1,Math.ceil(canvas.height/pageCanvasHeight));
           for(let pageIndex=0;pageIndex<pageCount;pageIndex++){
-            if(pageIndex>0) pdf.addPage("a4","portrait");
+            if(pageIndex>0 || (bulkContext && bulkContext.accountCount>0)) pdf.addPage("a4","portrait");
             const slice=document.createElement("canvas");
             slice.width=canvas.width; slice.height=Math.min(pageCanvasHeight,canvas.height-pageIndex*pageCanvasHeight);
             const ctx=slice.getContext("2d");
@@ -4647,6 +4660,7 @@ async function printVPNLedger(saleId, outputMode="print"){
             ctx.drawImage(canvas,0,pageIndex*pageCanvasHeight,canvas.width,slice.height,0,0,slice.width,slice.height);
             pdf.addImage(slice.toDataURL("image/jpeg",0.9),"JPEG",margin,margin,drawW,slice.height*ratio,undefined,"FAST");
           }
+          if(bulkContext){ bulkContext.accountCount++; return; }
           const blob=pdf.output("blob");
           const url=URL.createObjectURL(blob);
           const link=document.createElement("a"); link.href=url;
@@ -4711,9 +4725,10 @@ async function printVPNLedger(saleId, outputMode="print"){
       try { w.focus(); w.print(); }
       catch(printError) { console.error("VPN statement print error:",printError); alert("Print window is ready. Please use Chrome menu > Print."); }
     };
-    setTimeout(prepareStatementForOutput, 100);
+    await prepareStatementForOutput();
   } catch(error) {
     w.document.body.innerHTML = "<p style='font-family:Arial;color:#b42318;padding:20px'>Statement Error: "+safe(error.message || error)+"</p>";
+    if(bulkContext) throw error;
   }
 }
 
