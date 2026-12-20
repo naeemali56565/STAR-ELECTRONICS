@@ -4258,8 +4258,8 @@ async function searchVPN(){
    let count=0;
    list.forEach(person=>(person.accounts||[]).forEach(s=>{
     count++;
-    const name=kind==="customer"?person.full_name:s.customer_name||"-";
-    const cnic=kind==="customer"?person.cnic:s.customer_cnic||"-";
+    const name=person.full_name||"-";
+    const cnic=person.cnic||"-";
     const product=s.model||"-";
     const installment=s.monthly_installment;
     const record={id:s.id,branch:s.location||s.branch_name||"-",account:s.account_number||"-",name,cnic,product,installment,balance:s.remaining_balance};
