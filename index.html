@@ -3420,15 +3420,16 @@ function refreshEditableItemSerials(i){
 async function loadEditableSale(saleId){
  const box=document.getElementById("editSalesEditor");box.style.display="block";box.textContent="Loading sale details...";
  try{
-  const [sr,lr,er,ir,pr,cr]=await Promise.all([
+  const [sr,lr,er,ir,pr,cr,csr]=await Promise.all([
    db.from("star_sales").select("*").eq("id",saleId).single(),
    db.from("star_sale_guarantors").select("guarantor_id").eq("sale_id",saleId),
    db.from("star_employees").select("id,employee_name,father_name,branch_id,designation").eq("is_active",true).order("employee_name"),
    db.from("star_sale_items").select("*").eq("sale_id",saleId).order("line_no"),
    db.from("star_products").select("id,product_name,model_number,company_name,product_cost,cash_price,installment_price,track_serial").order("product_name"),
-   db.from("star_sale_item_serials").select("sale_item_id,serial_number").eq("sale_id",saleId)
+   db.from("star_sale_item_serials").select("sale_item_id,serial_number").eq("sale_id",saleId),
+   db.from("star_cash_sale_item_serials").select("sale_item_id,serial_number").eq("sale_id",saleId)
   ]);
-  if(sr.error)throw sr.error;if(lr.error)throw lr.error;if(er.error)throw er.error;if(ir.error)throw ir.error;if(pr.error)throw pr.error;if(cr.error)throw cr.error;
+  if(sr.error)throw sr.error;if(lr.error)throw lr.error;if(er.error)throw er.error;if(ir.error)throw ir.error;if(pr.error)throw pr.error;if(cr.error)throw cr.error;if(csr.error)throw csr.error;
   const sale=sr.data; if(sale.sale_type!==editSalesMode)throw new Error("Selected sale type does not match current edit tab.");
   const customerRes=await db.from("star_customers").select("*").eq("id",sale.customer_id).single();if(customerRes.error)throw customerRes.error;
   let guarantors=[];
@@ -3441,7 +3442,7 @@ async function loadEditableSale(saleId){
   window.editSalesProducts=pr.data||[];
   window.editSalesSerials=srials.data||[];
   window.editSalesItems=ir.data||[];
-  window.editSalesItemSerialLinks=cr.data||[];
+  window.editSalesItemSerialLinks=[...(cr.data||[]),...(csr.data||[])];
   window.editSalesCurrentSale=sale;window.editSalesEmployees=(er.data||[]).filter(x=>x.branch_id===sale.branch_id);
   const c=customerRes.data;
   const field=(id,label,val,type="text")=>"<label>"+label+"<input id='"+id+"' type='"+type+"' value='"+escapeHtml(val??"")+"'></label>";
@@ -3453,7 +3454,7 @@ async function loadEditableSale(saleId){
    "<h3>Staff / Sale Details</h3><div class='stock-entry-grid'>"+
    employee("esSeller","Sales Person",sale.seller_id)+employee("esMarketing","Marketing Person",sale.marketing_officer_id)+employee("esInquiry","Inquiry Person",sale.inquiry_person_id)+employee("esRecovery","Recovery Person",sale.recovery_person_id)+employee("esDelivery","Delivery Person",sale.delivery_person_id)+
    field("esDate","Sale Date",sale.sale_date,"date")+(sale.sale_type==="Installment"?field("esDueDay","Due Day (1-25)",sale.installment_due_day,"number")+field("esAdvance","Advance Amount",sale.advance_amount,"number")+field("esTotalInstallments","Installment Duration (1-24 months)",sale.total_installments,"number")+field("esInstallmentStart","First Installment Date",sale.installment_start_date,"date"):"")+
-   (sale.sale_type==="Cash"?field("esCashTotal","Correct Cash Sale Total (Rs)",sale.total_amount,"number"):"")+
+   (sale.sale_type==="Cash"?"<div class='stock-info'>Cash Sale Total: Rs "+Number(sale.total_amount||0).toLocaleString()+" — Product price × quantity سے خودکار حساب ہوگا۔</div>":"")+
    field("esRemarks","Remarks",sale.remarks)+"</div>"+
    "<h3>PRODUCTS / MODELS / PRICES / SERIAL NUMBERS</h3><p>ہر پروڈکٹ کی لائن میں ماڈل، مقدار، قیمت اور اسی برانچ کے دستیاب یا اسی سیل کے محفوظ/فروخت شدہ سیریل منتخب کریں۔</p>"+
    "<div id='editSaleItemsWrap'>"+renderEditableSaleItems(window.editSalesItems,window.editSalesProducts,window.editSalesSerials,window.editSalesItemSerialLinks)+"</div>"+
