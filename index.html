@@ -184,6 +184,14 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 @media(max-width:600px){.new-sale-workspace .new-sale-menu{padding:9px;gap:8px}.new-sale-workspace .new-sale-menu button{font-size:12px;padding:10px 6px}}
 .star-sale-draft-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:8px 0 14px;border:1px solid #b7e4c7;border-radius:10px;background:#effaf3;color:#17633b;font-size:13px;font-weight:600}.star-sale-draft-status .draft-dot{width:9px;height:9px;border-radius:50%;background:#16834a;display:inline-block}
 
+/* VPN: place the search menu above the full-width working page */
+#vpnModule>.module-workspace{display:flex!important;flex-direction:column!important;gap:12px!important;width:100%;min-width:0}
+#vpnModule>.module-workspace>.module-workspace-menu{position:static!important;width:100%;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px}
+#vpnModule>.module-workspace>.module-workspace-menu h3{width:100%;margin:2px 4px 4px}
+#vpnModule>.module-workspace>.module-workspace-menu button{width:100%;margin:0;text-align:center;min-height:44px}
+#vpnModule>.module-workspace>.module-workspace-content{width:100%;max-width:100%;min-width:0}
+#vpnModule>.module-workspace>.module-workspace-content>.module-view-panel{width:100%;max-width:100%;margin:0}
+
 /* VPN Customer / Guarantor report */
 .vpn-search-grid{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:12px;align-items:end;margin:12px 0}
 .vpn-search-grid label{display:block;font-weight:800;margin:5px 0}
