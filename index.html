@@ -6844,6 +6844,7 @@ async function saveNewCashSale() {
       full_name:name, father_name:saleField("saleFatherName"), cnic:saleField("saleCnic"),
       mobile_1:saleField("saleMobile1"), mobile_2:null, official_mobile:null,
       home_address:saleField("saleHomeAddress"), official_address:saleField("saleOfficialAddress"),
+      office_location:saleField("saleOfficeLocation"), home_location:saleField("saleHomeLocation"),
       occupation:null, designation:null, monthly_income:0
     };
     saleMessage("Saving Cash Sale...");
@@ -6855,6 +6856,14 @@ async function saveNewCashSale() {
     });
     if (error) throw Error(error.message);
     if (!data || data.success !== true) throw Error(data?.message || "Cash Sale could not be saved.");
+    if (data.sale_id && (customer.office_location || customer.home_location)) {
+      const { error: locationSaveError } = await db.rpc("update_star_customer_locations_for_sale", {
+        p_sale_id: data.sale_id,
+        p_office_location: customer.office_location || null,
+        p_home_location: customer.home_location || null
+      });
+      if (locationSaveError) console.warn("Cash Sale customer locations could not be saved:", locationSaveError);
+    }
     const stockLedgerWarnings = await recordStarSaleStockMovements(branch,items,data.account_number,date);
     const products = items.map(item => {
       const p = window.starSaleProducts.find(x => x.id === item.product_id);
