@@ -6712,6 +6712,18 @@ p_recovery_person_id: null
       try { customerPhotoPath = await uploadStarCustomerPhoto(customer.cnic,savedSaleId); }
       catch (photoError) { postSaveWarnings.push(photoError.message); }
     }
+    // Fallback to the saved customer photo path if upload already completed
+    // or this customer record already had a photo attached.
+    if (!customerPhotoPath && data.customer_id) {
+      try {
+        const { data: photoRecord, error: photoLookupError } = await db
+          .from("star_customers").select("photo_url")
+          .eq("id", data.customer_id).maybeSingle();
+        if (!photoLookupError) customerPhotoPath = photoRecord?.photo_url || null;
+      } catch (photoLookupError) {
+        console.warn("Customer photo path lookup failed:", photoLookupError);
+      }
+    }
 
     if (savedSaleId) {
       postSaveWarnings.push(...await uploadStarGuarantorPhotos(savedSaleId));
