@@ -331,7 +331,7 @@ FORGOT PASSWORD?
   <h3>✏️ SALE CORRECTION / EDIT</h3>
   <p>یہ حصہ صرف Super Admin کے لیے ہے۔ Installment Sale کو Account Number / CNIC / Mobile اور Cash Sale کو Bill Receipt Number / CNIC / Mobile سے تلاش کریں۔</p>
   <div class="new-sale-mode-selector" style="display:grid!important">
-   <button type="button" id="editInstallmentMode" class="active" onclick="setEditSalesMode('Installment')">EDIT INSTALLMENT SALE</button>
+   <button type="button" id="editInstallmentMode" class="active" onclick="setEditSalesMode('Installment')">INSTALLMENT EDIT</button>
    <button type="button" id="editCashMode" onclick="setEditSalesMode('Cash')">CASH SALE EDIT</button>
   </div>
   <label id="editSalesSearchLabel">Account Number / CNIC / Mobile</label>
@@ -597,7 +597,7 @@ FORGOT PASSWORD?
     <div id="recoverySearchResults"></div>
   </div>
 
-<div id="recoveryAccountDetails" class="card">
+<div id="recoveryAccountDetails" class="card" style="display:none;">
   <h3>👤 Customer Details</h3>
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
@@ -611,7 +611,7 @@ FORGOT PASSWORD?
 
   <div style="margin-top:12px;">
     <small>Home Address</small>
-    <div id="recAddress">-</div>
+    <div id="recAddress">-</div><div style="margin-top:9px"><small>Official Address</small><div id="recOfficialAddress">-</div><img id="recPhoto" alt="Customer Photo" style="display:none;width:116px;height:116px;object-fit:cover;object-position:50% 35%;border-radius:10px;border:2px solid #d6e2dc;margin:12px auto;"></div>
   </div>
 
   <hr style="margin:15px 0;">
@@ -4626,386 +4626,34 @@ async function openEditStarAccount(account) {
   location.reload();
 }
 
-async function loadRecoveryAccounts(customer) {
-  const list = document.getElementById("recAccountsList");
-
-  if (!list) return;
-
-  list.textContent = "Loading customer accounts...";
-const { data: currentRole } = await db.rpc("current_user_role");
-    const { data: accounts, error } = await db
-    .from("star_sales")
-    .select("*")
-    .eq("customer_id", customer.id)
-    .eq("sale_type", "Installment")
-    .order("sale_date", { ascending: false });
-
-  if (error) {
-    list.textContent = "Account loading failed: " + error.message;
-    return;
-  }
-
-  window.recoveryCustomerAccounts = accounts;
-    if (window.recoverySelectedAccount) {
-    const refreshedAccount = accounts.find(
-      item => item.id === window.recoverySelectedAccount.id
-    );
-
-    if (refreshedAccount) {
-      window.recoverySelectedAccount = refreshedAccount;
-    }
-  }
-  list.innerHTML = "";
-
-  if (!accounts.length) {
-    list.textContent = "اس کسٹمر کا کوئی اکاؤنٹ نہیں ملا۔";
-    return;
-  }
-
-    const { data: paymentRecords, error: paymentRecordsError } = await db
-    .from("star_payments")
-    .select("id,sale_id,received_amount,is_reversed,receipt_number,payment_date,payment_method,remarks,payment_type,reversal_reason")
-    .in("sale_id", accounts.map(account => account.id));
-
-  if (paymentRecordsError) {
-    list.textContent = "Payment history loading failed: " + paymentRecordsError.message;
-    return;
-  }
-  let paymentEditLogs = [];
-
-  if (currentRole === "super_admin" && paymentRecords?.length) {
-    const { data: logs, error: logsError } = await db
-      .from("star_payment_edit_log")
-      .select("payment_id,action_type,old_data,new_data,reason,performed_at")
-      .in("payment_id", paymentRecords.map(payment => payment.id))
-      .order("performed_at", { ascending: false });
-
-    if (logsError) {
-      list.textContent = "Payment audit history failed: " + logsError.message;
-      return;
-    }
-
-    paymentEditLogs = logs || [];
-  }
-  const paidAmountBySale = {};
-
-  (paymentRecords || []).forEach(payment => {
-    if (
-      payment.payment_type !== "Installment" ||
-      payment.is_reversed
-    ) return;
-
-    paidAmountBySale[payment.sale_id] =
-      (paidAmountBySale[payment.sale_id] || 0) +
-      Number(payment.received_amount || 0);
-  });
-
-  accounts.forEach((account, index) => {
-    const accountNo =
-      account.account_number ||
-      account.account_no ||
-      account.account_code ||
-      account.id;
-
-    const totalAmount = Number(account.total_amount || 0);
-    const balance = Number(account.remaining_balance || 0);
-    const monthly = Number(
-      account.monthly_installment ||
-      account.installment_amount ||
-      0
-    );
-
-    const total = Number(
-      account.total_installments ||
-      account.installment_count ||
-      account.duration ||
-      0
-    );
-
-    const paidAmount = paidAmountBySale[account.id] || 0;
-
-const paid = monthly > 0
-  ? Math.min(total, Math.floor(paidAmount / monthly))
-  : Number(account.paid_installments || 0);
-
-const remaining = Math.max(0, total - paid);
-    const card = document.createElement("div");
-    card.className = "card";
-    card.style.marginTop = "12px";
-
-    const info = document.createElement("div");
-
-    const rows = [
-      ["Account Number", accountNo],
-      ["Sale Date", account.sale_date || "-"],
-      ["Total Amount", "Rs " + totalAmount.toLocaleString("en-PK")],
-      ["Monthly Installment", "Rs " + monthly.toLocaleString("en-PK")],
-      ["Total Installments", total || "Not available"],
-      ["Paid Installments", total ? paid : "Not available"],
-      ["Remaining Installments", total ? remaining : "Not available"],
-      ["Remaining Balance", "Rs " + balance.toLocaleString("en-PK")],
-      ["Account Status", account.sale_status || "-"]
-    ];
-
-    rows.forEach(([label, value]) => {
-      const row = document.createElement("p");
-      row.style.margin = "7px 0";
-      row.textContent = label + ": " + value;
-      info.appendChild(row);
-    });
-
-    const select = document.createElement("button");
-    select.type = "button";
-    select.textContent = "SELECT THIS ACCOUNT";
-
-    select.onclick = function () {
-      window.recoverySelectedAccount = account;
-
-      document.getElementById("recAccount").textContent = accountNo;
-      document.getElementById("recBalance").textContent =
-        "Rs " + balance.toLocaleString("en-PK");
-
-      document.getElementById("recTotalInst").textContent =
-        total || "Not available";
-
-      document.getElementById("recRemainingInst").textContent =
-        total ? remaining : "Not available";
-
-      document.getElementById("recMonthStatus").textContent =
-        "Next Due Date: " + (account.next_due_date || "Not available");
-
-      document.getElementById("recoveryAmount").value = "";
-    clearStarFormDraft("recovery");
-
-      document.getElementById("recoveryMessage").textContent =
-        "Account selected. Payment entry is the next step.";
-    };
-        if (currentRole === "super_admin" && account.sale_status === "Active") {
-      const editBtn = document.createElement("button");
-      editBtn.type = "button";
-      editBtn.textContent = "EDIT ACCOUNT";
-      editBtn.style.background = "#147a55";
-      editBtn.style.marginTop = "10px";
-
-      editBtn.onclick = function () {
-        openEditStarAccount(account);
-      };
-
-      card.appendChild(editBtn);
-    }
-    if (currentRole === "super_admin" && account.sale_status === "Active") {
-      const cancelBtn = document.createElement("button");
-      cancelBtn.type = "button";
-      cancelBtn.textContent = "CANCEL ACCOUNT";
-      cancelBtn.style.background = "#b42318";
-      cancelBtn.style.marginTop = "10px";
-
-      cancelBtn.onclick = async function () {
-        const reason = prompt("Account cancel karne ki wajah likhein:");
-        if (!reason || !reason.trim()) return;
-
-        if (!confirm("Kya aap waqai ye account cancel karna chahte hain?")) return;
-
-        cancelBtn.disabled = true;
-        cancelBtn.textContent = "CANCELLING...";
-
-        const { data, error } = await db.rpc("cancel_star_sale", {
-          p_sale_id: account.id,
-          p_reason: reason.trim()
-        });
-
-        if (error) {
-          alert("Cancellation failed: " + error.message);
-          cancelBtn.disabled = false;
-          cancelBtn.textContent = "CANCEL ACCOUNT";
-          return;
-        }
-
-        alert("Account successfully cancelled.");
-        await loadRecoveryAccounts(customer);
-      };
-
-      card.appendChild(cancelBtn);
-    }
-        const historyTitle = document.createElement("h4");
-    historyTitle.textContent = "PAYMENT HISTORY";
-    historyTitle.style.marginTop = "15px";
-    card.appendChild(historyTitle);
-
-    const accountPayments = (paymentRecords || [])
-      .filter(payment => payment.sale_id === account.id)
-      .sort((a, b) => Number(b.receipt_number) - Number(a.receipt_number));
-
-    if (accountPayments.length === 0) {
-      const noPayments = document.createElement("p");
-      noPayments.textContent = "No payment history found.";
-      card.appendChild(noPayments);
-    }
-
-    accountPayments.forEach(payment => {
-      const paymentRow = document.createElement("div");
-      paymentRow.style.borderTop = "1px solid #ddd";
-      paymentRow.style.padding = "9px 0";
-
-      const paymentInfo = document.createElement("p");
-      paymentInfo.textContent =
-        "Receipt: " + payment.receipt_number +
-        " | " + payment.payment_type +
-        " | Rs " + Number(payment.received_amount || 0).toLocaleString("en-PK") +
-        " | " + (payment.payment_date || "-") +
-        " | " + (payment.is_reversed ? "REVERSED" : "ACTIVE");
-
-      if (payment.is_reversed) {
-        paymentInfo.style.color = "#b42318";
-      }
-
-      paymentRow.appendChild(paymentInfo);
-      const paymentDetails = document.createElement("p");
-      paymentDetails.style.fontSize = "13px";
-      paymentDetails.style.margin = "5px 0";
-      paymentDetails.textContent =
-        "Method: " + (payment.payment_method || "-") +
-        " | Remarks: " + (payment.remarks || "-");
-
-      paymentRow.appendChild(paymentDetails);
-
-      if (payment.is_reversed && payment.reversal_reason) {
-        const reverseReason = document.createElement("p");
-        reverseReason.textContent =
-          "Reverse Reason: " + payment.reversal_reason;
-        reverseReason.style.color = "#b42318";
-        reverseReason.style.fontWeight = "bold";
-        paymentRow.appendChild(reverseReason);
-      }
-            if (currentRole === "super_admin") {
-        const paymentLogs = paymentEditLogs.filter(
-          log => log.payment_id === payment.id
-        );
-
-        paymentLogs.forEach(log => {
-          const auditBox = document.createElement("div");
-          auditBox.style.background = "#f1f1f1";
-          auditBox.style.padding = "8px";
-          auditBox.style.marginTop = "6px";
-          auditBox.style.borderRadius = "6px";
-
-          const auditTitle = document.createElement("strong");
-                    auditTitle.textContent =
-            log.action_type === "REVERSE"
-              ? "PAYMENT REVERSAL HISTORY"
-              : "PAYMENT EDIT HISTORY";
-          auditBox.appendChild(auditTitle);
-
-          const reasonInfo = document.createElement("p");
-          reasonInfo.textContent = "Reason: " + (log.reason || "-");
-          auditBox.appendChild(reasonInfo);
-
-          const oldInfo = document.createElement("p");
-          oldInfo.textContent =
-            "Old: " + JSON.stringify(log.old_data || {});
-          auditBox.appendChild(oldInfo);
-
-          const newInfo = document.createElement("p");
-          newInfo.textContent =
-            "New: " + JSON.stringify(log.new_data || {});
-          auditBox.appendChild(newInfo);
-
-          const auditDate = document.createElement("p");
-          auditDate.textContent =
-            "Edited: " + new Date(log.performed_at).toLocaleString();
-          auditBox.appendChild(auditDate);
-
-          paymentRow.appendChild(auditBox);
-        });
-      }
-      if (currentRole === "super_admin" && !payment.is_reversed) {
-            const editBtn = document.createElement("button");
-        editBtn.type = "button";
-        editBtn.textContent = "EDIT PAYMENT";
-        editBtn.style.background = "#147a55";
-
-        editBtn.onclick = async function () {
-          const newDate = prompt(
-            "Payment date (YYYY-MM-DD):",
-            payment.payment_date || ""
-          );
-          if (!newDate) return;
-
-          const newMethod = prompt(
-            "Payment method:",
-            payment.payment_method || ""
-          );
-          if (!newMethod || !newMethod.trim()) return;
-
-          const newRemarks = prompt(
-            "Remarks:",
-            payment.remarks || ""
-          );
-          if (newRemarks === null) return;
-
-          editBtn.disabled = true;
-          editBtn.textContent = "UPDATING...";
-
-          const { error } = await db.rpc("edit_star_payment_details", {
-            p_payment_id: payment.id,
-            p_payment_date: newDate,
-            p_payment_method: newMethod.trim(),
-            p_remarks: newRemarks.trim()
-          });
-
-          if (error) {
-            alert("Payment edit failed: " + error.message);
-            editBtn.disabled = false;
-            editBtn.textContent = "EDIT PAYMENT";
-            return;
-          }
-
-          alert("Payment details updated successfully.");
-          await loadRecoveryAccounts(customer);
-        };
-
-        paymentRow.appendChild(editBtn);
-        const reverseBtn = document.createElement("button");
-        reverseBtn.type = "button";
-        reverseBtn.textContent = "REVERSE PAYMENT";
-        reverseBtn.style.background = "#b42318";
-
-        reverseBtn.onclick = async function () {
-          const reason = prompt("Payment reverse karne ki wajah likhein:");
-          if (!reason || !reason.trim()) return;
-
-          if (!confirm("Kya aap waqai ye payment reverse karna chahte hain?")) return;
-
-          reverseBtn.disabled = true;
-          reverseBtn.textContent = "REVERSING...";
-
-          const { error } = await db.rpc("reverse_star_payment", {
-            p_payment_id: payment.id,
-            p_reason: reason.trim()
-          });
-
-          if (error) {
-            alert("Payment reverse failed: " + error.message);
-            reverseBtn.disabled = false;
-            reverseBtn.textContent = "REVERSE PAYMENT";
-            return;
-          }
-
-          alert("Payment successfully reversed.");
-          await loadRecoveryAccounts(customer);
-        };
-
-        paymentRow.appendChild(reverseBtn);
-      }
-
-      card.appendChild(paymentRow);
-    });
-    card.appendChild(info);
-    card.appendChild(select);
-    list.appendChild(card);
-  });
+async function loadRecoveryAccounts(customer){
+ const list=document.getElementById("recAccountsList");if(!list)return;
+ list.textContent="Loading installment accounts...";
+ const {data:accounts,error}=await db.from("star_sales").select("*").eq("customer_id",customer.id).eq("sale_type","Installment").eq("delivery_status","Delivered").order("sale_date",{ascending:false});
+ if(error){list.textContent="Account loading failed: "+error.message;return;}
+ window.recoveryCustomerAccounts=accounts||[];window.recoverySelectedAccount=null;
+ document.getElementById("recoveryPaymentForm").style.display="none";document.getElementById("recoveryAccountDetails").style.display="none";list.innerHTML="";
+ if(!accounts?.length){list.textContent="اس کسٹمر کا کوئی Delivered Installment Account نہیں ملا۔";return;}
+ const heading=document.createElement("h4");heading.textContent="SELECT ACCOUNT NUMBER";list.appendChild(heading);
+ accounts.forEach(account=>{
+  const btn=document.createElement("button");btn.type="button";btn.style.margin="5px 0";btn.textContent="ACCOUNT # "+String(account.account_number||"—").padStart(4,"0");
+  btn.onclick=async()=>{
+   window.recoverySelectedAccount=account;const details=document.getElementById("recoveryAccountDetails");details.style.display="block";
+   const money=v=>"Rs "+Number(v||0).toLocaleString("en-PK");
+   document.getElementById("recName").textContent=customer.full_name||"-";document.getElementById("recFather").textContent=customer.father_name||"-";
+   document.getElementById("recCnic").textContent=customer.cnic||"-";document.getElementById("recMobile1").textContent=customer.mobile_1||"-";document.getElementById("recMobile2").textContent=customer.mobile_2||"-";document.getElementById("recCode").textContent=customer.customer_code||"-";
+   document.getElementById("recAddress").textContent=customer.home_address||"-";document.getElementById("recOfficialAddress").textContent=customer.official_address||"-";
+   document.getElementById("recAccount").textContent=String(account.account_number||"—").padStart(4,"0");document.getElementById("recBalance").textContent=money(account.remaining_balance);
+   const monthly=Number(account.monthly_installment||0),balance=Number(account.remaining_balance||0);
+   document.getElementById("recTotalInst").textContent=account.total_installments||"-";document.getElementById("recRemainingInst").textContent=monthly>0?Math.ceil(balance/monthly):"-";
+   document.getElementById("recMonthStatus").textContent="Next Due Date: "+(account.next_due_date||"Not available");
+   const photo=document.getElementById("recPhoto");photo.style.display="none";photo.removeAttribute("src");
+   if(customer.photo_url){try{let url=customer.photo_url;if(!/^https?:\/\//i.test(url)){const signed=await db.storage.from("star-customer-photos").createSignedUrl(url,3600);if(signed.error)throw signed.error;url=signed.data?.signedUrl||"";}if(url){photo.src=url;photo.style.display="block";}}catch(e){console.warn("Collection customer photo:",e.message);}}
+   document.getElementById("recoveryPaymentForm").style.display="block";document.getElementById("recoveryMessage").textContent="اکاؤنٹ منتخب ہوگیا۔ اب صرف قسط وصول کریں۔";document.getElementById("recoveryAmount").value="";
+   details.scrollIntoView({behavior:"smooth",block:"start"});
+  };list.appendChild(btn);
+ });
 }
-
 async function loadRecoveryEmployees() {
   const select = document.getElementById("recoveryEmployee");
   if (!select) return;
@@ -5035,131 +4683,35 @@ async function loadRecoveryEmployees() {
     select.appendChild(option);
   });
 }
-async function searchRecoveryCustomer() {
-  const q = document.getElementById("recoverySearch").value.trim();
-  const results = document.getElementById("recoverySearchResults");
-
-  if (!q) {
-    results.textContent = "نام، شناختی کارڈ یا موبائل نمبر درج کریں۔";
-    return;
+async function searchRecoveryCustomer(){
+ const q=document.getElementById("recoverySearch").value.trim(),results=document.getElementById("recoverySearchResults");
+ if(!q){results.textContent="نام، شناختی کارڈ یا موبائل نمبر درج کریں۔";return;}
+ results.textContent="تلاش جاری ہے...";
+ const fields="id,customer_code,full_name,father_name,cnic,mobile_1,mobile_2,home_address,official_address,photo_url";
+ try{
+  const columns=["full_name","cnic","mobile_1","mobile_2"];
+  const searches=await Promise.all(columns.map(column=>db.from("star_customers").select(fields).ilike(column,"%"+q+"%").limit(20)));
+  const failed=searches.find(x=>x.error);if(failed)throw failed.error;
+  const customers=[],seen=new Set();searches.forEach(x=>(x.data||[]).forEach(c=>{if(!seen.has(c.id)){seen.add(c.id);customers.push(c);}}));
+  if(/^\d+$/.test(q)){
+   const {data:sales,error}=await db.from("star_sales").select("customer_id").eq("account_number",q).eq("sale_type","Installment").eq("delivery_status","Delivered");if(error)throw error;
+   const ids=[...new Set((sales||[]).map(x=>x.customer_id).filter(Boolean))].filter(id=>!seen.has(id));
+   if(ids.length){const {data,error}=await db.from("star_customers").select(fields).in("id",ids);if(error)throw error;(data||[]).forEach(c=>{seen.add(c.id);customers.push(c);});}
   }
-
-  results.textContent = "تلاش جاری ہے...";
-
-  
-  const columns = ["full_name", "cnic", "mobile_1", "mobile_2"];
-
-  const searches = await Promise.all(
-    columns.map(column =>
-      db.from("star_customers")
-        .select("id,customer_code,full_name,father_name,cnic,mobile_1,mobile_2,home_address")
-        .ilike(column, "%" + q + "%")
-        .limit(20)
-    )
-  );
-
-  // Account number search
-  let accountCustomers = { data: [], error: null };
-
-  if (/^\d+$/.test(q)) {
-    const accountSearch = await db
-      .from("star_sales")
-      .select("customer_id")
-      .eq("account_number", q).eq("sale_type", "Installment");
-
-    if (accountSearch.error) {
-      results.textContent = "Account search failed: " + accountSearch.error.message;
-      return;
-    }
-
-    const customerIds = [...new Set(
-      (accountSearch.data || []).map(item => item.customer_id)
-    )];
-
-    if (customerIds.length) {
-      accountCustomers = await db
-        .from("star_customers")
-        .select("id,customer_code,full_name,father_name,cnic,mobile_1,mobile_2,home_address")
-        .in("id", customerIds);
-    }
-  }
-
-  searches.push(accountCustomers);
-
-
-  const error = searches.find(result => result.error);
-
-  if (error) {
-    results.textContent = "Search failed: " + error.error.message;
-    return;
-  }
-
-  const customers = [];
-  const seen = new Set();
-
-  searches.forEach(result => {
-    (result.data || []).forEach(customer => {
-      if (!seen.has(customer.customer_code)) {
-        seen.add(customer.customer_code);
-        customers.push(customer);
-      }
-    });
+  window.recoverySearchCustomers=customers;results.innerHTML="";
+  if(!customers.length){results.textContent="کوئی کسٹمر نہیں ملا۔";return;}
+  customers.forEach(customer=>{
+   const card=document.createElement("div");card.className="card";card.style.marginTop="8px";
+   const info=document.createElement("p");info.textContent="نام: "+(customer.full_name||"-")+" | والد: "+(customer.father_name||"-")+" | CNIC: "+(customer.cnic||"-")+" | موبائل: "+(customer.mobile_1||"-");
+   const btn=document.createElement("button");btn.type="button";btn.textContent="SELECT CUSTOMER";
+   btn.onclick=()=>{window.recoverySelectedCustomer=customer;document.getElementById("recoveryAccountDetails").style.display="none";document.getElementById("recoveryPaymentForm").style.display="none";
+    document.getElementById("recName").textContent=customer.full_name||"-";document.getElementById("recFather").textContent=customer.father_name||"-";document.getElementById("recCnic").textContent=customer.cnic||"-";document.getElementById("recMobile1").textContent=customer.mobile_1||"-";document.getElementById("recMobile2").textContent=customer.mobile_2||"-";document.getElementById("recCode").textContent=customer.customer_code||"-";document.getElementById("recAddress").textContent=customer.home_address||"-";document.getElementById("recOfficialAddress").textContent=customer.official_address||"-";
+    document.getElementById("recAccountsList").textContent="Loading account numbers...";loadRecoveryAccounts(customer);loadRecoveryEmployees();
+    const d=new Date();document.getElementById("recoveryDate").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+   };card.append(info,btn);results.appendChild(card);
   });
-
-  window.recoverySearchCustomers = customers;
-  results.innerHTML = "";
-
-  if (!customers.length) {
-    results.textContent = "کوئی کسٹمر نہیں ملا۔";
-    return;
-  }
-
-  customers.forEach((customer, index) => {
-    const card = document.createElement("div");
-    card.className = "card";
-
-    const details = document.createElement("p");
-    details.textContent =
-      "نام: " + customer.full_name +
-      " | CNIC: " + (customer.cnic || "-") +
-      " | موبائل: " + (customer.mobile_1 || "-") +
-      " | دوسرا موبائل: " + (customer.mobile_2 || "-");
-
-    const selectButton = document.createElement("button");
-    selectButton.type = "button";
-    selectButton.textContent = "SELECT CUSTOMER";
-    
-selectButton.onclick = function () {
-  window.recoverySelectedCustomer = customer;
-
-  document.getElementById("recName").textContent = customer.full_name || "-";
-  document.getElementById("recFather").textContent = customer.father_name || "-";
-  document.getElementById("recCnic").textContent = customer.cnic || "-";
-  document.getElementById("recMobile1").textContent = customer.mobile_1 || "-";
-  document.getElementById("recMobile2").textContent = customer.mobile_2 || "-";
-  document.getElementById("recCode").textContent = customer.customer_code || "-";
-  document.getElementById("recAddress").textContent = customer.home_address || "-";
-
-  document.getElementById("recoveryPaymentForm").style.display = "block";
-  loadRecoveryEmployees();
-
-const today = new Date();
-document.getElementById("recoveryDate").value =
-  today.getFullYear() + "-" +
-  String(today.getMonth() + 1).padStart(2, "0") + "-" +
-  String(today.getDate()).padStart(2, "0");
-  loadRecoveryAccounts(customer);
-  results.textContent = "کسٹمر منتخب ہو گیا۔";
-};
-
-
-    card.appendChild(details);
-    card.appendChild(selectButton);
-    results.appendChild(card);
-  });
+ }catch(e){results.textContent="Search failed: "+(e.message||String(e));}
 }
-
-
 async function saveRecoveryPayment() {
   let receiptPrintWindow = null;
   const account = window.recoverySelectedAccount;
