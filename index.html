@@ -4265,19 +4265,19 @@ async function searchVPN(){
     const record={id:s.id,branch:s.location||s.branch_name||"-",account:s.account_number||"-",name,cnic,mobile:s.customer_mobile||person.mobile_1||"-",product,installment,balance:s.remaining_balance};
     const tr=document.createElement("tr");
     if(blocked.has(String(kind==="customer"?person.cnic:person.cnic||"").replace(/\\D/g,"")))tr.style.background="#fff0f0";
-    tr.innerHTML='<td>'+esc(record.branch)+'</td><td>'+esc(record.account)+'</td><td>'+esc(record.name)+'<br><small>CNIC: '+esc(record.cnic)+'</small></td><td>'+esc(product)+'</td><td>'+esc(money(installment))+'</td><td>'+esc(money(record.balance))+'</td><td></td><td></td>';
-    const print=document.createElement("button");print.type="button";print.textContent="PRINT";print.onclick=()=>printVPNLedger(s.id);tr.children[6].appendChild(print);
+    tr.innerHTML='<td>'+esc(record.branch)+'</td><td>'+esc(record.account)+'</td><td>'+esc(record.name)+'<br><small>CNIC: '+esc(record.cnic)+'</small></td><td>'+esc(product)+'</td><td>'+esc(record.mobile)+'</td><td>'+esc(money(installment))+'</td><td>'+esc(money(record.balance))+'</td><td></td><td></td>';
+    const print=document.createElement("button");print.type="button";print.textContent="PRINT";print.onclick=()=>printVPNLedger(s.id);tr.children[7].appendChild(print);
     const cb=document.createElement("input");cb.type="checkbox";cb.dataset.vpnSale=s.id;cb.dataset.vpnKey=kind+":"+person.id+":"+s.id;cb.dataset.vpnRecord=encodeURIComponent(JSON.stringify(record));
     cb.checked=!!window.vpnSelectedAccounts[cb.dataset.vpnKey];
     cb.onchange=()=>{if(cb.checked)window.vpnSelectedAccounts[cb.dataset.vpnKey]=record;else delete window.vpnSelectedAccounts[cb.dataset.vpnKey];vpnUpdateSelectedCount();};
-    tr.children[7].appendChild(cb);tbody.appendChild(tr);
+    tr.children[8].appendChild(cb);tbody.appendChild(tr);
    }));
    return count;
   };
   const cc=addRows(customers,customerBox,"customer"),gc=addRows(guarantors,guarantorBox,"guarantor");
   document.getElementById("vpnCustomerCount").textContent="Customer Accounts: "+cc;
   document.getElementById("vpnGuarantorCount").textContent="Guarantor Accounts: "+gc;
-  if(!cc&&selectOption!=="guarantor")customerBox.innerHTML='<tr><td colspan="8">No delivered installment customer record found.</td></tr>';
+  if(!cc&&selectOption!=="guarantor")customerBox.innerHTML='<tr><td colspan="9">No delivered installment customer record found.</td></tr>';
   if(!gc&&selectOption!=="customer")guarantorBox.innerHTML='<tr><td colspan="8">No delivered installment guarantor record found.</td></tr>';
   msg.textContent="Search completed. Only delivered Installment Sale accounts are shown.";
  }catch(e){msg.textContent="VPN Search Error: "+(e.message||e);}
