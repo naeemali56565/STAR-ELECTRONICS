@@ -3452,7 +3452,7 @@ async function loadEditableSale(saleId){
    (guarantors.length?"<h3>Guarantor Information</h3>"+guarantors.map((g,i)=>"<div class='card' data-guarantor='"+g.id+"'><b>Guarantor "+(i+1)+"</b><div class='stock-entry-grid'>"+field("gName"+i,"Name",g.full_name)+field("gFather"+i,"Father Name",g.father_name)+field("gCnic"+i,"CNIC",g.cnic)+field("gMobile"+i,"Mobile 1",g.mobile_1)+field("gMobile2"+i,"Mobile 2",g.mobile_2)+field("gOfficial"+i,"Official Mobile",g.official_mobile)+field("gAddress"+i,"Home Address",g.home_address)+field("gOfficialAddress"+i,"Official Address",g.official_address)+field("gOccupation"+i,"Occupation",g.occupation)+field("gIncome"+i,"Monthly Income",g.monthly_income,"number")+field("gRelation"+i,"Relation",g.relation)+field("gPhoto"+i,"Photo URL",g.photo_url)+"</div></div>").join(""):"")+
    "<h3>Staff / Sale Details</h3><div class='stock-entry-grid'>"+
    employee("esSeller","Sales Person",sale.seller_id)+employee("esMarketing","Marketing Person",sale.marketing_officer_id)+employee("esInquiry","Inquiry Person",sale.inquiry_person_id)+employee("esRecovery","Recovery Person",sale.recovery_person_id)+employee("esDelivery","Delivery Person",sale.delivery_person_id)+
-   field("esDate","Sale Date",sale.sale_date,"date")+(sale.sale_type==="Installment"?field("esDueDay","Due Day (1-25)",sale.installment_due_day,"number"):"")+
+   field("esDate","Sale Date",sale.sale_date,"date")+(sale.sale_type==="Installment"?field("esDueDay","Due Day (1-25)",sale.installment_due_day,"number")+field("esAdvance","Advance Amount",sale.advance_amount,"number")+field("esTotalInstallments","Installment Duration (1-24 months)",sale.total_installments,"number")+field("esInstallmentStart","First Installment Date",sale.installment_start_date,"date"):"")+
    (sale.sale_type==="Cash"?field("esCashTotal","Correct Cash Sale Total (Rs)",sale.total_amount,"number"):"")+
    field("esRemarks","Remarks",sale.remarks)+"</div>"+
    "<h3>PRODUCTS / MODELS / PRICES / SERIAL NUMBERS</h3><p>ہر پروڈکٹ کی لائن میں ماڈل، مقدار، قیمت اور اسی برانچ کے دستیاب یا اسی سیل کے محفوظ/فروخت شدہ سیریل منتخب کریں۔</p>"+
@@ -3478,8 +3478,15 @@ async function saveEditableSale(){
  changes.sale_date=val("esDate");changes.remarks=val("esRemarks");
  changes.seller_id=val("esSeller");changes.marketing_officer_id=val("esMarketing");
  changes.inquiry_person_id=val("esInquiry");changes.recovery_person_id=val("esRecovery");changes.delivery_person_id=val("esDelivery");
- if(sale.sale_type==="Installment"){const d=Number(val("esDueDay"));if(!Number.isInteger(d)||d<1||d>25){alert("Due Day 1 سے 25 کے درمیان ہونا چاہیے۔");return;}changes.due_day=d;}
- if(sale.sale_type==="Cash"){const amount=Number(val("esCashTotal"));if(!Number.isFinite(amount)||amount<=0){alert("Cash sale total درست درج کریں۔");return;}changes.cash_total=amount;}
+ if(sale.sale_type==="Installment"){
+  const d=Number(val("esDueDay")),a=Number(val("esAdvance")),n=Number(val("esTotalInstallments"));
+  if(!Number.isInteger(d)||d<1||d>25){alert("Due Day 1 سے 25 کے درمیان ہونا چاہیے۔");return;}
+  if(!Number.isFinite(a)||a<0){alert("Advance amount درست درج کریں۔");return;}
+  if(!Number.isInteger(n)||n<1||n>24){alert("Installment duration 1 سے 24 ماہ کے درمیان ہونی چاہیے۔");return;}
+  if(!val("esInstallmentStart")){alert("First installment date منتخب کریں۔");return;}
+  changes.due_day=d;changes.advance_amount=a;changes.total_installments=n;changes.installment_start_date=val("esInstallmentStart");
+ }
+ if(sale.sale_type==="Cash"){const amount=Number(val("esCashTotal"));if(!Number.isFinite(amount)||amount<=0){alert("Cash sale total درست درج کریں۔");return;}}
  const gids=JSON.parse(box.dataset.guarantorIds||"[]");
  if(gids.length)changes.guarantors=gids.map((id,i)=>({id,full_name:val("gName"+i).trim(),father_name:val("gFather"+i).trim(),cnic:val("gCnic"+i).trim(),mobile_1:val("gMobile"+i).trim(),mobile_2:val("gMobile2"+i).trim(),official_mobile:val("gOfficial"+i).trim(),home_address:val("gAddress"+i).trim(),official_address:val("gOfficialAddress"+i).trim(),occupation:val("gOccupation"+i).trim(),monthly_income:val("gIncome"+i),relation:val("gRelation"+i).trim(),photo_url:val("gPhoto"+i).trim()}));
  changes.items=(window.editSalesItems||[]).map((item,i)=>({
@@ -3492,6 +3499,10 @@ async function saveEditableSale(){
   serial_numbers:Array.from(document.getElementById("esItemSerials"+i)?.selectedOptions||[]).map(o=>o.value)
  }));
  if(changes.items.some(x=>!x.product_id||!Number.isInteger(x.quantity)||x.quantity<1)){alert("ہر پروڈکٹ کی درست Product اور Quantity منتخب کریں۔");return;}
+ if(sale.sale_type==="Cash"){
+  changes.cash_total=changes.items.reduce((sum,x)=>sum+(Number(x.cash_price)||0)*x.quantity,0);
+  if(changes.cash_total<=0){alert("Cash Sale کی درست قیمت درج کریں۔");return;}
+ }
 
  if(!confirm("کیا آپ تمام تبدیلیاں محفوظ کرنا چاہتے ہیں؟ پرانا اور نیا ریکارڈ Audit Log میں محفوظ ہوگا۔"))return;
  const role=await db.rpc("current_user_role");if(role.error||role.data!=="super_admin"){alert("صرف Super Admin تبدیلی محفوظ کر سکتا ہے۔");return;}
