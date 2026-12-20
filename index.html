@@ -3487,18 +3487,18 @@ async function saveEditableSale(){
   if(!val("esInstallmentStart")){alert("First installment date منتخب کریں۔");return;}
   changes.due_day=d;changes.advance_amount=a;changes.total_installments=n;changes.installment_start_date=val("esInstallmentStart");
  }
- if(sale.sale_type==="Cash"){const amount=Number(val("esCashTotal"));if(!Number.isFinite(amount)||amount<=0){alert("Cash sale total درست درج کریں۔");return;}}
+
  const gids=JSON.parse(box.dataset.guarantorIds||"[]");
  if(gids.length)changes.guarantors=gids.map((id,i)=>({id,full_name:val("gName"+i).trim(),father_name:val("gFather"+i).trim(),cnic:val("gCnic"+i).trim(),mobile_1:val("gMobile"+i).trim(),mobile_2:val("gMobile2"+i).trim(),official_mobile:val("gOfficial"+i).trim(),home_address:val("gAddress"+i).trim(),official_address:val("gOfficialAddress"+i).trim(),occupation:val("gOccupation"+i).trim(),monthly_income:val("gIncome"+i),relation:val("gRelation"+i).trim(),photo_url:val("gPhoto"+i).trim()}));
- changes.items=(window.editSalesItems||[]).map((item,i)=>({
-  id:item.id,
-  product_id:val("esItemProduct"+i),
-  quantity:Number(val("esItemQty"+i)),
-  product_cost:val("esItemCost"+i),
-  cash_price:val("esItemCash"+i),
-  installment_price:val("esItemInstallment"+i),
-  serial_numbers:Array.from(document.getElementById("esItemSerials"+i)?.selectedOptions||[]).map(o=>o.value)
- }));
+ changes.items=(window.editSalesItems||[]).map((item,i)=>{
+  const selected=Array.from(document.getElementById("esItemSerials"+i)?.selectedOptions||[]).map(o=>o.value);
+  const original=(window.editSalesItemSerialLinks||[]).filter(x=>x.sale_item_id===item.id).map(x=>x.serial_number);
+  const sameSerials=selected.map(x=>x.toLowerCase()).sort().join("|")===original.map(x=>x.toLowerCase()).sort().join("|");
+  const next={id:item.id,product_id:val("esItemProduct"+i),quantity:Number(val("esItemQty"+i)),
+    product_cost:val("esItemCost"+i),cash_price:val("esItemCash"+i),installment_price:val("esItemInstallment"+i)};
+  if(!sameSerials || next.product_id!==item.product_id || next.quantity!==Number(item.quantity))next.serial_numbers=selected;
+  return next;
+ });
  if(changes.items.some(x=>!x.product_id||!Number.isInteger(x.quantity)||x.quantity<1)){alert("ہر پروڈکٹ کی درست Product اور Quantity منتخب کریں۔");return;}
  if(sale.sale_type==="Cash"){
   changes.cash_total=changes.items.reduce((sum,x)=>sum+(Number(x.cash_price)||0)*x.quantity,0);
