@@ -4336,6 +4336,7 @@ async function searchVPN(){
   window.vpnLastCustomerData=customers;window.vpnLastGuarantorData=guarantors;
   const esc=v=>String(v??"-").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=v=>Number(v||0).toLocaleString("en-PK");
+  const shortBranch=v=>({"dewanwala manawala":"DM","dewanwala":"DM","lahore":"LHR","gujranwala":"GRW","001":"DM","002":"GRW","003":"LHR"})[String(v||"").trim().toLowerCase()]||String(v||"-");
   const addRows=(list,tbody,kind)=>{
    let count=0;
    list.forEach(person=>(person.accounts||[]).forEach(s=>{
@@ -4344,7 +4345,7 @@ async function searchVPN(){
     const cnic=person.cnic||"-";
     const product=s.model||"-";
     const installment=s.monthly_installment;
-    const record={id:s.id,branch:s.location||s.branch_name||"-",account:s.account_number||"-",name,cnic,mobile:s.customer_mobile||person.mobile_1||"-",product,installment,balance:s.remaining_balance};
+    const record={id:s.id,branch:shortBranch(s.location||s.branch_name||"-"),account:s.account_number||"-",name,cnic,mobile:s.customer_mobile||person.mobile_1||"-",product,installment,balance:s.remaining_balance};
     const tr=document.createElement("tr");
     if(blocked.has(String(kind==="customer"?person.cnic:person.cnic||"").replace(/\\D/g,"")))tr.style.background="#fff0f0";
     tr.innerHTML='<td>'+esc(record.branch)+'</td><td>'+esc(record.account)+'</td><td>'+esc(record.name)+'<br><small>CNIC: '+esc(record.cnic)+'</small></td><td>'+esc(product)+'</td><td>'+esc(record.mobile)+'</td><td>'+esc(money(installment))+'</td><td>'+esc(money(record.balance))+'</td><td></td><td></td>';
