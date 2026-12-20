@@ -3529,7 +3529,33 @@ async function loadEditableSale(saleId){
    "<p style='color:#9a3412;background:#fff7ed;padding:10px;border-radius:8px'>CNIC change پر Block List کی پابندی بھی لاگو ہوگی۔ Cash amount بدلنے پر اسی Cash Sale کی اصل payment receipt amount بھی update ہوگی۔</p>"+
    "<button type='button' onclick='saveEditableSale()'>SAVE CORRECTIONS</button>";
   box.dataset.guarantorIds=JSON.stringify(guarantors.map(g=>g.id));
+  if(sale.sale_type==="Installment"){const panel=document.createElement("div");panel.id="installmentEditPaymentTools";panel.className="card";panel.innerHTML="<h3>INSTALLMENT PAYMENT EDIT / REVERSAL</h3><div id=\"installmentEditPaymentRows\">Loading payment history...</div>";box.appendChild(panel);loadEditableInstallmentPayments(sale);}
  }catch(e){box.textContent="Could not load sale: "+(e.message||String(e));}
+}
+async function loadEditableInstallmentPayments(sale){
+ const target=document.getElementById("installmentEditPaymentRows");if(!target||!sale)return;
+ try{
+  const {data:payments,error}=await db.from("star_payments").select("id,sale_id,received_amount,is_reversed,receipt_number,payment_date,payment_method,remarks,payment_type,reversal_reason").eq("sale_id",sale.id).order("receipt_number",{ascending:false});
+  if(error)throw error;
+  let logs=[];
+  if(payments?.length){const result=await db.from("star_payment_edit_log").select("payment_id,action_type,reason,performed_at").in("payment_id",payments.map(p=>p.id)).order("performed_at",{ascending:false});if(result.error)throw result.error;logs=result.data||[];}
+  target.innerHTML="";
+  if(!payments?.length){target.textContent="No payment records found.";return;}
+  payments.forEach(payment=>{
+   const row=document.createElement("div");row.style.cssText="border:1px solid #dbe4ee;border-radius:9px;padding:10px;margin:8px 0;background:#fff";
+   const info=document.createElement("p");info.textContent="Receipt # "+payment.receipt_number+" | "+payment.payment_type+" | Rs "+Number(payment.received_amount||0).toLocaleString("en-PK")+" | "+(payment.payment_date||"-")+" | "+(payment.payment_method||"-")+" | "+(payment.is_reversed?"REVERSED":"ACTIVE");if(payment.is_reversed)info.style.color="#b42318";row.appendChild(info);
+   if(payment.reversal_reason){const reason=document.createElement("p");reason.textContent="Reverse Reason: "+payment.reversal_reason;row.appendChild(reason);}
+   logs.filter(x=>x.payment_id===payment.id).forEach(log=>{const note=document.createElement("small");note.textContent=(log.action_type||"PAYMENT CHANGE")+" | "+(log.reason||"-")+" | "+(log.performed_at?new Date(log.performed_at).toLocaleString():"");row.appendChild(note);});
+   if(!payment.is_reversed){
+    const edit=document.createElement("button");edit.type="button";edit.textContent="EDIT PAYMENT DETAILS";edit.style.marginTop="8px";
+    edit.onclick=async()=>{const date=prompt("Payment date (YYYY-MM-DD):",payment.payment_date||"");if(!date)return;const method=prompt("Payment method:",payment.payment_method||"");if(!method?.trim())return;const remarks=prompt("Remarks:",payment.remarks||"");if(remarks===null)return;edit.disabled=true;const {error}=await db.rpc("edit_star_payment_details",{p_payment_id:payment.id,p_payment_date:date,p_payment_method:method.trim(),p_remarks:remarks.trim()});if(error){alert("Payment edit failed: "+error.message);edit.disabled=false;return;}await loadEditableInstallmentPayments(sale);};
+    const reverse=document.createElement("button");reverse.type="button";reverse.textContent="REVERSE PAYMENT";reverse.style.cssText="margin-top:8px;background:#b42318";
+    reverse.onclick=async()=>{const reason=prompt("Payment reverse karne ki wajah likhein:");if(!reason?.trim())return;if(!confirm("Kya aap waqai ye payment reverse karna chahte hain?"))return;reverse.disabled=true;const {error}=await db.rpc("reverse_star_payment",{p_payment_id:payment.id,p_reason:reason.trim()});if(error){alert("Payment reverse failed: "+error.message);reverse.disabled=false;return;}await loadEditableInstallmentPayments(sale);};
+    row.append(edit,reverse);
+   }
+   target.appendChild(row);
+  });
+ }catch(e){target.textContent="Payment history error: "+(e.message||String(e));}
 }
 async function saveEditableSale(){
  const sale=window.editSalesCurrentSale,box=document.getElementById("editSalesEditor");if(!sale)return;
