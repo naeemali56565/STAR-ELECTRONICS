@@ -3144,7 +3144,7 @@ function prepareModuleViews(id,content){
   add("💰 INSTALLMENT COLLECTION",collectionPanel);
  }else if(id==="vpnModule"){
   const main=content.querySelector(":scope > .card");
-  if(main){const nested=Array.from(main.children).filter(el=>el.classList.contains("card"));nested.forEach(el=>el.remove());add("🔎 SEARCH CUSTOMER / GUARANTOR",main);nested.forEach((el,i)=>{content.appendChild(el);add(i===0?"👤 CUSTOMER HISTORY":"🤝 GUARANTOR HISTORY",el);});}
+  if(main){add("🔎 CUSTOMER & GUARANTOR SEARCH",main);}
  }else if(id==="productsModule"){
   const card=content.querySelector(":scope > .card");if(card){
    makeHeadingViews(card,"h4","products");
