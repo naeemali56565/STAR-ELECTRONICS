@@ -4617,6 +4617,34 @@ async function printVPNLedger(saleId, outputMode="print"){
         }
         return;
       }
+      if(outputMode !== "pdf"){
+        try {
+          const loadScript = src => new Promise((resolve,reject)=>{
+            const existing = document.querySelector('script[src="'+src+'"]');
+            if(existing) { if(existing.dataset.loaded==="1") return resolve(); existing.addEventListener("load",resolve,{once:true}); existing.addEventListener("error",reject,{once:true}); return; }
+            const script=document.createElement("script"); script.src=src; script.async=true;
+            script.onload=()=>{script.dataset.loaded="1";resolve();}; script.onerror=()=>reject(new Error("Print renderer could not be loaded."));
+            document.head.appendChild(script);
+          });
+          await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+          if(!window.html2canvas) throw new Error("Print renderer is unavailable.");
+          const sheet=w.document.querySelector(".sheet");
+          const canvas=await window.html2canvas(sheet,{scale:1.5,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:sheet.scrollWidth,windowHeight:sheet.scrollHeight,onclone:(clonedDoc)=>{const m=clonedDoc.querySelector(".company-masthead"),g=clonedDoc.querySelector(".company-gold-rule");if(m){m.style.display="block";m.style.visibility="visible";}if(g){g.style.display="block";g.style.visibility="visible";g.style.background="#c59a38";g.style.height="3px";}}});
+          const imageUrl=canvas.toDataURL("image/png");
+          w.document.open();
+          w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Customer Account Statement</title><style>@page{size:A4 portrait;margin:9mm}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;background:#fff}.capture{display:block;width:192mm;max-width:100%;height:auto;margin:0 auto;print-color-adjust:exact;-webkit-print-color-adjust:exact}@media screen{body{padding:9mm}}</style></head><body><img class="capture" src="'+imageUrl+'" alt="Customer Account Statement"></body></html>');
+          w.document.close();
+          const printImage=w.document.querySelector(".capture");
+          if(printImage && !printImage.complete) await new Promise(resolve=>{printImage.onload=resolve;printImage.onerror=resolve;});
+          w.focus();
+          w.print();
+          return;
+        } catch(printRenderError) {
+          console.error("Statement print rendering failed:",printRenderError);
+          w.document.body.innerHTML="<p style='font-family:Arial;padding:20px;color:#b42318'>Print could not be prepared: "+safe(printRenderError.message||printRenderError)+"</p>";
+          return;
+        }
+      }
       try { w.focus(); w.print(); }
       catch(printError) { console.error("VPN statement print error:",printError); alert("Print window is ready. Please use Chrome menu > Print."); }
     };
