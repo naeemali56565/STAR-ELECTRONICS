@@ -183,6 +183,23 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 .new-sale-workspace .module-workspace-content>*{width:100%;max-width:100%}
 @media(max-width:600px){.new-sale-workspace .new-sale-menu{padding:9px;gap:8px}.new-sale-workspace .new-sale-menu button{font-size:12px;padding:10px 6px}}
 .star-sale-draft-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:8px 0 14px;border:1px solid #b7e4c7;border-radius:10px;background:#effaf3;color:#17633b;font-size:13px;font-weight:600}.star-sale-draft-status .draft-dot{width:9px;height:9px;border-radius:50%;background:#16834a;display:inline-block}
+
+/* VPN Customer / Guarantor report */
+.vpn-search-grid{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:12px;align-items:end;margin:12px 0}
+.vpn-search-grid label{display:block;font-weight:800;margin:5px 0}
+.vpn-search-grid input,.vpn-search-grid select{width:100%;margin:0;min-height:47px}
+.vpn-search-button{min-height:48px;background:linear-gradient(135deg,#12664b,#1c9668);font-weight:900}
+.vpn-report-message{margin-top:10px;font-weight:700;color:#345}
+.vpn-results-section{margin-top:14px}
+.vpn-report-row{border:1px solid #dbe5e2;border-radius:12px;padding:12px;margin:10px 0;background:#fbfdfc}
+.vpn-report-row h4{margin:0 0 10px;color:#145b42;font-size:15px}
+.vpn-report-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.vpn-report-field{background:#f0f5f2;border:1px solid #e0e9e4;border-radius:8px;padding:8px;min-width:0;overflow-wrap:anywhere}
+.vpn-report-field small{display:block;color:#61756b;font-size:10px;font-weight:800;text-transform:uppercase}
+.vpn-report-field strong{display:block;color:#183c2d;font-size:13px;margin-top:3px;overflow-wrap:anywhere}
+.vpn-report-row button{margin-top:10px;max-width:180px}
+@media(max-width:700px){.vpn-search-grid{grid-template-columns:1fr}.vpn-report-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.vpn-report-row{padding:9px}}
+
 </style>
 </head>
 <body>
@@ -652,41 +669,48 @@ FORGOT PASSWORD?
   
 <!-- VPN SEARCH MODULE -->
 <div id="vpnModule" style="display:none;">
-
-  <div class="card">
-    <h3>🔎 VPN Search – Customer & Guarantor History</h3>
-
-    <label>Search Customer / Guarantor</label>
-    <input
-      type="text"
-      id="vpnSearchInput"
-      placeholder="Enter CNIC, Mobile, Name or Address">
-
-    <button type="button" onclick="searchVPN()">
-      SEARCH RECORD
-    </button>
-
-<div id="vpnSearchMessage"></div>
-
-<div class="card">
-  <h3>👤 Customer History</h3>
-  <p id="vpnCustomerCount">Total Customer Accounts: 0</p>
-  <button type="button" onclick="printVPNCustomerHistory()">
-  🖨 PRINT CUSTOMER HISTORY
-</button>
-  <div id="vpnCustomerResults"></div>
-</div>
-
-<div class="card">
-  <h3>🤝 Guarantor History</h3>
-  <p id="vpnGuarantorCount">Total Guarantor Records: 0</p>
-  <button type="button" onclick="printVPNGuarantorHistory()">
-  🖨 PRINT GUARANTOR HISTORY
-</button>
-  <div id="vpnGuarantorResults"></div>
-</div>
+  <div class="card vpn-report-card">
+    <h3>🔎 Search Customer / Guarantor Report</h3>
+    <div class="vpn-search-grid">
+      <div><label for="vpnSearchBy">Search By</label>
+        <select id="vpnSearchBy">
+          <option value="customer_name">Customer Name</option>
+          <option value="customer_mobile">Customer Mobile</option>
+          <option value="customer_cnic">Customer CNIC</option>
+          <option value="customer_address">Customer Address</option>
+          <option value="guarantor_name">Guarantor Name</option>
+          <option value="guarantor_mobile">Guarantor Mobile</option>
+          <option value="guarantor_cnic">Guarantor CNIC</option>
+          <option value="guarantor_address">Guarantor Address</option>
+          <option value="account_number">Account Number</option>
+        </select>
+      </div>
+      <div><label for="vpnSearchInput">Search Value</label>
+        <input type="text" id="vpnSearchInput" placeholder="Enter selected name, mobile, CNIC or address">
+      </div>
+      <div><label for="vpnSelectOption">Select Option</label>
+        <select id="vpnSelectOption">
+          <option value="both">Both</option>
+          <option value="customer">Customer</option>
+          <option value="guarantor">Guarantor</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="vpn-search-button" onclick="searchVPN()">🔎 SEARCH REPORT</button>
+    <div id="vpnSearchMessage" class="vpn-report-message"></div>
   </div>
-
+  <div class="card vpn-results-section" id="vpnCustomerSection">
+    <h3>👤 Customer Details</h3>
+    <p id="vpnCustomerCount">Customer Records: 0</p>
+    <div id="vpnCustomerResults"></div>
+    <button type="button" id="vpnCustomerPrint" onclick="printVPNCustomerHistory()">🖨 PRINT CUSTOMER REPORT</button>
+  </div>
+  <div class="card vpn-results-section" id="vpnGuarantorSection">
+    <h3>🤝 Guarantor Details</h3>
+    <p id="vpnGuarantorCount">Guarantor Records: 0</p>
+    <div id="vpnGuarantorResults"></div>
+    <button type="button" id="vpnGuarantorPrint" onclick="printVPNGuarantorHistory()">🖨 PRINT GUARANTOR REPORT</button>
+  </div>
 </div>
 <!-- END VPN SEARCH MODULE -->
 <!-- BLOCK UNBLOCK CNIC MODULE -->
@@ -4173,223 +4197,72 @@ async function saveCustomer(){
 }
 
 async function searchVPN(){
-  const q = document.getElementById("vpnSearchInput").value.trim();
-  const msg = document.getElementById("vpnSearchMessage");
-  const customerBox = document.getElementById("vpnCustomerResults");
-  const guarantorBox = document.getElementById("vpnGuarantorResults");
-  const customerCount = document.getElementById("vpnCustomerCount");
-  const guarantorCount = document.getElementById("vpnGuarantorCount");
-
-  customerBox.innerHTML = "";
-  guarantorBox.innerHTML = "";
-  customerCount.textContent = "Customers: 0";
-  guarantorCount.textContent = "Guarantors: 0";
-
-  window.vpnLastCustomerData = [];
-  window.vpnLastGuarantorData = [];
-
-  if(q.length < 2){
-    msg.textContent = "Please enter at least 2 characters.";
-    return;
-  }
-
-  msg.textContent = "Searching all branches...";
-
-  const {data,error} = await db.rpc("search_star_vpn", {
-    p_query: q
-  });
-
-  if(error){
-    msg.textContent = "VPN Search Error: " + error.message;
-    return;
-  }
-
-  const customers = data?.customers || [];
-  const guarantors = data?.guarantors || [];
-  const { data: blockedRows, error: blockedError } = await db
-    .from("star_blocked_cnics")
-    .select("cnic")
-    .eq("is_blocked", true);
-
-  if (blockedError) {
-    msg.textContent = "Block Status Error: " + blockedError.message;
-    return;
-  }
-
-  const blockedCnicSet = new Set(
-    (blockedRows || []).map(row =>
-      String(row.cnic || "").replace(/\D/g, "")
-    )
-  );
-  window.vpnLastCustomerData = customers;
-  window.vpnLastGuarantorData = guarantors;
-
-  const customerAccounts = customers.reduce(
-    (sum,c) => sum + (c.accounts || []).length, 0
-  );
-
-  const guarantorAccounts = guarantors.reduce(
-    (sum,g) => sum + (g.accounts || []).length, 0
-  );
-
-  customerCount.textContent =
-    "Customers: " + customers.length +
-    " | Accounts: " + customerAccounts;
-
-    guarantorCount.textContent =
-    "Guarantors: " + guarantors.length +
-    " | Linked Accounts: " + guarantorAccounts;
-
-  customers.forEach(c => {
-    const card = document.createElement("div");
-    card.className = "card";
-        const customerIsBlocked = blockedCnicSet.has(
-      String(c.cnic || "").replace(/\D/g, "")
-    );
-
-    if (customerIsBlocked) {
-      card.style.background = "#fee2e2";
-      card.style.border = "2px solid #b42318";
-      card.style.color = "#991b1b";
-    }
-
-    const heading = document.createElement("h4");
-    heading.textContent =
-      (c.full_name || "-") +
-      " | Code: " + (c.customer_code || "-");
-
-    const details = document.createElement("p");
-    details.textContent =
-      "Father: " + (c.father_name || "-") +
-      " | CNIC: " + (c.cnic || "-") +
-      " | Mobile: " + (c.mobile_1 || "-") +
-      " | Other Mobile: " + (c.mobile_2 || "-") +
-      " | Official Mobile: " + (c.official_mobile || "-") +
-      " | Home Address: " + (c.home_address || "-") +
-      " | Official Address: " + (c.official_address || "-");
-
-    card.appendChild(heading);
-    card.appendChild(details);
-
-    if(c.photo_url){
-      const photo = document.createElement("img");
-      photo.src = c.photo_url;
-      photo.alt = "Customer Photo";
-      photo.style.maxWidth = "100px";
-      photo.style.borderRadius = "8px";
-      card.appendChild(photo);
-    }
-
-    (c.accounts || []).forEach(s => {
-      const account = document.createElement("p");
-      account.textContent =
-        "Account: " + (s.account_number || "-") +
-        " | Sale: " + (s.sale_status || "-") +
-        " | Delivery: " + (s.delivery_status || "Pending") +
-        " | Delivery Date: " + (s.delivery_date || "-") +
-        " | Balance: " + (s.remaining_balance ?? 0) +
-        " | Branch: " + (s.branch_name || "-") +
-        " | Date: " + (s.sale_date || "-");
-
-      const printBtn = document.createElement("button");
-      printBtn.type = "button";
-      printBtn.textContent = "PRINT LEDGER";
-      printBtn.onclick = () => printVPNLedger(s.id);
-
-      card.appendChild(account);
-      card.appendChild(printBtn);
+  const q=document.getElementById("vpnSearchInput")?.value.trim()||"";
+  const searchBy=document.getElementById("vpnSearchBy")?.value||"customer_name";
+  const selectOption=document.getElementById("vpnSelectOption")?.value||"both";
+  const msg=document.getElementById("vpnSearchMessage");
+  const customerBox=document.getElementById("vpnCustomerResults");
+  const guarantorBox=document.getElementById("vpnGuarantorResults");
+  const customerCount=document.getElementById("vpnCustomerCount");
+  const guarantorCount=document.getElementById("vpnGuarantorCount");
+  const customerSection=document.getElementById("vpnCustomerSection");
+  const guarantorSection=document.getElementById("vpnGuarantorSection");
+  customerBox.innerHTML="";guarantorBox.innerHTML="";
+  customerCount.textContent="Customer Records: 0";guarantorCount.textContent="Guarantor Records: 0";
+  window.vpnLastCustomerData=[];window.vpnLastGuarantorData=[];
+  customerSection.style.display=selectOption==="guarantor"?"none":"block";
+  guarantorSection.style.display=selectOption==="customer"?"none":"block";
+  if(q.length<2){msg.textContent="Please enter at least 2 characters.";return;}
+  msg.textContent="Searching delivered installment accounts across branches...";
+  try{
+    const {data,error}=await db.rpc("search_star_vpn",{p_query:q,p_search_by:searchBy,p_select_option:selectOption});
+    if(error)throw error;
+    const customers=data?.customers||[],guarantors=data?.guarantors||[];
+    const {data:blockedRows,error:blockedError}=await db.from("star_blocked_cnics").select("cnic").eq("is_blocked",true);
+    if(blockedError)throw blockedError;
+    const blockedSet=new Set((blockedRows||[]).map(r=>String(r.cnic||"").replace(/\\D/g,"")));
+    window.vpnLastCustomerData=customers;window.vpnLastGuarantorData=guarantors;
+    const safe=v=>String(v??"-").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    const field=(label,value)=>'<div class="vpn-report-field"><small>'+safe(label)+'</small><strong>'+safe(value||"-")+'</strong></div>';
+    const addRow=(box,title,fields,saleId,blocked)=>{
+      const row=document.createElement("div");row.className="vpn-report-row";
+      if(blocked){row.style.background="#fee2e2";row.style.borderColor="#b42318";}
+      row.innerHTML='<h4>'+safe(title)+'</h4><div class="vpn-report-fields">'+fields.join("")+'</div>';
+      if(saleId){const b=document.createElement("button");b.type="button";b.textContent="PRINT ACCOUNT LEDGER";b.onclick=()=>printVPNLedger(saleId);row.appendChild(b);}
+      box.appendChild(row);
+    };
+    let customerRows=0,customerAccounts=0;
+    customers.forEach(c=>{
+      (c.accounts||[]).forEach((s,i)=>{
+        customerRows++;customerAccounts++;
+        addRow(customerBox,(customerRows)+". Customer: "+(c.full_name||"-"),[
+          field("Location",s.location||s.branch_name),field("Customer Name",c.full_name),
+          field("Acc No",s.account_number),field("S/O",c.father_name),
+          field("Product Delivery",s.account_number),field("Total Price",Number(s.total_amount||0).toLocaleString("en-PK")),
+          field("Model",s.model),field("Balance",Number(s.remaining_balance||0).toLocaleString("en-PK"))
+        ],s.id,blockedSet.has(String(c.cnic||"").replace(/\\D/g,"")));
+      });
     });
-
-    if(!(c.accounts || []).length){
-      const empty = document.createElement("p");
-      empty.textContent = "No sale account found.";
-      card.appendChild(empty);
-    }
-
-    customerBox.appendChild(card);
-  });
-
-  if(!customers.length){
-    customerBox.textContent = "No customer history found.";
-  }
-
-  guarantors.forEach(g => {
-    const card = document.createElement("div");
-    card.className = "card";
-    const guarantorIsBlocked = blockedCnicSet.has(
-      String(g.cnic || "").replace(/\D/g, "")
-    );
-
-    if (guarantorIsBlocked) {
-      card.style.background = "#fee2e2";
-      card.style.border = "2px solid #b42318";
-      card.style.color = "#991b1b";
-    }
-    const heading = document.createElement("h4");
-    heading.textContent =
-      (g.full_name || "-") +
-      " | Guarantor CNIC: " + (g.cnic || "-");
-
-    const details = document.createElement("p");
-    details.textContent =
-      "Father: " + (g.father_name || "-") +
-      " | Mobile: " + (g.mobile_1 || "-") +
-      " | Other Mobile: " + (g.mobile_2 || "-") +
-      " | Official Mobile: " + (g.official_mobile || "-") +
-      " | Home Address: " + (g.home_address || "-") +
-      " | Official Address: " + (g.official_address || "-") +
-      " | Occupation: " + (g.occupation || "-") +
-      " | Relation: " + (g.relation || "-");
-
-    card.appendChild(heading);
-    card.appendChild(details);
-
-    if(g.photo_url){
-      const photo = document.createElement("img");
-      photo.src = g.photo_url;
-      photo.alt = "Guarantor Photo";
-      photo.style.maxWidth = "100px";
-      photo.style.borderRadius = "8px";
-      card.appendChild(photo);
-    }
-
-    (g.accounts || []).forEach(s => {
-      const account = document.createElement("p");
-      account.textContent =
-        "Account: " + (s.account_number || "-") +
-        " | Customer: " + (s.customer_name || "-") +
-        " | Customer CNIC: " + (s.customer_cnic || "-") +
-        " | Sale: " + (s.sale_status || "-") +
-        " | Delivery: " + (s.delivery_status || "Pending") +
-        " | Delivery Date: " + (s.delivery_date || "-") +
-        " | Balance: " + (s.remaining_balance ?? 0) +
-        " | Branch: " + (s.branch_name || "-");
-
-      const printBtn = document.createElement("button");
-      printBtn.type = "button";
-      printBtn.textContent = "PRINT LEDGER";
-      printBtn.onclick = () => printVPNLedger(s.id);
-
-      card.appendChild(account);
-      card.appendChild(printBtn);
+    let guarantorRows=0,guarantorAccounts=0;
+    guarantors.forEach(g=>{
+      (g.accounts||[]).forEach(s=>{
+        guarantorRows++;guarantorAccounts++;
+        addRow(guarantorBox,guarantorRows+". Guarantor: "+(g.full_name||"-"),[
+          field("Location",s.location||s.branch_name),field("Guarantor Name",g.full_name),
+          field("Acc No",s.account_number),field("Customer Name",s.customer_name),
+          field("S/O",s.customer_father_name||g.father_name),field("Product Delivery",s.account_number),
+          field("Total Price",Number(s.total_amount||0).toLocaleString("en-PK")),field("Model",s.model),
+          field("Balance",Number(s.remaining_balance||0).toLocaleString("en-PK"))
+        ],s.id,blockedSet.has(String(g.cnic||"").replace(/\\D/g,"")));
+      });
     });
-
-    if(!(g.accounts || []).length){
-      const empty = document.createElement("p");
-      empty.textContent = "No guarantee account found.";
-      card.appendChild(empty);
-    }
-
-    guarantorBox.appendChild(card);
-  });
-
-  if(!guarantors.length){
-    guarantorBox.textContent = "No guarantor history found.";
-  }
-
-  msg.textContent = "All-branch customer and guarantor search completed.";
+    customerCount.textContent="Customer Accounts: "+customerAccounts;
+    guarantorCount.textContent="Guarantor Accounts: "+guarantorAccounts;
+    if(!customerRows&&selectOption!=="guarantor")customerBox.textContent="No delivered installment customer record found.";
+    if(!guarantorRows&&selectOption!=="customer")guarantorBox.textContent="No delivered installment guarantor record found.";
+    msg.textContent="Search completed. Only delivered Installment Sale records are shown.";
+  }catch(error){msg.textContent="VPN Search Error: "+(error.message||error);}
 }
-
 function vpnPrintPage(title, records, type){
   if(!records || !records.length){
     alert("Please search first. No records available to print.");
