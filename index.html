@@ -3430,6 +3430,8 @@ function refreshEditableItemSerials(i){
 async function loadEditableSale(saleId){
  const box=document.getElementById("editSalesEditor");box.style.display="block";box.textContent="Loading sale details...";
  try{
+  const {data:editRole,error:editRoleError}=await db.rpc("current_user_role");
+  if(editRoleError||editRole!=="super_admin")throw new Error("صرف Super Admin Sale Edit استعمال کر سکتا ہے۔");
   const [sr,lr,er,ir,pr,cr,csr,ser]=await Promise.all([
    db.from("star_sales").select("*").eq("id",saleId).single(),
    db.from("star_sale_guarantors").select("guarantor_id").eq("sale_id",saleId),
