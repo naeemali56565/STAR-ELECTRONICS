@@ -5369,7 +5369,7 @@ async function printInstallmentReceipt(existingWindow) {
   '<div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="paper '+(duplicate?'duplicate':'')+'"><div class="watermark">DUPLICATE</div>'+
   '<header class="head"><div class="brand">★ STAR ELECTRONICS</div><div class="address">'+safe(r.branchName)+' | Where Trust Meets Convenience</div></header>'+
   '<div class="title">INSTALLMENT COLLECTION RECEIPT</div><div class="meta"><div><b>Receipt No:</b> '+safe(r.receiptNumber)+'</div><div><b>Installment Date:</b> '+safe(r.date)+'</div><div><b>Print Date & Time:</b> '+safe(new Date().toLocaleString("en-PK"))+'</div></div>'+
-  '<div class="notice"><div class="urdu">آسان اقساط کی سہولت — آپ کے اعتماد کا شکریہ</div><div class="due">قسط جمع کرانے کی آخری تاریخ<br>ہر ماہ <b>5</b> تاریخ</div></div>'+
+  '<div class="notice"><div class="urdu">سروس چارجز سے بچنے کے لیے قسط ہر ماہ کی 5 تاریخ تک لازمی ادا کریں۔<br>5 تاریخ کے بعد 300 سروس چارجز وصول کیے جائیں گے۔</div></div>'+
   '<section class="grid"><div class="customer"><div class="details">'+
   '<div class="f"><b>Receipt No.</b> '+safe(r.receiptNumber)+'</div><div class="f"><b>Account No.</b> '+safe(r.accountNumber)+'</div>'+
   '<div class="f"><b>Installment Date</b> '+safe(r.date)+'</div><div class="f"><b>Account Date</b> '+safe(r.saleDate)+'</div>'+
