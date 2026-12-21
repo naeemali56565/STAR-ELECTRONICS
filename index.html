@@ -5051,13 +5051,13 @@ async function loadRecoveryEmployees() {
      .select("employee_id").eq("sale_id",account.id).eq("is_active",true)
      .is("unassigned_at",null).order("assigned_at",{ascending:false}).limit(1).maybeSingle();
    if(assignmentError) throw assignmentError;
-   const assignedId=assignment?.employee_id || account.recovery_person_id || "";
-   let assignedName=account.recovery_person_name || "";
+   const assignedId=assignment?.employee_id || "";
+   let assignedName="";
    if(assignedId){
      const {data:emp,error}=await db.from("star_employees").select("employee_name")
        .eq("id",assignedId).maybeSingle();
      if(error) throw error;
-     assignedName=emp?.employee_name || assignedName;
+     assignedName=emp?.employee_name || "Unknown";
    }
    const displayName=assignedName || "No Recovery Person Assigned";
    window.recoveryAssignedEmployeeId=assignedId || null;
