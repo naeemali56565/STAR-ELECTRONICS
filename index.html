@@ -626,6 +626,10 @@ FORGOT PASSWORD?
   <hr style="margin:15px 0;">
 
   <h3>📋 Account Summary</h3>
+  <div id="recAccountPickerWrap" style="display:none;margin:10px 0;">
+    <label for="recAccountPicker">Installment Account</label>
+    <select id="recAccountPicker"></select>
+  </div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
     <div><small>Account Number</small><br><strong id="recAccount">-</strong></div>
     <div><small>Remaining Balance</small><br><strong id="recBalance">-</strong></div>
@@ -4853,31 +4857,64 @@ async function openEditStarAccount(account) {
 
 async function loadRecoveryAccounts(customer){
  const list=document.getElementById("recAccountsList");if(!list)return;
- list.textContent="Loading installment accounts...";
- const {data:accounts,error}=await db.from("star_sales").select("*").eq("customer_id",customer.id).eq("sale_type","Installment").eq("delivery_status","Delivered").order("sale_date",{ascending:false});
- if(error){list.textContent="Account loading failed: "+error.message;return;}
- window.recoveryCustomerAccounts=accounts||[];window.recoverySelectedAccount=null;
- document.getElementById("recoveryPaymentForm").style.display="none";document.getElementById("recoveryAccountDetails").style.display="none";list.innerHTML="";
- if(!accounts?.length){list.textContent="اس کسٹمر کا کوئی Delivered Installment Account نہیں ملا۔";return;}
- const heading=document.createElement("h4");heading.textContent="SELECT ACCOUNT NUMBER";list.appendChild(heading);
- accounts.forEach(account=>{
-  const btn=document.createElement("button");btn.type="button";btn.style.margin="5px 0";btn.textContent="ACCOUNT # "+String(account.account_number||"—");
-  btn.onclick=async()=>{
-   window.recoverySelectedAccount=account;const details=document.getElementById("recoveryAccountDetails");details.style.display="block";
-   const money=v=>"Rs "+Number(v||0).toLocaleString("en-PK");
-   document.getElementById("recName").textContent=customer.full_name||"-";document.getElementById("recFather").textContent=customer.father_name||"-";
-   document.getElementById("recCnic").textContent=customer.cnic||"-";document.getElementById("recMobile1").textContent=customer.mobile_1||"-";document.getElementById("recMobile2").textContent=customer.mobile_2||"-";document.getElementById("recCode").textContent=customer.customer_code||"-";
-   document.getElementById("recAddress").textContent=customer.home_address||"-";document.getElementById("recOfficialAddress").textContent=customer.official_address||"-";
-   document.getElementById("recAccount").textContent=String(account.account_number||"—");document.getElementById("recBalance").textContent=money(account.remaining_balance);
-   const monthly=Number(account.monthly_installment||0),balance=Number(account.remaining_balance||0);
-   document.getElementById("recTotalInst").textContent=account.total_installments||"-";document.getElementById("recRemainingInst").textContent=monthly>0?Math.ceil(balance/monthly):"-";
-   document.getElementById("recMonthStatus").textContent="Next Due Date: "+((account.next_due_date ? formatStarDate(account.next_due_date) : "Not available"));
-   const photo=document.getElementById("recPhoto");photo.style.display="none";photo.removeAttribute("src");
-   if(customer.photo_url){try{let url=customer.photo_url;if(!/^https?:\/\//i.test(url)){const signed=await db.storage.from("star-customer-photos").createSignedUrl(url,3600);if(signed.error)throw signed.error;url=signed.data?.signedUrl||"";}if(url){photo.src=url;photo.style.display="block";}}catch(e){console.warn("Collection customer photo:",e.message);}}
-   document.getElementById("recoveryPaymentForm").style.display="block";document.getElementById("recoveryMessage").textContent="اکاؤنٹ منتخب ہوگیا۔ اب صرف قسط وصول کریں۔";document.getElementById("recoveryAmount").value="";
-   details.scrollIntoView({behavior:"smooth",block:"start"});
-  };list.appendChild(btn);
- });
+ list.innerHTML="";
+ list.style.display="none";
+ const details=document.getElementById("recoveryAccountDetails");
+ const payment=document.getElementById("recoveryPaymentForm");
+ const pickerWrap=document.getElementById("recAccountPickerWrap");
+ const picker=document.getElementById("recAccountPicker");
+ const money=v=>"Rs "+Number(v||0).toLocaleString("en-PK");
+ let branchId=window.starSelectedBranchId||"";
+ if(!branchId||branchId==="all"){
+  const {data,error}=await db.rpc("current_user_branch_id");
+  if(error)throw error;
+  branchId=data||"";
+ }
+ if(!branchId||branchId==="all"){
+  details.style.display="none";payment.style.display="none";
+  const msg=document.getElementById("recoverySearchResults");
+  msg.textContent="قسط جمع کرنے کے لیے پہلے ایک مخصوص برانچ منتخب کریں۔";
+  return;
+ }
+ const {data:accounts,error}=await db.from("star_sales").select("*")
+  .eq("customer_id",customer.id).eq("branch_id",branchId)
+  .eq("sale_type","Installment").eq("delivery_status","Delivered")
+  .gt("remaining_balance",0).order("sale_date",{ascending:false});
+ if(error){document.getElementById("recoverySearchResults").textContent="Account loading failed: "+error.message;return;}
+ window.recoveryCustomerAccounts=accounts||[];
+ window.recoverySelectedAccount=null;
+ payment.style.display="none";details.style.display="block";
+ if(pickerWrap)pickerWrap.style.display="none";
+ if(picker)picker.innerHTML="";
+ if(!accounts?.length){
+  details.style.display="none";
+  document.getElementById("recoverySearchResults").textContent="اس کسٹمر کا اس برانچ میں کوئی Running Installment Account نہیں ہے۔";
+  return;
+ }
+ const fillAccount=async account=>{
+  if(!account)return;
+  window.recoverySelectedAccount=account;
+  document.getElementById("recAccount").textContent=String(account.account_number||"—");
+  document.getElementById("recBalance").textContent=money(account.remaining_balance);
+  const monthly=Number(account.monthly_installment||0),balance=Number(account.remaining_balance||0);
+  document.getElementById("recTotalInst").textContent=account.total_installments||"-";
+  document.getElementById("recRemainingInst").textContent=monthly>0?Math.ceil(balance/monthly):"-";
+  document.getElementById("recMonthStatus").textContent="Next Due Date: "+(account.next_due_date?formatStarDate(account.next_due_date):"Not available");
+  const photo=document.getElementById("recPhoto");photo.style.display="none";photo.removeAttribute("src");
+  if(customer.photo_url){try{let url=customer.photo_url;if(!/^https?:\/\//i.test(url)){const signed=await db.storage.from("star-customer-photos").createSignedUrl(url,3600);if(signed.error)throw signed.error;url=signed.data?.signedUrl||"";}if(url){photo.src=url;photo.style.display="block";}}catch(e){console.warn("Collection customer photo:",e.message);}}
+  payment.style.display="block";
+  document.getElementById("recoveryMessage").textContent="اکاؤنٹ منتخب ہوگیا۔ اب قسط وصول کریں۔";
+  document.getElementById("recoveryAmount").value="";
+ };
+ if(accounts.length>1){
+  pickerWrap.style.display="block";
+  accounts.forEach(account=>{const option=document.createElement("option");option.value=account.id;option.textContent=String(account.account_number||"—")+" — Balance "+money(account.remaining_balance);picker.appendChild(option);});
+  picker.onchange=()=>{const account=accounts.find(a=>a.id===picker.value);fillAccount(account);};
+  await fillAccount(accounts[0]);
+ }else{
+  await fillAccount(accounts[0]);
+ }
+ details.scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function loadRecoveryEmployees() {
   const select = document.getElementById("recoveryEmployee");
@@ -4912,9 +4949,7 @@ async function searchRecoveryCustomer(){
  const q=String(document.getElementById("recoverySearch")?.value||"").trim();
  const searchBy=document.getElementById("recoverySearchBy")?.value||"account_number";
  const results=document.getElementById("recoverySearchResults");
- const accountList=document.getElementById("recAccountsList");
  results.innerHTML="";
- accountList.textContent="کسٹمر منتخب ہونے پر اکاؤنٹ نمبر یہاں ظاہر ہوں گے۔";
  window.recoverySearchCustomers=[];window.recoverySelectedCustomer=null;window.recoverySelectedAccount=null;
  document.getElementById("recoveryAccountDetails").style.display="none";
  document.getElementById("recoveryPaymentForm").style.display="none";
@@ -4922,9 +4957,16 @@ async function searchRecoveryCustomer(){
  results.textContent="تلاش جاری ہے...";
  const fields="id,customer_code,full_name,father_name,cnic,mobile_1,mobile_2,official_mobile,home_address,official_address,photo_url";
  try{
+  let branchId=window.starSelectedBranchId||"";
+  if(!branchId||branchId==="all"){
+   const {data,error}=await db.rpc("current_user_branch_id");if(error)throw error;branchId=data||"";
+  }
+  if(!branchId||branchId==="all"){results.textContent="قسط جمع کرنے کے لیے پہلے ایک مخصوص برانچ منتخب کریں۔";return;}
   let customers=[];
   if(searchBy==="account_number"){
-   const {data:sales,error}=await db.from("star_sales").select("customer_id").ilike("account_number","%"+q+"%").eq("sale_type","Installment").eq("delivery_status","Delivered").limit(100);
+   const {data:sales,error}=await db.from("star_sales").select("customer_id")
+    .ilike("account_number","%"+q+"%").eq("branch_id",branchId)
+    .eq("sale_type","Installment").eq("delivery_status","Delivered").gt("remaining_balance",0).limit(100);
    if(error)throw error;
    const ids=[...new Set((sales||[]).map(x=>x.customer_id).filter(Boolean))];
    if(ids.length){const {data,error:customerError}=await db.from("star_customers").select(fields).in("id",ids);if(customerError)throw customerError;customers=data||[];}
@@ -4942,34 +4984,31 @@ async function searchRecoveryCustomer(){
    const unique=new Map();searches.forEach(x=>(x.data||[]).forEach(c=>unique.set(c.id,c)));customers=[...unique.values()];
   }
   const ids=[...new Set(customers.map(c=>c.id))];
-  if(!ids.length){results.textContent="کوئی کسٹمر نہیں ملا۔";return;}
+  if(!ids.length){results.textContent="کوئی Running Account والا کسٹمر نہیں ملا۔";return;}
   const {data:accounts,error:accountError}=await db.from("star_sales")
-   .select("id,customer_id,account_number,branch_name,remaining_balance,sale_date")
-   .in("customer_id",ids).eq("sale_type","Installment").eq("delivery_status","Delivered")
+   .select("id,customer_id,account_number,branch_id,remaining_balance,sale_date")
+   .in("customer_id",ids).eq("branch_id",branchId)
+   .eq("sale_type","Installment").eq("delivery_status","Delivered").gt("remaining_balance",0)
    .order("sale_date",{ascending:false}).limit(500);
   if(accountError)throw accountError;
   const accountsByCustomer=new Map();
   (accounts||[]).forEach(a=>{if(!accountsByCustomer.has(a.customer_id))accountsByCustomer.set(a.customer_id,[]);accountsByCustomer.get(a.customer_id).push(a);});
   customers=customers.filter(c=>accountsByCustomer.has(c.id));
   window.recoverySearchCustomers=customers;
-  if(!customers.length){results.textContent="کوئی Delivered Installment Account نہیں ملا۔";return;}
-  const esc=v=>String(v??"-").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  if(!customers.length){results.textContent="اس برانچ میں کوئی Running Installment Account نہیں ملا۔";return;}
   const wrap=document.createElement("div");wrap.style.cssText="overflow-x:auto;width:100%;";
-  const table=document.createElement("table");table.style.cssText="width:100%;min-width:720px;border-collapse:collapse;";
-  table.innerHTML="<thead><tr><th>Account Number</th><th>Customer Name</th><th>CNIC</th><th>Mobile Number</th><th>Complete Address</th><th>Select</th></tr></thead><tbody></tbody>";
+  const table=document.createElement("table");table.style.cssText="width:100%;min-width:620px;border-collapse:collapse;";
+  table.innerHTML="<thead><tr><th>Account Number</th><th>Customer Name</th><th>CNIC</th><th>Mobile Number</th><th>Select</th></tr></thead><tbody></tbody>";
   const tbody=table.querySelector("tbody");
   customers.forEach(customer=>{
    const row=document.createElement("tr");
    const customerAccounts=accountsByCustomer.get(customer.id)||[];
    const accountNumbers=customerAccounts.map(a=>a.account_number||"-").join(", ");
-   const address=["Home: "+(customer.home_address||"-"),"Official: "+(customer.official_address||"-")].join(" | ");
-   [accountNumbers,customer.full_name||"-",customer.cnic||"-",[customer.mobile_1,customer.mobile_2,customer.official_mobile].filter(Boolean).join(" / ")||"-",address].forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:9px;border-bottom:1px solid #e2e8f0;vertical-align:top;white-space:normal;";row.appendChild(td);});
+   [accountNumbers,customer.full_name||"-",customer.cnic||"-",[customer.mobile_1,customer.mobile_2,customer.official_mobile].filter(Boolean).join(" / ")||"-"].forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:9px;border-bottom:1px solid #e2e8f0;vertical-align:top;white-space:normal;";row.appendChild(td);});
    const action=document.createElement("td");action.style.cssText="padding:8px;border-bottom:1px solid #e2e8f0;";
    const btn=document.createElement("button");btn.type="button";btn.textContent="SELECT";btn.style.cssText="min-width:76px;padding:7px 12px;";
-   btn.onclick=()=>{
+   btn.onclick=async()=>{
     window.recoverySelectedCustomer=customer;
-    document.getElementById("recoveryAccountDetails").style.display="none";
-    document.getElementById("recoveryPaymentForm").style.display="none";
     document.getElementById("recName").textContent=customer.full_name||"-";
     document.getElementById("recFather").textContent=customer.father_name||"-";
     document.getElementById("recCnic").textContent=customer.cnic||"-";
@@ -4978,9 +5017,8 @@ async function searchRecoveryCustomer(){
     document.getElementById("recCode").textContent=customer.customer_code||"-";
     document.getElementById("recAddress").textContent=customer.home_address||"-";
     document.getElementById("recOfficialAddress").textContent=customer.official_address||"-";
-    document.getElementById("recAccountsList").textContent="Loading account numbers...";
-    loadRecoveryAccounts(customer);loadRecoveryEmployees();
     const d=new Date();document.getElementById("recoveryDate").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    try{await loadRecoveryAccounts(customer);await loadRecoveryEmployees();}catch(e){results.textContent="Account loading failed: "+(e.message||String(e));}
    };
    action.appendChild(btn);row.appendChild(action);tbody.appendChild(row);
   });
