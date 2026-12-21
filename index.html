@@ -5065,7 +5065,10 @@ async function searchRecoveryCustomer(){
   const wrap=document.createElement("div");wrap.style.cssText="overflow-x:auto;width:100%;";
   const table=document.createElement("table");table.style.cssText="width:100%;min-width:980px;border-collapse:collapse;background:#fff;";
   table.innerHTML="<thead><tr><th>Account Number</th><th>Customer Name</th><th>CNIC</th><th>Mobile</th><th>Product</th><th>Monthly Installment</th><th>Balance</th><th>Due Installment Amount</th><th>Select</th></tr></thead><tbody></tbody>";
-  table.querySelectorAll("th").forEach(th=>th.style.cssText="padding:9px 7px;border:1px solid #aeb8c2;background:#eef2f5;color:#243342;font-size:12px;white-space:normal;text-align:center;");
+  table.querySelectorAll("th").forEach((th,index)=>{
+   th.style.cssText="padding:9px 7px;border:1px solid #aeb8c2;background:#eef2f5;color:#243342;font-size:12px;white-space:normal;text-align:center;";
+   if(index===5||index===7)th.style.cssText+="width:82px;min-width:82px;max-width:82px;padding:5px 3px;font-size:10px;line-height:1.15;";
+  });
   const tbody=table.querySelector("tbody");
   customers.forEach(customer=>{
    const customerAccounts=accountsByCustomer.get(customer.id)||[];
@@ -5079,6 +5082,7 @@ async function searchRecoveryCustomer(){
     values.forEach((value,index)=>{
      const td=document.createElement("td");td.textContent=value;
      td.style.cssText="padding:9px 7px;border:1px solid #c5cdd5;vertical-align:middle;white-space:normal;font-size:12px;"+(index>=5?"text-align:right;font-weight:600;":"");
+     if(index===5||index===7)td.style.cssText+="width:82px;min-width:82px;max-width:82px;padding:5px 3px;font-size:11px;white-space:nowrap;";
      row.appendChild(td);
     });
     const action=document.createElement("td");action.style.cssText="padding:7px;border:1px solid #c5cdd5;text-align:center;";
