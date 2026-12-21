@@ -4920,7 +4920,7 @@ async function searchRecoveryCustomer(){
  document.getElementById("recoveryPaymentForm").style.display="none";
  if(!q){results.textContent="براہ کرم منتخب سرچ کے مطابق معلومات درج کریں۔";return;}
  results.textContent="تلاش جاری ہے...";
- const fields="id,customer_code,full_name,father_name,cnic,mobile_1,mobile_2,home_address,official_address,photo_url";
+ const fields="id,customer_code,full_name,father_name,cnic,mobile_1,mobile_2,official_mobile,home_address,official_address,photo_url";
  try{
   let customers=[];
   if(searchBy==="account_number"){
@@ -4963,7 +4963,7 @@ async function searchRecoveryCustomer(){
    const customerAccounts=accountsByCustomer.get(customer.id)||[];
    const accountNumbers=customerAccounts.map(a=>a.account_number||"-").join(", ");
    const address=["Home: "+(customer.home_address||"-"),"Official: "+(customer.official_address||"-")].join(" | ");
-   [accountNumbers,customer.full_name||"-",customer.cnic||"-",[customer.mobile_1,customer.mobile_2].filter(Boolean).join(" / ")||"-",address].forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:9px;border-bottom:1px solid #e2e8f0;vertical-align:top;white-space:normal;";row.appendChild(td);});
+   [accountNumbers,customer.full_name||"-",customer.cnic||"-",[customer.mobile_1,customer.mobile_2,customer.official_mobile].filter(Boolean).join(" / ")||"-",address].forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:9px;border-bottom:1px solid #e2e8f0;vertical-align:top;white-space:normal;";row.appendChild(td);});
    const action=document.createElement("td");action.style.cssText="padding:8px;border-bottom:1px solid #e2e8f0;";
    const btn=document.createElement("button");btn.type="button";btn.textContent="SELECT";btn.style.cssText="min-width:76px;padding:7px 12px;";
    btn.onclick=()=>{
