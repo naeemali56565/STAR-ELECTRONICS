@@ -256,15 +256,18 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 /* Installment Collection manual customer and payment detail layout */
 @media screen{
  #recoveryAccountDetails .rec-detail-grid{display:grid;gap:9px;margin:10px 0}
- #recoveryAccountDetails .rec-customer-first-row{grid-template-columns:repeat(4,minmax(0,1fr)) 96px;align-items:stretch;gap:6px}
- #recoveryAccountDetails .rec-customer-second-row{grid-template-columns:1.5fr 1fr;gap:6px;margin:6px 0}
+ #recoveryAccountDetails .rec-customer-first-row{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:6px}
+ #recoveryAccountDetails .rec-customer-second-row{grid-template-columns:repeat(4,minmax(0,1fr)) 76px;align-items:stretch;gap:5px;margin:6px 0}
  #recoveryAccountDetails .rec-address-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
  #recoveryAccountDetails .rec-finance-row,#recoveryAccountDetails .rec-installment-row{grid-template-columns:repeat(3,minmax(0,1fr))}
  #recoveryAccountDetails .rec-detail-box{min-width:0;padding:0;border:0;border-radius:0;background:transparent;display:flex;flex-direction:column;gap:4px}
  #recoveryAccountDetails .rec-detail-box small{display:block;font-size:10px;line-height:1.25;color:#475569;font-weight:900;padding:0 2px}
  #recoveryAccountDetails .rec-detail-box strong{display:flex;align-items:center;min-height:34px;box-sizing:border-box;padding:7px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;line-height:1.35;overflow-wrap:anywhere;color:#1f2937}
- #recoveryAccountDetails .rec-photo-box{display:flex;align-items:center;justify-content:center;min-width:0;border:1px solid #c6a04a;border-radius:7px;padding:4px;background:#fff}
- #recoveryAccountDetails #recPhoto{width:100%;height:88px;max-width:96px;object-fit:cover;object-position:50% 35%;border-radius:5px;border:1px solid #d6e2dc}
+ #recoveryAccountDetails .rec-customer-second-row .rec-detail-box{gap:3px}
+ #recoveryAccountDetails .rec-customer-second-row .rec-detail-box small{font-size:9px;line-height:1.15}
+ #recoveryAccountDetails .rec-customer-second-row .rec-detail-box strong{min-height:28px;padding:4px 6px;font-size:10px}
+ #recoveryAccountDetails .rec-photo-box{display:flex;align-items:center;justify-content:center;min-width:0;border:1px solid #c6a04a;border-radius:7px;padding:3px;background:#fff}
+ #recoveryAccountDetails #recPhoto{width:100%;height:64px;max-width:70px;object-fit:cover;object-position:50% 35%;border-radius:5px;border:1px solid #d6e2dc}
  #recoveryAccountDetails .rec-month-status-box{margin-top:10px;padding:12px;border:1px solid #c6a04a;border-radius:7px;background:#fffdf7;display:flex;flex-direction:column;gap:6px}
  #recoveryAccountDetails .rec-month-status-box small{color:#64748b}
  #recoveryPaymentForm .rec-payment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
@@ -277,8 +280,9 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 }
 @media screen and (max-width:700px){
  #recoveryAccountDetails .rec-customer-first-row{grid-template-columns:repeat(2,minmax(0,1fr))}
- #recoveryAccountDetails .rec-photo-box{grid-column:2;grid-row:1 / span 2;align-self:stretch}
- #recoveryAccountDetails .rec-customer-second-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #recoveryAccountDetails .rec-customer-second-row{grid-template-columns:repeat(2,minmax(0,1fr)) 64px}
+ #recoveryAccountDetails .rec-customer-second-row .rec-photo-box{grid-column:3;grid-row:1 / span 2;align-self:stretch}
+ #recoveryAccountDetails .rec-customer-second-row .rec-detail-box:nth-child(4){grid-column:1 / span 2}
  #recoveryAccountDetails .rec-address-grid{grid-template-columns:1fr}
  #recoveryAccountDetails .rec-finance-row,#recoveryAccountDetails .rec-installment-row{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -680,18 +684,14 @@ FORGOT PASSWORD?
     <div class="rec-detail-box"><small>Customer Name</small><strong id="recName">ابھی کسٹمر منتخب نہیں ہوا</strong></div>
     <div class="rec-detail-box"><small>Father Name</small><strong id="recFather">-</strong></div>
     <div class="rec-detail-box"><small>Customer CNIC</small><strong id="recCnic">-</strong></div>
-    <div class="rec-photo-box"><img id="recPhoto" alt="Customer Photo" style="display:none;"></div>
   </div>
 
   <div class="rec-detail-grid rec-customer-second-row">
-    <div class="rec-detail-box">
-      <small>Customer Code & Both Mobile Numbers</small>
-      <strong><span id="recCode">-</span> &nbsp; | &nbsp; <span id="recMobile1">-</span> &nbsp; / &nbsp; <span id="recMobile2">-</span></strong>
-    </div>
-    <div class="rec-detail-box">
-      <small>Delivery Date (Product Received)</small>
-      <strong id="recDeliveryDate">-</strong>
-    </div>
+    <div class="rec-detail-box"><small>Customer Code</small><strong id="recCode">-</strong></div>
+    <div class="rec-detail-box"><small>Mobile Number 1</small><strong id="recMobile1">-</strong></div>
+    <div class="rec-detail-box"><small>Mobile Number 2</small><strong id="recMobile2">-</strong></div>
+    <div class="rec-detail-box"><small>Delivery Date</small><strong id="recDeliveryDate">-</strong></div>
+    <div class="rec-photo-box"><img id="recPhoto" alt="Customer Photo" style="display:none;"></div>
   </div>
 
   <div class="rec-address-grid">
