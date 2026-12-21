@@ -222,6 +222,36 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 .vpn-bulk-print button{margin:0;background:linear-gradient(135deg,#174d3a,#21865f)}
 @media(max-width:700px){.vpn-search-grid{grid-template-columns:1fr}}
 
+
+/* Installment Collection: place menu button above the working page */
+@media screen{
+ #recoveryModule>.module-workspace{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:10px!important;
+  width:100%;
+ }
+ #recoveryModule>.module-workspace>.module-workspace-menu{
+  position:static!important;
+  width:100%!important;
+  min-width:0!important;
+  padding:10px!important;
+ }
+ #recoveryModule>.module-workspace>.module-workspace-menu button{
+  display:block!important;
+  width:100%!important;
+  margin:0!important;
+  text-align:center!important;
+ }
+ #recoveryModule>.module-workspace>.module-workspace-content{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+ }
+ #recoveryModule .module-view-panel{width:100%;min-width:0}
+}
 </style>
 </head>
 <body>
