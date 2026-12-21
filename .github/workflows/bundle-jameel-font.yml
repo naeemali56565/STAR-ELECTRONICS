@@ -1,0 +1,43 @@
+name: Bundle Jameel Noori Nastaleeq font
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/bundle-jameel-font.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  add-font:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Download font and its MIT license
+        run: |
+          mkdir -p assets/fonts
+          curl -fL --retry 3 "https://raw.githubusercontent.com/mrafsarnoori/Urdu-Nastaleeq-Font/main/Jameel-Noori-Nastaleeq-Regular.ttf" -o assets/fonts/Jameel-Noori-Nastaleeq-Regular.ttf
+          curl -fL --retry 3 "https://raw.githubusercontent.com/mrafsarnoori/Urdu-Nastaleeq-Font/main/LICENSE" -o assets/fonts/JAMEEL-NOORI-FONT-LICENSE.txt
+          test -s assets/fonts/Jameel-Noori-Nastaleeq-Regular.ttf
+      - name: Point receipt to the bundled local font
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text(encoding="utf-8")
+          old = '@font-face{font-family:"JameelNooriEmbedded";src:url("https://cdn.jsdelivr.net/gh/tariq-abdullah/urdu-web-font-CDN/JameelNooriNastaleeq.woff") format("woff");font-style:normal;font-weight:400;font-display:swap}'
+          new = '@font-face{font-family:"JameelNooriEmbedded";src:url("./assets/fonts/Jameel-Noori-Nastaleeq-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}'
+          if old not in s:
+              raise SystemExit("Expected CDN font-face rule not found; stopping without changing index.html")
+          p.write_text(s.replace(old, new, 1), encoding="utf-8")
+          PY
+      - name: Commit bundled font, license, and local font path
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/fonts index.html
+          git commit -m "Bundle Jameel Noori Nastaleeq font locally"
+          git push
