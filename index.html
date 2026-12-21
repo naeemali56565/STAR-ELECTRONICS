@@ -5405,7 +5405,7 @@ async function printInstallmentReceipt(existingWindow) {
   '<div>*'+safe(r.receiptNumber)+'*</div><div>A/C Status<br>'+safe(r.accountStatus||"Open")+'</div></div>'+
   '<div class="copy">Receipt Copy: '+(duplicate?'DUPLICATE':'ORIGINAL')+'</div></main></body></html>';
   w.document.open();w.document.write(html);w.document.close();
-  r.printedOnce=true;try{localStorage.setItem(printKey,"1");}catch(_){}
+  if(!r.isSample){r.printedOnce=true;try{localStorage.setItem(printKey,"1");}catch(_){}}
   w.focus();w.print();
 }
 
@@ -7068,8 +7068,8 @@ async function printDeliverySlip(existingWindow) {
   '<div class="received">Received By<span>'+safe(s.receivedBy||"")+'</span></div></aside></section>'+
   '<div class="foot"><span>Customer Signature</span><span>Delivered By: '+safe(s.deliveryPerson)+'</span><span>Authorized Signature</span></div>'+
   '<div class="copy">Receipt Copy: '+(duplicate?'DUPLICATE':'ORIGINAL')+'</div></main></body></html>';
-  w.document.open();w.document.write(html);w.document.close();s.printedOnce=true;
-  try{localStorage.setItem(key,"1");}catch(_){}
+  w.document.open();w.document.write(html);w.document.close();if(!s.isSample){s.printedOnce=true;
+  try{localStorage.setItem(key,"1");}catch(_){}}
   w.focus();w.print();
 }
   // ==================================
