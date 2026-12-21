@@ -263,7 +263,12 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
  #recoveryAccountDetails .rec-address-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:3px 0 4px}
  #recoveryAccountDetails .rec-finance-row,#recoveryAccountDetails .rec-installment-row{grid-template-columns:repeat(3,minmax(0,1fr));margin:3px 0}
  #recoveryAccountDetails .rec-customer-layout{margin:6px 0 2px}
- #recoveryAccountDetails .rec-month-status-box{margin-top:4px;flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+ #recoveryAccountDetails .rec-status-amount-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:9px;align-items:stretch;margin-top:4px}
+ #recoveryAccountDetails .rec-month-status-box{margin-top:0;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}
+ #recoveryAccountDetails .rec-status-amount-box{min-width:0;padding:10px;border:1.5px solid #aab7c4;border-radius:7px;background:#fff;display:flex;flex-direction:column;justify-content:center;gap:6px}
+ #recoveryAccountDetails .rec-status-amount-box label{font-size:13px;font-weight:900;color:#334155}
+ #recoveryAccountDetails .rec-status-amount-box input{width:100%;min-width:0;box-sizing:border-box;margin:0;padding:9px 10px;border:1.5px solid #9eacba;border-radius:6px;font-size:16px;font-weight:700}
+
  #recoveryAccountDetails .rec-month-status-value{font-weight:900;font-size:14px;text-align:right}
  #recoveryAccountDetails .rec-month-status-value.is-paid{color:#15803d}
  #recoveryAccountDetails .rec-month-status-value.is-unpaid{color:#dc2626}
@@ -721,9 +726,15 @@ FORGOT PASSWORD?
     <div class="rec-detail-box"><small>Total Installment Plan</small><strong id="recTotalInst">-</strong></div>
   </div>
 
-  <div class="rec-month-status-box">
-    <strong>This Month Installment Status</strong>
-    <div id="recMonthStatus" class="rec-month-status-value">اکاؤنٹ منتخب ہونے کے بعد ظاہر ہوگا۔</div>
+  <div class="rec-status-amount-row">
+    <div class="rec-month-status-box">
+      <strong>This Month Installment Status</strong>
+      <div id="recMonthStatus" class="rec-month-status-value">اکاؤنٹ منتخب ہونے کے بعد ظاہر ہوگا۔</div>
+    </div>
+    <div class="rec-status-amount-box">
+      <label for="recoveryAmount">Received Amount</label>
+      <input type="number" id="recoveryAmount" min="1" placeholder="Enter received amount">
+    </div>
   </div>
   <div id="recAccountPickerWrap" style="display:none;margin:10px 0;">
     <label for="recAccountPicker">Installment Account</label>
@@ -744,10 +755,6 @@ FORGOT PASSWORD?
           <option value="Easypaisa">Easypaisa</option>
           <option value="JazzCash">JazzCash</option>
         </select>
-      </div>
-      <div class="rec-detail-box">
-        <label for="recoveryAmount">Received Amount</label>
-        <input type="number" id="recoveryAmount" min="1" placeholder="Enter received amount">
       </div>
       <div class="rec-detail-box">
         <label for="recoveryDate">Installment Collection Date</label>
