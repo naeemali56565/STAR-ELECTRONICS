@@ -1628,7 +1628,8 @@ const branchSelector = document.getElementById("globalBranchSelector");
 const branchSelect = document.getElementById("globalBranchSelect");
 
 window.starSelectedBranchId = "all";
-window.starCurrentUserRole = roleData;\nconst printTestTile=document.getElementById("printTestDashboardTile");if(printTestTile)printTestTile.style.display=roleData==="super_admin"?"":"none";
+window.starCurrentUserRole = roleData;
+const printTestTile=document.getElementById("printTestDashboardTile");if(printTestTile)printTestTile.style.display=roleData==="super_admin"?"":"none";
 window.starCurrentUserId = data.session.user.id;
 
 if (roleData === "super_admin") {
@@ -3742,7 +3743,8 @@ async function saveEditableSale(){
 }
 
 async function openModule(name){
-  if (name === "Print Test / Preview" && window.starCurrentUserRole !== "super_admin") { alert("صرف Super Admin استعمال کر سکتا ہے۔"); return; }\n  if (name === "Edit Sales") {
+  if (name === "Print Test / Preview" && window.starCurrentUserRole !== "super_admin") { alert("صرف Super Admin استعمال کر سکتا ہے۔"); return; }
+  if (name === "Edit Sales") {
     const {data:editRole,error:editRoleError}=await db.rpc("current_user_role");
     if(editRoleError || editRole!=="super_admin"){alert("Edit Sales صرف Super Admin استعمال کر سکتا ہے۔");return;}
   }
@@ -3780,7 +3782,8 @@ if (blockHeading) {
 
   document.getElementById("newSaleModule").style.display =
     name === "New Sale" ? "block" : "none";
-  document.getElementById("deliveryModule").style.display = name === "Delivery Posting" ? "block" : "none";\n  document.getElementById("printTestModule").style.display = name === "Print Test / Preview" ? "block" : "none";
+  document.getElementById("deliveryModule").style.display = name === "Delivery Posting" ? "block" : "none";
+  document.getElementById("printTestModule").style.display = name === "Print Test / Preview" ? "block" : "none";
   document.getElementById("editSalesModule").style.display = name === "Edit Sales" ? "block" : "none";
   if (name === "New Sale") {
     setupStarSaleDraftAutosave();
