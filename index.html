@@ -6279,6 +6279,7 @@ async function loadOutstandingOfficers() {
     .from("star_employees")
     .select("id,employee_name,branch_id")
     .in("id", ids)
+    .eq("branch_id", saleBranch.branch_id)
     .eq("is_active", true)
     .order("employee_name");
 
@@ -7833,9 +7834,16 @@ async function openRecoveryAssignment(saleId) {
   const { data: role, error: roleError } =
     await db.rpc("current_user_role");
 
-  if (roleError || role !== "super_admin") {
-    alert("Only Super Admin can assign Recovery Officers.");
+  if (roleError || !["super_admin","manager","data_operator","staff"].includes(role)) {
+    alert("Active authorized user required.");
     return;
+  }
+  const {data:saleBranch,error:saleBranchError}=await db.from("star_sales")
+    .select("branch_id").eq("id",saleId).single();
+  if(saleBranchError||!saleBranch?.branch_id){alert("Account branch could not be verified.");return;}
+  if(role!=="super_admin"){
+    const {data:userBranch,error:userBranchError}=await db.rpc("current_user_branch_id");
+    if(userBranchError||userBranch!==saleBranch.branch_id){alert("You can only assign accounts from your own branch.");return;}
   }
 
   const { data: roles, error: rolesError } = await db
