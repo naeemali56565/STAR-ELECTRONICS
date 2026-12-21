@@ -5414,7 +5414,15 @@ async function printInstallmentReceipt(existingWindow) {
 
 function printTestValues(){const v=id=>document.getElementById(id)?.value||"";const n=id=>Number(v(id)||0);const date=v("ptDate")||new Date().toISOString().slice(0,10);return {customerName:v("ptCustomer"),fatherName:v("ptFather"),accountNumber:v("ptAccount"),branchName:v("ptBranch"),cnic:v("ptCnic"),mobile:v("ptMobile"),customerCode:v("ptCode"),itemName:v("ptProduct")+" "+v("ptModel"),totalPrice:n("ptPrice"),totalAmount:n("ptPrice"),advance:n("ptAdvance"),totalPaid:n("ptAdvance"),monthlyInstallment:n("ptInstallment"),installmentPart:n("ptInstallment"),duration:n("ptDuration"),date,saleDate:date,deliveryDate:date,deliveryPerson:v("ptDeliveryPerson"),recoveryPerson:v("ptRecoveryPerson"),receivedBy:v("ptDeliveryPerson"),preBalance:Math.max(0,n("ptPrice")-n("ptAdvance")),remainingBalance:Math.max(0,n("ptPrice")-n("ptAdvance")-n("ptInstallment")),remainingInstallments:Math.max(0,n("ptDuration")-1),discount:0,visitCharges:0,receiptNumber:"SAMPLE-RECEIPT",referenceNumber:"SAMPLE-REF-0001",accountStatus:"SAMPLE",products:[{company:v("ptProduct"),name:v("ptProduct"),model:v("ptModel"),serials:v("ptSerial")}],isSample:true,printedOnce:false};}
 function previewSampleInstallmentReceipt(){window.lastInstallmentReceipt=printTestValues();document.getElementById("printTestMessage").textContent="Sample preview";printInstallmentReceipt();}
-function previewSampleDeliverySlip(){const sample=printTestValues();sample.saleId=null;sample.photoUrl="";sample.customerPhotoPath=null;window.lastDeliverySlip=sample;document.getElementById("printTestMessage").textContent="Sample preview";printDeliverySlip();}
+function previewSampleDeliverySlip(){
+  const sample = printTestValues();
+  sample.saleId = null;
+  sample.photoUrl = "";
+  sample.customerPhotoPath = null;
+  window.lastDeliverySlip = sample;
+  document.getElementById("printTestMessage").textContent = "Sample preview";
+  printDeliverySlip();
+}
 async function logout(){
 clearAllStarSaleDrafts();
 clearAllStarFormDrafts();
