@@ -265,9 +265,9 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
  #recoveryAccountDetails .rec-customer-layout{margin:6px 0 2px}
  #recoveryAccountDetails .rec-status-amount-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:9px;align-items:stretch;margin-top:4px}
  #recoveryAccountDetails .rec-month-status-box{margin-top:0;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}
- #recoveryAccountDetails .rec-status-amount-box{min-width:0;padding:10px;border:1.5px solid #aab7c4;border-radius:7px;background:#fff;display:flex;flex-direction:column;justify-content:center;gap:6px}
- #recoveryAccountDetails .rec-status-amount-box label{font-size:13px;font-weight:900;color:#334155}
- #recoveryAccountDetails .rec-status-amount-box input{width:100%;min-width:0;box-sizing:border-box;margin:0;padding:9px 10px;border:1.5px solid #9eacba;border-radius:6px;font-size:16px;font-weight:700}
+ #recoveryAccountDetails .rec-status-amount-box{min-width:0;padding:11px;border:2px solid #78ad8c;border-radius:9px;background:linear-gradient(145deg,#f2fff5,#dff4e5);box-shadow:0 4px 0 #a8cdb3,0 6px 10px rgba(31,91,52,.12),inset 0 1px 0 #fff;display:flex;flex-direction:column;justify-content:center;gap:7px}
+ #recoveryAccountDetails .rec-status-amount-box label{font-size:15px;font-weight:1000;color:#174b2b;letter-spacing:.2px}
+ #recoveryAccountDetails .rec-status-amount-box input{width:100%;min-width:0;box-sizing:border-box;margin:0;padding:10px 12px;border:2px solid #70a984;border-radius:7px;background:#fff;font-size:24px;font-weight:900;line-height:1.25;text-align:center;color:#14532d;box-shadow:inset 0 2px 4px rgba(20,83,45,.12),0 2px 0 #c4dfcb;outline-color:#27834a}
 
  #recoveryAccountDetails .rec-month-status-value{font-weight:900;font-size:14px;text-align:right}
  #recoveryAccountDetails .rec-month-status-value.is-paid{color:#15803d}
@@ -733,7 +733,7 @@ FORGOT PASSWORD?
     </div>
     <div class="rec-status-amount-box">
       <label for="recoveryAmount">Received Amount</label>
-      <input type="number" id="recoveryAmount" min="1" placeholder="Enter received amount">
+      <input type="text" id="recoveryAmount" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="12" placeholder="0" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
     </div>
   </div>
   <div id="recAccountPickerWrap" style="display:none;margin:10px 0;">
