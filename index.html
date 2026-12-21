@@ -591,18 +591,18 @@ FORGOT PASSWORD?
   <div class="card">
     <h3>🔎 Search Customer / Account</h3>
 
-    <label>CNIC / Mobile / Account Number / Customer Name</label>
-    <input
-      type="text"
-      id="recoverySearch"
-      placeholder="Enter CNIC, Mobile, Account No or Name"
-    >
-
-    <button type="button" onclick="searchRecoveryCustomer()">
-      SEARCH
-    </button>
-
-    <div id="recoverySearchResults"></div>
+    <label for="recoverySearchBy">Search By</label>
+    <select id="recoverySearchBy">
+      <option value="account_number">Account Number</option>
+      <option value="cnic">CNIC</option>
+      <option value="mobile">Mobile Number</option>
+      <option value="name">Customer Name</option>
+      <option value="address">Address</option>
+    </select>
+    <label for="recoverySearch">Search</label>
+    <input type="text" id="recoverySearch" placeholder="Enter selected search value">
+    <button type="button" onclick="searchRecoveryCustomer()">SEARCH</button>
+    <div id="recoverySearchResults" style="margin-top:12px;"></div>
     <div id="recAccountsList" style="margin-top:12px;">کسٹمر منتخب ہونے پر اکاؤنٹ نمبر یہاں ظاہر ہوں گے۔</div>
   </div>
 
@@ -695,8 +695,11 @@ FORGOT PASSWORD?
   <div class="vpn-search-grid">
    <div><label for="vpnSearchBy">Search By</label>
     <select id="vpnSearchBy">
-     <option value="name">Name</option><option value="cnic">CNIC</option>
-     <option value="mobile">Mobile Number</option><option value="address">Address</option>
+     <option value="account_number">Account Number</option>
+     <option value="cnic">CNIC</option>
+     <option value="mobile">Mobile Number</option>
+     <option value="name">Customer Name</option>
+     <option value="address">Address</option>
     </select>
    </div>
    <div><label for="vpnSearchInput">Search</label>
@@ -4906,32 +4909,82 @@ async function loadRecoveryEmployees() {
   });
 }
 async function searchRecoveryCustomer(){
- const q=document.getElementById("recoverySearch").value.trim(),results=document.getElementById("recoverySearchResults");
- if(!q){results.textContent="نام، شناختی کارڈ یا موبائل نمبر درج کریں۔";return;}
+ const q=String(document.getElementById("recoverySearch")?.value||"").trim();
+ const searchBy=document.getElementById("recoverySearchBy")?.value||"account_number";
+ const results=document.getElementById("recoverySearchResults");
+ const accountList=document.getElementById("recAccountsList");
+ results.innerHTML="";
+ accountList.textContent="کسٹمر منتخب ہونے پر اکاؤنٹ نمبر یہاں ظاہر ہوں گے۔";
+ window.recoverySearchCustomers=[];window.recoverySelectedCustomer=null;window.recoverySelectedAccount=null;
+ document.getElementById("recoveryAccountDetails").style.display="none";
+ document.getElementById("recoveryPaymentForm").style.display="none";
+ if(!q){results.textContent="براہ کرم منتخب سرچ کے مطابق معلومات درج کریں۔";return;}
  results.textContent="تلاش جاری ہے...";
  const fields="id,customer_code,full_name,father_name,cnic,mobile_1,mobile_2,home_address,official_address,photo_url";
  try{
-  const columns=["full_name","cnic","mobile_1","mobile_2"];
-  const searches=await Promise.all(columns.map(column=>db.from("star_customers").select(fields).ilike(column,"%"+q+"%").limit(20)));
-  const failed=searches.find(x=>x.error);if(failed)throw failed.error;
-  const customers=[],seen=new Set();searches.forEach(x=>(x.data||[]).forEach(c=>{if(!seen.has(c.id)){seen.add(c.id);customers.push(c);}}));
-  if(/^\d{3}-\d{5}$/.test(q)){
-   const {data:sales,error}=await db.from("star_sales").select("customer_id").eq("account_number",q).eq("sale_type","Installment").eq("delivery_status","Delivered");if(error)throw error;
-   const ids=[...new Set((sales||[]).map(x=>x.customer_id).filter(Boolean))].filter(id=>!seen.has(id));
-   if(ids.length){const {data,error}=await db.from("star_customers").select(fields).in("id",ids);if(error)throw error;(data||[]).forEach(c=>{seen.add(c.id);customers.push(c);});}
+  let customers=[];
+  if(searchBy==="account_number"){
+   const {data:sales,error}=await db.from("star_sales").select("customer_id").ilike("account_number","%"+q+"%").eq("sale_type","Installment").eq("delivery_status","Delivered").limit(100);
+   if(error)throw error;
+   const ids=[...new Set((sales||[]).map(x=>x.customer_id).filter(Boolean))];
+   if(ids.length){const {data,error:customerError}=await db.from("star_customers").select(fields).in("id",ids);if(customerError)throw customerError;customers=data||[];}
+  }else if(searchBy==="name"){
+   const {data,error}=await db.from("star_customers").select(fields).ilike("full_name","%"+q+"%").limit(50);if(error)throw error;customers=data||[];
+  }else if(searchBy==="cnic"){
+   const {data,error}=await db.from("star_customers").select(fields).ilike("cnic","%"+q+"%").limit(50);if(error)throw error;customers=data||[];
+  }else if(searchBy==="mobile"){
+   const searches=await Promise.all(["mobile_1","mobile_2","official_mobile"].map(column=>db.from("star_customers").select(fields).ilike(column,"%"+q+"%").limit(50)));
+   const failed=searches.find(x=>x.error);if(failed)throw failed.error;
+   const unique=new Map();searches.forEach(x=>(x.data||[]).forEach(c=>unique.set(c.id,c)));customers=[...unique.values()];
+  }else if(searchBy==="address"){
+   const searches=await Promise.all(["home_address","official_address"].map(column=>db.from("star_customers").select(fields).ilike(column,"%"+q+"%").limit(50)));
+   const failed=searches.find(x=>x.error);if(failed)throw failed.error;
+   const unique=new Map();searches.forEach(x=>(x.data||[]).forEach(c=>unique.set(c.id,c)));customers=[...unique.values()];
   }
-  window.recoverySearchCustomers=customers;results.innerHTML="";
-  if(!customers.length){results.textContent="کوئی کسٹمر نہیں ملا۔";return;}
+  const ids=[...new Set(customers.map(c=>c.id))];
+  if(!ids.length){results.textContent="کوئی کسٹمر نہیں ملا۔";return;}
+  const {data:accounts,error:accountError}=await db.from("star_sales")
+   .select("id,customer_id,account_number,branch_name,remaining_balance,sale_date")
+   .in("customer_id",ids).eq("sale_type","Installment").eq("delivery_status","Delivered")
+   .order("sale_date",{ascending:false}).limit(500);
+  if(accountError)throw accountError;
+  const accountsByCustomer=new Map();
+  (accounts||[]).forEach(a=>{if(!accountsByCustomer.has(a.customer_id))accountsByCustomer.set(a.customer_id,[]);accountsByCustomer.get(a.customer_id).push(a);});
+  customers=customers.filter(c=>accountsByCustomer.has(c.id));
+  window.recoverySearchCustomers=customers;
+  if(!customers.length){results.textContent="کوئی Delivered Installment Account نہیں ملا۔";return;}
+  const esc=v=>String(v??"-").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const wrap=document.createElement("div");wrap.style.cssText="overflow-x:auto;width:100%;";
+  const table=document.createElement("table");table.style.cssText="width:100%;min-width:720px;border-collapse:collapse;";
+  table.innerHTML="<thead><tr><th>Account Number</th><th>Customer Name</th><th>CNIC</th><th>Mobile Number</th><th>Complete Address</th><th>Select</th></tr></thead><tbody></tbody>";
+  const tbody=table.querySelector("tbody");
   customers.forEach(customer=>{
-   const card=document.createElement("div");card.className="card";card.style.marginTop="8px";
-   const info=document.createElement("p");info.textContent="نام: "+(customer.full_name||"-")+" | والد: "+(customer.father_name||"-")+" | CNIC: "+(customer.cnic||"-")+" | موبائل: "+(customer.mobile_1||"-");
-   const btn=document.createElement("button");btn.type="button";btn.textContent="SELECT CUSTOMER";
-   btn.onclick=()=>{window.recoverySelectedCustomer=customer;document.getElementById("recoveryAccountDetails").style.display="none";document.getElementById("recoveryPaymentForm").style.display="none";
-    document.getElementById("recName").textContent=customer.full_name||"-";document.getElementById("recFather").textContent=customer.father_name||"-";document.getElementById("recCnic").textContent=customer.cnic||"-";document.getElementById("recMobile1").textContent=customer.mobile_1||"-";document.getElementById("recMobile2").textContent=customer.mobile_2||"-";document.getElementById("recCode").textContent=customer.customer_code||"-";document.getElementById("recAddress").textContent=customer.home_address||"-";document.getElementById("recOfficialAddress").textContent=customer.official_address||"-";
-    document.getElementById("recAccountsList").textContent="Loading account numbers...";loadRecoveryAccounts(customer);loadRecoveryEmployees();
+   const row=document.createElement("tr");
+   const customerAccounts=accountsByCustomer.get(customer.id)||[];
+   const accountNumbers=customerAccounts.map(a=>a.account_number||"-").join(", ");
+   const address=["Home: "+(customer.home_address||"-"),"Official: "+(customer.official_address||"-")].join(" | ");
+   [accountNumbers,customer.full_name||"-",customer.cnic||"-",[customer.mobile_1,customer.mobile_2].filter(Boolean).join(" / ")||"-",address].forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:9px;border-bottom:1px solid #e2e8f0;vertical-align:top;white-space:normal;";row.appendChild(td);});
+   const action=document.createElement("td");action.style.cssText="padding:8px;border-bottom:1px solid #e2e8f0;";
+   const btn=document.createElement("button");btn.type="button";btn.textContent="SELECT";btn.style.cssText="min-width:76px;padding:7px 12px;";
+   btn.onclick=()=>{
+    window.recoverySelectedCustomer=customer;
+    document.getElementById("recoveryAccountDetails").style.display="none";
+    document.getElementById("recoveryPaymentForm").style.display="none";
+    document.getElementById("recName").textContent=customer.full_name||"-";
+    document.getElementById("recFather").textContent=customer.father_name||"-";
+    document.getElementById("recCnic").textContent=customer.cnic||"-";
+    document.getElementById("recMobile1").textContent=customer.mobile_1||"-";
+    document.getElementById("recMobile2").textContent=customer.mobile_2||"-";
+    document.getElementById("recCode").textContent=customer.customer_code||"-";
+    document.getElementById("recAddress").textContent=customer.home_address||"-";
+    document.getElementById("recOfficialAddress").textContent=customer.official_address||"-";
+    document.getElementById("recAccountsList").textContent="Loading account numbers...";
+    loadRecoveryAccounts(customer);loadRecoveryEmployees();
     const d=new Date();document.getElementById("recoveryDate").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-   };card.append(info,btn);results.appendChild(card);
+   };
+   action.appendChild(btn);row.appendChild(action);tbody.appendChild(row);
   });
+  wrap.appendChild(table);results.innerHTML="<b>Customer Results: "+customers.length+"</b>";results.appendChild(wrap);
  }catch(e){results.textContent="Search failed: "+(e.message||String(e));}
 }
 async function saveRecoveryPayment() {
