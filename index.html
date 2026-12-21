@@ -5071,8 +5071,14 @@ async function loadRecoveryEmployees() {
   const isAdmin=window.starCurrentUserRole==="super_admin";
   select.style.display=isAdmin?"block":"none";
   if(isAdmin){
-    const {data,error}=await db.from("star_employees").select("id,employee_name")
-      .eq("is_active",true).eq("branch_id",account.branch_id).order("employee_name");
+    const {data:roleRows,error:roleError}=await db.from("star_employee_roles")
+      .select("employee_id").eq("role","recovery");
+    if(roleError) throw roleError;
+    const recoveryIds=[...new Set((roleRows||[]).map(row=>row.employee_id).filter(Boolean))];
+    const {data,error}=recoveryIds.length
+      ? await db.from("star_employees").select("id,employee_name")
+          .in("id",recoveryIds).eq("is_active",true).eq("branch_id",account.branch_id).order("employee_name")
+      : {data:[],error:null};
     if(error) throw error;
     select.innerHTML='<option value="">Select Recovery Person</option>';
     (data||[]).forEach(employee=>{
