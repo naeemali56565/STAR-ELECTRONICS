@@ -4696,7 +4696,7 @@ async function printVPNLedger(saleId, outputMode="print", bulkContext=null){
       const amount=Number(p.received_amount||0);
       const opening=collectionBalance;
       collectionBalance=Math.max(0,collectionBalance-amount);
-      return "<tr><td>"+safe(formatStarDate(p.payment_date))+"</td><td>"+safe(p.receipt_number)+"</td><td>Rs "+money(opening)+"</td><td>Rs "+money(amount)+"</td><td>-</td><td>Rs "+money(collectionBalance)+"</td><td>"+safe(p.payment_method)+"</td><td>-</td><td>"+safe(p.remarks)+"</td></tr>";
+      return "<tr><td>"+safe(formatStarDate(p.payment_date))+"</td><td>"+safe(p.receipt_number)+"</td><td>Rs "+money(opening)+"</td><td>Rs "+money(amount)+"</td><td>-</td><td>Rs "+money(collectionBalance)+"</td><td>"+safe(p.payment_method)+"</td><td>"+safe(printRecoveryOfficerName||"")+"</td><td>"+safe(p.remarks)+"</td></tr>";
     }).join("");
     const deliveredOn = sale.delivery_date ? new Date(sale.delivery_date+"T00:00:00") : null;
     const todayForFresh = new Date();
