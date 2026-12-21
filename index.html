@@ -764,10 +764,7 @@ FORGOT PASSWORD?
       </div>
       <div class="rec-detail-box">
         <label>Recovery Person</label>
-        <select id="recoveryEmployee" style="display:none" onchange="changeRecoveryCollectionPerson(this.value)">
-          <option value="">Loading assigned person...</option>
-        </select>
-        <div id="recRecoveryPerson" class="rec-assigned-person" style="font-size:13px;font-weight:800;color:#174b2b;margin-top:5px">—</div>
+        <div id="recRecoveryPerson" class="rec-assigned-person" style="font-size:13px;font-weight:800;color:#174b2b;margin-top:5px">No Recovery Person Assigned</div>
       </div>
       <div class="rec-detail-box rec-remarks-box">
         <label for="recoveryRemarks">Remarks</label>
@@ -3370,7 +3367,7 @@ const STAR_FORM_DRAFT_PREFIX="star_electronics_form_draft_v1:";
 const STAR_FORM_DRAFT_TTL=4*60*60*1000;
 const STAR_FORM_DRAFT_GROUPS={
  customer:{module:"customerModule",ids:["cName","cFather","cCnic","cMobile1","cMobile2","cOfficialMobile","cHomeAddress","cOfficialAddress","cOccupation","cDesignation","cIncome","cRemarks"]},
- recovery:{module:"recoveryModule",ids:["recoveryAmount","recoveryMethod","recoveryDate","recoveryEmployee","recoveryRemarks"]},
+ recovery:{module:"recoveryModule",ids:["recoveryAmount","recoveryMethod","recoveryDate","recoveryRemarks"]},
  block:{module:"blockCnicModule",ids:["blockCnicInput","blockPersonName","blockReason","blockRemarks","unblockReason","unblockRemarks"]},
  employee:{module:"employeesModule",ids:["empName","empCnic","empFather","empMobile","empBranch","empMainDesignation","empEditId"]},
  product:{module:"productsModule",ids:["rateProductId","rateProductCompany","rateProductName","rateModelNumber","rateTrackSerial","rateProductCost","rateCashPrice","rateInstallmentPrice"]},
@@ -5045,70 +5042,28 @@ async function loadRecoveryAccounts(customer){
  details.scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function loadRecoveryEmployees() {
-  const select = document.getElementById("recoveryEmployee");
-  const label = document.getElementById("recRecoveryPerson");
-  if (!select || !window.recoverySelectedAccount) return;
-  const account = window.recoverySelectedAccount;
-  const {data:assignment,error:assignmentError}=await db.from("star_recovery_assignments")
-    .select("employee_id").eq("sale_id",account.id).eq("is_active",true)
-    .is("unassigned_at",null).order("assigned_at",{ascending:false}).limit(1).maybeSingle();
-  if(assignmentError) throw assignmentError;
-  let assignedId=assignment?.employee_id || account.recovery_person_id || "";
-  let assignedName=account.recovery_person_name || "";
-  if(assignedId){
-    const {data:emp,error}=await db.from("star_employees").select("employee_name")
-      .eq("id",assignedId).maybeSingle();
-    if(error) throw error;
-    assignedName=emp?.employee_name || assignedName;
-  }
-  select.innerHTML='<option value="">No employee assigned</option>';
-  if(assignedId){
-    const assignedOption=document.createElement("option");
-    assignedOption.value=assignedId;assignedOption.textContent=assignedName||"Assigned Recovery Person";
-    select.appendChild(assignedOption);select.value=assignedId;
-  }
-  label.textContent=assignedName || "No Recovery Person Assigned";
-  const isAdmin=window.starCurrentUserRole==="super_admin";
-  select.style.display=isAdmin?"block":"none";
-  if(isAdmin){
-    const {data:roleRows,error:roleError}=await db.from("star_employee_roles")
-      .select("employee_id").eq("role","recovery");
-    if(roleError) throw roleError;
-    const recoveryIds=[...new Set((roleRows||[]).map(row=>row.employee_id).filter(Boolean))];
-    const {data,error}=recoveryIds.length
-      ? await db.from("star_employees").select("id,employee_name")
-          .in("id",recoveryIds).eq("is_active",true).eq("branch_id",account.branch_id).order("employee_name")
-      : {data:[],error:null};
-    if(error) throw error;
-    select.innerHTML='<option value="">Select Recovery Person</option>';
-    (data||[]).forEach(employee=>{
-      const option=document.createElement("option");
-      option.value=employee.id;option.textContent=employee.employee_name;select.appendChild(option);
-    });
-    select.value=assignedId;
-  }
-}
-async function changeRecoveryCollectionPerson(employeeId){
-  if(window.starCurrentUserRole!=="super_admin"){alert("Only Super Admin can change Recovery Person.");return;}
-  const account=window.recoverySelectedAccount;
-  if(!account||!employeeId)return;
-  const select=document.getElementById("recoveryEmployee");
-  select.disabled=true;
-  try{
-    const {error}=await db.rpc("admin_change_star_recovery_assignment",{
-      p_sale_id:account.id,p_employee_id:employeeId,p_remarks:"Changed from Installment Collection by Super Admin"
-    });
-    if(error)throw error;
-    const name=select.selectedOptions?.[0]?.textContent||"";
-    account.recovery_person_id=employeeId;account.recovery_person_name=name;
-    document.getElementById("recRecoveryPerson").textContent=name;
-    document.getElementById("recoveryMessage").textContent="Recovery Person updated successfully.";
-  }catch(error){
-    alert("Recovery Person update failed: "+error.message);
-    await loadRecoveryEmployees();
-  }finally{select.disabled=false;}
-}
-async function searchRecoveryCustomer(){
+   const label = document.getElementById("recRecoveryPerson");
+   const account = window.recoverySelectedAccount;
+   if (!label || !account) return;
+   const {data:assignment,error:assignmentError}=await db.from("star_recovery_assignments")
+     .select("employee_id").eq("sale_id",account.id).eq("is_active",true)
+     .is("unassigned_at",null).order("assigned_at",{ascending:false}).limit(1).maybeSingle();
+   if(assignmentError) throw assignmentError;
+   const assignedId=assignment?.employee_id || account.recovery_person_id || "";
+   let assignedName=account.recovery_person_name || "";
+   if(assignedId){
+     const {data:emp,error}=await db.from("star_employees").select("employee_name")
+       .eq("id",assignedId).maybeSingle();
+     if(error) throw error;
+     assignedName=emp?.employee_name || assignedName;
+   }
+   const displayName=assignedName || "No Recovery Person Assigned";
+   window.recoveryAssignedEmployeeId=assignedId || null;
+   window.recoveryAssignedEmployeeName=displayName;
+   label.textContent=displayName;
+ }
+ 
+ async function searchRecoveryCustomer(){
  const q=String(document.getElementById("recoverySearch")?.value||"").trim();
  const searchBy=document.getElementById("recoverySearchBy")?.value||"account_number";
  const results=document.getElementById("recoverySearchResults");
@@ -5247,7 +5202,7 @@ async function saveRecoveryPayment() {
   const amount = Number(document.getElementById("recoveryAmount").value);
   const method = document.getElementById("recoveryMethod").value;
   const date = document.getElementById("recoveryDate").value;
-  const employee = document.getElementById("recoveryEmployee").value;
+  const employee = window.recoveryAssignedEmployeeId || null;
   const remarks = document.getElementById("recoveryRemarks").value.trim();
 
   if (!account) {
@@ -5255,7 +5210,7 @@ async function saveRecoveryPayment() {
     return;
   }
 
-  if (!amount || amount <= 0 || !method || !date || !employee) {
+  if (!amount || amount <= 0 || !method || !date) {
     msg.textContent = "رقم اور تمام ضروری معلومات درج کریں۔";
     return;
   }
@@ -5337,7 +5292,9 @@ msg.textContent =
       itemName: "Installment Sale",
       amount, installmentPart, advancePart, remainingBalance: newBalance,
       method, date,
-      recoveryPerson: document.getElementById("recoveryEmployee").selectedOptions?.[0]?.textContent || "-"
+      recoveryPerson: window.recoveryAssignedEmployeeName || "No Recovery Person Assigned",
+      referenceNumber: paymentResult.installment_reference_number || "-",
+      advanceReferenceNumber: paymentResult.advance_reference_number || "-"
 
     };
 
@@ -5385,13 +5342,13 @@ async function printInstallmentReceipt(existingWindow) {
   const html='<!doctype html><html><head><meta charset="utf-8"><title>Installment Collection Receipt</title><style>'+
   '*{box-sizing:border-box}@page{size:A5 landscape;margin:7mm}body{font:11px Arial,sans-serif;color:#111;margin:0}.paper{border:2px solid #173a59;border-radius:10px;position:relative;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(15,35,55,.12)}.pending-account{display:inline-block;padding:3px 8px;border-radius:20px;background:#fff2d5;color:#8a5200;border:1px solid #e4b95f;font-weight:900;letter-spacing:.3px}.title{background:linear-gradient(90deg,#102f52,#1b5871);color:#fff;border:0;padding:8px 12px;letter-spacing:1px}.notice{margin:8px 9px;padding:9px 12px;border:1px solid #c79a36;border-left:5px solid #c79a36;border-radius:8px;background:linear-gradient(110deg,#fff9e9,#f4f8fb);color:#173a59}.body{border-color:#cbd5e1}.left{border-color:#cbd5e1}.pt{background:#eaf1f5;color:#173a59;border-left:4px solid #c79a36;border-radius:4px}.right{background:#f8fafc}.sum{border-color:#d6e0e8}.sum.total{background:#eaf4ee;color:#145c40;padding:7px;border-radius:6px}.foot span{border-color:#9aabbb}'+
   '.head{text-align:center;padding:8px 12px 5px;border-bottom:1px solid #555}.brand{font-size:22px;font-weight:900;letter-spacing:1px}.address{font-size:10px;margin-top:3px}.title{text-align:center;font-size:16px;font-weight:bold;padding:5px;border-bottom:1px solid #555}'+
-  '.meta{display:grid;grid-template-columns:1.2fr 1fr 1.4fr;border-bottom:1px solid #555;font-size:10px}.meta div{padding:7px;border-right:1px solid #777}.meta div:last-child{border:0;text-align:right}'+
+  '.meta{display:grid;grid-template-columns:1.05fr 1.25fr 1.25fr 1.35fr;border-bottom:1px solid #555;font-size:10px}.meta div{padding:7px;border-right:1px solid #777}.meta div:last-child{border:0;text-align:right}'+
   '.notice{margin:7px 8px;border:2px solid #333;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:bold}.notice .urdu{font-size:15px}.notice .due{font-size:14px;text-align:right}'+
   '.grid{display:grid;grid-template-columns:1.6fr .85fr .58fr;border-top:1px solid #555;border-bottom:1px solid #555}.customer{padding:7px 9px;border-right:1px solid #555}.details{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}.f{font-size:10px;padding:2px 0}.f b{display:inline-block;min-width:108px}.financial{padding:7px 9px;border-right:1px solid #555}.moneyrow{display:flex;justify-content:space-between;gap:7px;padding:4px 0;font-size:10px;border-bottom:1px dotted #aaa}.received{padding:7px 5px;text-align:center;background:#f3f3f3;font-weight:bold}.received .name{margin-top:45px;font-size:11px}'+
   '.bottom{display:grid;grid-template-columns:1.6fr .85fr .58fr;border-bottom:1px solid #555;min-height:43px}.bottom>div{padding:7px;border-right:1px solid #555;font-size:10px}.bottom>div:last-child{border:0;text-align:center;font-size:14px;font-weight:bold}.bottom .remain{font-size:11px;font-weight:bold}.watermark{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:56px;font-weight:900;color:rgba(0,0,0,.2);white-space:nowrap;pointer-events:none}.duplicate .watermark{display:block}.copy{text-align:right;font-size:9px;padding:3px 8px}.actions{text-align:center;margin-bottom:7px}.actions button{width:auto;padding:7px 15px;background:#123b32;color:#fff;border:0}@media print{.actions{display:none}}</style></head><body>'+
   '<div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="paper '+(duplicate?'duplicate':'')+'"><div class="watermark">DUPLICATE</div>'+
   '<header class="head"><div class="brand">★ STAR ELECTRONICS</div><div class="address">'+safe(r.branchName)+' | Where Trust Meets Convenience</div></header>'+
-  '<div class="title">INSTALLMENT COLLECTION RECEIPT</div><div class="meta"><div><b>Receipt No:</b> '+safe(r.receiptNumber)+'</div><div><b>Installment Date:</b> '+safe(formatStarDate(r.date))+'</div><div><b>Print Date & Time:</b> '+safe(formatStarDate(new Date()))+'</div></div>'+
+  '<div class="title">INSTALLMENT COLLECTION RECEIPT</div><div class="meta"><div><b>Receipt No:</b> '+safe(r.receiptNumber)+'</div><div><b>Reference No:</b> '+safe(r.referenceNumber)+'</div><div><b>Installment Date:</b> '+safe(formatStarDate(r.date))+'</div><div><b>Print Date & Time:</b> '+safe(formatStarDate(new Date()))+'</div></div>'+
   '<div class="notice"><div class="urdu">سروس چارجز سے بچنے کے لیے قسط ہر ماہ کی 5 تاریخ تک لازمی ادا کریں۔<br>5 تاریخ کے بعد 300 سروس چارجز وصول کیے جائیں گے۔</div></div>'+
   '<section class="grid"><div class="customer"><div class="details">'+
   '<div class="f"><b>Receipt No.</b> '+safe(r.receiptNumber)+'</div><div class="f"><b>Account No.</b> '+safe(r.accountNumber)+'</div>'+
