@@ -400,7 +400,7 @@ FORGOT PASSWORD?
   <b style="color:#fff;">BLOCK LIST CNIC</b>
 </div>
 
-<div class="tile" onclick="openModule('Settings')"><span>⚙️</span><b>Settings</b></div>
+<div class="tile" id="printTestDashboardTile" style="display:none" onclick="openModule('Print Test / Preview')"><span>🖨️</span><b>Print Test / Preview</b></div><div class="tile" onclick="openModule('Settings')"><span>⚙️</span><b>Settings</b></div>
 </div>
 </div>
 <button onclick="logout()" style="background:#b42318">LOGOUT</button>
@@ -789,7 +789,8 @@ FORGOT PASSWORD?
   </div>
 </div>
   
-<!-- VPN SEARCH MODULE -->
+<div id="printTestModule" style="display:none"><div class="card"><h3>PRINT TEST / PREVIEW</h3><p>SAMPLE MODE — اصل ریکارڈ تبدیل نہیں ہوگا۔</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+<div><label>Customer Name</label><input id="ptCustomer" value="Sample Customer" ></div><div><label>Father Name</label><input id="ptFather" value="Sample Father" ></div><div><label>Account Number</label><input id="ptAccount" value="SAMPLE-00001" ></div><div><label>Branch Name</label><input id="ptBranch" value="Dewanwala Manawala" ></div><div><label>CNIC</label><input id="ptCnic" value="00000-0000000-0" ></div><div><label>Mobile</label><input id="ptMobile" value="0300-0000000" ></div><div><label>Customer Code</label><input id="ptCode" value="SAMPLE-CODE" ></div><div><label>Product</label><input id="ptProduct" value="Haier Air Conditioner" ></div><div><label>Model</label><input id="ptModel" value="HFC-12" ></div><div><label>Serial</label><input id="ptSerial" value="SAMPLE-SERIAL-001" ></div><div><label>Total Price</label><input id="ptPrice" value="120000" type="number"></div><div><label>Advance</label><input id="ptAdvance" value="10000" type="number"></div><div><label>Monthly Installment</label><input id="ptInstallment" value="10000" type="number"></div><div><label>Duration</label><input id="ptDuration" value="11" type="number"></div><div><label>Date</label><input id="ptDate" value="" type="date"></div><div><label>Delivery Person</label><input id="ptDeliveryPerson" value="Sample Staff" ></div><div><label>Recovery Officer</label><input id="ptRecoveryPerson" value="Sample Officer" ></div></div><button type="button" onclick="previewSampleInstallmentReceipt()">PREVIEW INSTALLMENT RECEIPT</button><button type="button" onclick="previewSampleDeliverySlip()">PREVIEW DELIVERY SLIP</button><p id="printTestMessage"></p></div></div>\n<!-- VPN SEARCH MODULE -->
 <div id="vpnModule" style="display:none;">
  <div class="card vpn-report-card">
   <h3>🔎 Search Customer / Guarantor Report</h3>
@@ -1627,7 +1628,7 @@ const branchSelector = document.getElementById("globalBranchSelector");
 const branchSelect = document.getElementById("globalBranchSelect");
 
 window.starSelectedBranchId = "all";
-window.starCurrentUserRole = roleData;
+window.starCurrentUserRole = roleData;\nconst printTestTile=document.getElementById("printTestDashboardTile");if(printTestTile)printTestTile.style.display=roleData==="super_admin"?"":"none";
 window.starCurrentUserId = data.session.user.id;
 
 if (roleData === "super_admin") {
@@ -3741,7 +3742,7 @@ async function saveEditableSale(){
 }
 
 async function openModule(name){
-  if (name === "Edit Sales") {
+  if (name === "Print Test / Preview" && window.starCurrentUserRole !== "super_admin") { alert("صرف Super Admin استعمال کر سکتا ہے۔"); return; }\n  if (name === "Edit Sales") {
     const {data:editRole,error:editRoleError}=await db.rpc("current_user_role");
     if(editRoleError || editRole!=="super_admin"){alert("Edit Sales صرف Super Admin استعمال کر سکتا ہے۔");return;}
   }
@@ -3779,7 +3780,7 @@ if (blockHeading) {
 
   document.getElementById("newSaleModule").style.display =
     name === "New Sale" ? "block" : "none";
-  document.getElementById("deliveryModule").style.display = name === "Delivery Posting" ? "block" : "none";
+  document.getElementById("deliveryModule").style.display = name === "Delivery Posting" ? "block" : "none";\n  document.getElementById("printTestModule").style.display = name === "Print Test / Preview" ? "block" : "none";
   document.getElementById("editSalesModule").style.display = name === "Edit Sales" ? "block" : "none";
   if (name === "New Sale") {
     setupStarSaleDraftAutosave();
@@ -4296,7 +4297,7 @@ function printCollectionReport() {
 }
 
 function hideAllAppModules(){
-  ["newSaleModule","customerModule","employeesModule","recoveryModule","deliveryModule","editSalesModule","stockManagementModule","vpnModule","outstandingModule","blockCnicModule","collectionReportModule","productsModule","expensesModule","settingsModule"].forEach(id=>{
+  ["newSaleModule","customerModule","employeesModule","recoveryModule","deliveryModule","editSalesModule","stockManagementModule","vpnModule","outstandingModule","blockCnicModule","collectionReportModule","productsModule","expensesModule","settingsModule","printTestModule"].forEach(id=>{
     const el=document.getElementById(id);
     if(el)el.style.display="none";
   });
@@ -5408,7 +5409,9 @@ async function printInstallmentReceipt(existingWindow) {
   w.focus();w.print();
 }
 
-async function logout(){
+function printTestValues(){const v=id=>document.getElementById(id)?.value||"";const n=id=>Number(v(id)||0);const date=v("ptDate")||new Date().toISOString().slice(0,10);return {customerName:v("ptCustomer"),fatherName:v("ptFather"),accountNumber:v("ptAccount"),branchName:v("ptBranch"),cnic:v("ptCnic"),mobile:v("ptMobile"),customerCode:v("ptCode"),itemName:v("ptProduct")+" "+v("ptModel"),totalPrice:n("ptPrice"),totalAmount:n("ptPrice"),advance:n("ptAdvance"),totalPaid:n("ptAdvance"),monthlyInstallment:n("ptInstallment"),installmentPart:n("ptInstallment"),duration:n("ptDuration"),date,saleDate:date,deliveryDate:date,deliveryPerson:v("ptDeliveryPerson"),recoveryPerson:v("ptRecoveryPerson"),receivedBy:v("ptDeliveryPerson"),preBalance:Math.max(0,n("ptPrice")-n("ptAdvance")),remainingBalance:Math.max(0,n("ptPrice")-n("ptAdvance")-n("ptInstallment")),remainingInstallments:Math.max(0,n("ptDuration")-1),discount:0,visitCharges:0,receiptNumber:"SAMPLE-RECEIPT",referenceNumber:"SAMPLE-REF-0001",accountStatus:"SAMPLE",products:[{company:v("ptProduct"),name:v("ptProduct"),model:v("ptModel"),serials:v("ptSerial")}],isSample:true,printedOnce:false};}
+function previewSampleInstallmentReceipt(){window.lastInstallmentReceipt=printTestValues();document.getElementById("printTestMessage").textContent="Sample preview";printInstallmentReceipt();}
+function previewSampleDeliverySlip(){const sample=printTestValues();sample.saleId=null;sample.photoUrl="";sample.customerPhotoPath=null;window.lastDeliverySlip=sample;document.getElementById("printTestMessage").textContent="Sample preview";printDeliverySlip();}\nasync function logout(){
 clearAllStarSaleDrafts();
 clearAllStarFormDrafts();
 if(db) await db.auth.signOut();
