@@ -5062,7 +5062,11 @@ async function loadRecoveryEmployees() {
     assignedName=emp?.employee_name || assignedName;
   }
   select.innerHTML='<option value="">No employee assigned</option>';
-  select.value=assignedId;
+  if(assignedId){
+    const assignedOption=document.createElement("option");
+    assignedOption.value=assignedId;assignedOption.textContent=assignedName||"Assigned Recovery Person";
+    select.appendChild(assignedOption);select.value=assignedId;
+  }
   label.textContent=assignedName || "No Recovery Person Assigned";
   const isAdmin=window.starCurrentUserRole==="super_admin";
   select.style.display=isAdmin?"block":"none";
