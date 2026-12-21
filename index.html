@@ -263,7 +263,11 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
  #recoveryAccountDetails .rec-address-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:3px 0 4px}
  #recoveryAccountDetails .rec-finance-row,#recoveryAccountDetails .rec-installment-row{grid-template-columns:repeat(3,minmax(0,1fr));margin:3px 0}
  #recoveryAccountDetails .rec-customer-layout{margin:6px 0 2px}
- #recoveryAccountDetails .rec-month-status-box{margin-top:4px}
+ #recoveryAccountDetails .rec-month-status-box{margin-top:4px;flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+ #recoveryAccountDetails .rec-month-status-value{font-weight:900;font-size:14px;text-align:right}
+ #recoveryAccountDetails .rec-month-status-value.is-paid{color:#15803d}
+ #recoveryAccountDetails .rec-month-status-value.is-unpaid{color:#dc2626}
+ #recoveryAccountDetails .rec-month-status-value.is-partial{color:#ca8a04}
  #recoveryAccountDetails .rec-detail-box{min-width:0;padding:0;border:0;border-radius:0;background:transparent;display:flex;flex-direction:column;gap:4px}
  #recoveryAccountDetails .rec-detail-box small{display:block;font-size:12px;line-height:1.25;color:#334155;font-weight:900;padding:0 2px}
  #recoveryAccountDetails .rec-detail-box strong{display:flex;align-items:center;min-height:34px;box-sizing:border-box;padding:7px 8px;border:1.5px solid #9eacba;border-radius:6px;background:#fff;font-size:12px;line-height:1.35;overflow-wrap:anywhere;color:#1f2937}
@@ -719,8 +723,7 @@ FORGOT PASSWORD?
 
   <div class="rec-month-status-box">
     <strong>This Month Installment Status</strong>
-    <div id="recMonthStatus">اکاؤنٹ منتخب ہونے کے بعد ظاہر ہوگا۔</div>
-    <small>Installment جمع کرانے کی آخری تاریخ ہر ماہ 5 ہے۔</small>
+    <div id="recMonthStatus" class="rec-month-status-value">اکاؤنٹ منتخب ہونے کے بعد ظاہر ہوگا۔</div>
   </div>
   <div id="recAccountPickerWrap" style="display:none;margin:10px 0;">
     <label for="recAccountPicker">Installment Account</label>
@@ -4983,7 +4986,33 @@ async function loadRecoveryAccounts(customer){
   document.getElementById("recBalance").textContent=money(balance);
   document.getElementById("recTotalInst").textContent=account.total_installments||"-";
   document.getElementById("recRemainingInst").textContent=monthly>0?Math.ceil(balance/monthly):"-";
-  document.getElementById("recMonthStatus").textContent="Next Due Date: "+(account.next_due_date?formatStarDate(account.next_due_date):"Not available");
+  const monthStatus=document.getElementById("recMonthStatus");
+  monthStatus.className="rec-month-status-value";
+  monthStatus.textContent="Unpaid";
+  const now=new Date();
+  const monthStart=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-01";
+  const nextMonth=new Date(now.getFullYear(),now.getMonth()+1,1);
+  const monthEnd=nextMonth.getFullYear()+"-"+String(nextMonth.getMonth()+1).padStart(2,"0")+"-01";
+  const {data:monthPayments,error:monthPaymentsError}=await db.from("star_payments")
+    .select("received_amount")
+    .eq("sale_id",account.id)
+    .eq("payment_type","Installment")
+    .eq("is_reversed",false)
+    .gte("payment_date",monthStart)
+    .lt("payment_date",monthEnd);
+  if(monthPaymentsError)throw monthPaymentsError;
+  const monthReceived=(monthPayments||[]).reduce((sum,row)=>sum+Number(row.received_amount||0),0);
+  const monthlyDue=Number(account.monthly_installment||0);
+  if(monthlyDue>0&&monthReceived>=monthlyDue){
+    monthStatus.textContent="Paid";
+    monthStatus.classList.add("is-paid");
+  }else if(monthReceived>0){
+    monthStatus.textContent="Some Amount Pending";
+    monthStatus.classList.add("is-partial");
+  }else{
+    monthStatus.textContent="Unpaid";
+    monthStatus.classList.add("is-unpaid");
+  }
   const assignedRecovery=account.recovery_person_name||"-";
   document.getElementById("recRecoveryPerson").textContent="Assigned to account: "+assignedRecovery;
   const {data:installmentRows,error:installmentRowsError}=await db.from("star_installments").select("paid_amount").eq("sale_id",account.id);
