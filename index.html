@@ -8115,16 +8115,19 @@ async function loadRecoveryAssignments() {
     const { data: role, error: roleError } =
       await db.rpc("current_user_role");
 
-    if (roleError || role !== "super_admin") {
-      target.textContent = "Only Super Admin can manage assignments.";
+    if (roleError || !["super_admin","manager","data_operator","staff"].includes(role)) {
+      target.textContent = "Active authorized user required.";
       return;
     }
-
-    const { data: sales, error } = await db
-      .from("star_sales")
-      .select("id,account_number,customer_name_snapshot,recovery_person_id,recovery_person_name,remaining_balance,sale_date,sale_status")
-      .eq("sale_type", "Installment")
-      .order("sale_date", { ascending: false });
+    let assignmentQuery=db.from("star_sales")
+      .select("id,branch_id,account_number,customer_name_snapshot,recovery_person_id,recovery_person_name,remaining_balance,sale_date,sale_status")
+      .eq("sale_type", "Installment");
+    if(role!=="super_admin"){
+      const {data:branchId,error:branchError}=await db.rpc("current_user_branch_id");
+      if(branchError||!branchId){target.textContent="Branch permission could not be verified.";return;}
+      assignmentQuery=assignmentQuery.eq("branch_id",branchId);
+    }
+    const { data: sales, error } = await assignmentQuery.order("sale_date", { ascending: false });
 
     if (error) throw error;
 
