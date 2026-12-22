@@ -5391,8 +5391,8 @@ async function printInstallmentReceipt(existingWindow) {
   '<div>*'+safe(r.receiptNumber)+'*</div><div>A/C Status<br>'+safe(r.accountStatus||"Open")+'</div></div>'+
   '<div class="copy">Receipt Copy: '+(r.isSample?'SAMPLE — NOT VALID':(duplicate?'DUPLICATE':'ORIGINAL'))+'</div></main><div class="actions"><button class="print-action" type="button">🖨 PRINT</button><button class="pdf-action" type="button">📄 SAVE PDF</button></div></body></html>';
   w.document.open();w.document.write(html);w.document.close();
-  try{await w.document.fonts.load('400 17px "JameelNooriEmbedded"');await w.document.fonts.ready;}catch(fontLoadError){console.warn("Receipt Urdu font load:",fontLoadError);}
   if(w.document.body)w.document.body.style.visibility="visible";
+  try{Promise.resolve(w.document.fonts.load('400 17px "JameelNooriEmbedded"')).catch(fontLoadError=>console.warn("Receipt Urdu font load:",fontLoadError));}catch(fontLoadError){console.warn("Receipt Urdu font load:",fontLoadError);}
   if(!r.isSample){r.printedOnce=true;try{localStorage.setItem(printKey,"1");}catch(_){}}
   const printButton=w.document.querySelector(".print-action");
   const pdfButton=w.document.querySelector(".pdf-action");
