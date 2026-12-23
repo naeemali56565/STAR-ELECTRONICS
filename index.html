@@ -3340,19 +3340,14 @@ function prepareModuleViews(id,content){
   collectionPanel.className="module-view-panel";
   while(content.firstChild)collectionPanel.appendChild(content.firstChild);
   content.appendChild(collectionPanel);
+  add("💰 INSTALLMENT COLLECTION",collectionPanel);
   const duplicatePanel=document.createElement("div");
   duplicatePanel.className="module-view-panel card";
   duplicatePanel.id="duplicateInstallmentReceiptPanel";
   duplicatePanel.style.display="none";
   duplicatePanel.innerHTML='<h3>🧾 DUPLICATE INSTALLMENT RECEIPT</h3><p>اکاؤنٹ نمبر درج کریں، پھر مطلوبہ پرانی رسید دوبارہ پرنٹ کریں۔</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end"><div><label for="duplicateReceiptAccount">Account Number</label><input id="duplicateReceiptAccount" type="text" placeholder="مثلاً 001-00001" style="width:100%;margin:0"></div><button type="button" onclick="searchDuplicateInstallmentReceipts()">SEARCH RECEIPTS</button></div><div id="duplicateReceiptResults" style="margin-top:12px"></div>';
   content.appendChild(duplicatePanel);
-  const collectionButton=document.createElement("button");collectionButton.type="button";collectionButton.textContent="💰 INSTALLMENT COLLECTION";collectionButton.classList.add("active");
-  const duplicateButton=document.createElement("button");duplicateButton.type="button";duplicateButton.textContent="🧾 DUPLICATE RECEIPT";
-  const switchRecoveryPanel=(showDuplicate)=>{collectionPanel.style.display=showDuplicate?"none":"block";duplicatePanel.style.display=showDuplicate?"block":"none";collectionButton.classList.toggle("active",!showDuplicate);duplicateButton.classList.toggle("active",showDuplicate);};
-  collectionButton.addEventListener("click",()=>switchRecoveryPanel(false));
-  duplicateButton.addEventListener("click",()=>switchRecoveryPanel(true));
-  menu.append(collectionButton,duplicateButton);
-  workspace.append(menu,content);module.appendChild(workspace);return;
+  add("🧾 DUPLICATE RECEIPT",duplicatePanel);
  }else if(id==="vpnModule"){
   const main=content.querySelector(":scope > .card");
   if(main){add("🔎 CUSTOMER & GUARANTOR SEARCH",main);}
