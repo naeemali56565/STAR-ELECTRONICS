@@ -790,7 +790,7 @@ FORGOT PASSWORD?
 </div>
   
 <div id="printTestModule" style="display:none"><div class="card"><h3>PRINT TEST / PREVIEW</h3><p>SAMPLE MODE — اصل ریکارڈ تبدیل نہیں ہوگا۔</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
-<div><label>Account No.</label><input id="ptAccount" placeholder="Account number"></div><div><label>Customer Name</label><input id="ptCustomer" placeholder="Customer name"></div><div><label>Father / Husband Name</label><input id="ptFather" placeholder="Father / husband name"></div><div><label>Customer Code</label><input id="ptCode" placeholder="Customer code"></div><div><label>Receipt No.</label><input id="ptReceiptNo" placeholder="Receipt number"></div><div><label>Receipt Date</label><input id="ptDate" type="date"></div><div><label>Customer Number</label><input id="ptMobile" placeholder="Customer mobile number"></div><div><label>Product Name</label><input id="ptProduct" placeholder="Product name"></div><div><label>Model</label><input id="ptModel" placeholder="Model"></div><div><label>Plan Duration</label><input id="ptDuration" type="number" placeholder="Months"></div><div><label>Paid By</label><input id="ptPaidBy" placeholder="Cash / Bank / etc."></div><div><label>Installment Price</label><input id="ptInstallment" type="number" placeholder="Installment price"></div><div><label>Branch Name</label><input id="ptBranch" value="Dewanwala Manawala"></div></div><input id="ptCnic" type="hidden"><input id="ptSerial" type="hidden"><input id="ptPrice" type="hidden"><input id="ptAdvance" type="hidden"><input id="ptDeliveryPerson" type="hidden"><input id="ptRecoveryPerson" type="hidden"><button type="button" onclick="previewSampleInstallmentReceipt()">PREVIEW INSTALLMENT RECEIPT</button><button type="button" onclick="previewSampleDeliverySlip()">PREVIEW DELIVERY SLIP</button><p id="printTestMessage"></p></div></div>\n<!-- VPN SEARCH MODULE -->
+<div><label>Account No.</label><input id="ptAccount" placeholder="Account number"></div><div><label>Customer Name</label><input id="ptCustomer" placeholder="Customer name"></div><div><label>Father / Husband Name</label><input id="ptFather" placeholder="Father / husband name"></div><div><label>Customer Code</label><input id="ptCode" placeholder="Customer code"></div><div><label>Receipt No.</label><input id="ptReceiptNo" placeholder="Receipt number"></div><div><label>Receipt Date</label><input id="ptDate" type="date"></div><div><label>Customer Number</label><input id="ptMobile" placeholder="Customer mobile number"></div><div><label>Customer Number 2</label><input id="ptMobile2" placeholder="Second customer mobile number"></div><div><label>Product Name</label><input id="ptProduct" placeholder="Product name"></div><div><label>Model</label><input id="ptModel" placeholder="Model"></div><div><label>Plan Duration</label><input id="ptDuration" type="number" placeholder="Months"></div><div><label>Paid By</label><input id="ptPaidBy" placeholder="Cash / Bank / etc."></div><div><label>Installment Price</label><input id="ptInstallment" type="number" placeholder="Installment price"></div><div><label>Branch Name</label><input id="ptBranch" value="Dewanwala Manawala"></div></div><input id="ptCnic" type="hidden"><input id="ptSerial" type="hidden"><input id="ptPrice" type="hidden"><input id="ptAdvance" type="hidden"><input id="ptDeliveryPerson" type="hidden"><input id="ptRecoveryPerson" type="hidden"><button type="button" onclick="previewSampleInstallmentReceipt()">PREVIEW INSTALLMENT RECEIPT</button><button type="button" onclick="previewSampleDeliverySlip()">PREVIEW DELIVERY SLIP</button><p id="printTestMessage"></p></div></div>\n<!-- VPN SEARCH MODULE -->
 <div id="vpnModule" style="display:none;">
  <div class="card vpn-report-card">
   <h3>🔎 Search Customer / Guarantor Report</h3>
@@ -4996,6 +4996,35 @@ async function loadRecoveryAccounts(customer){
  const fillAccount=async account=>{
   if(!account)return;
   window.recoverySelectedAccount=account;
+  window.recoverySelectedAccountReceiptProducts={name:"-",model:"-"};
+  try {
+    const {data: saleItems, error: saleItemsError} = await db.from("star_sale_items")
+      .select("product_id,model_number_snapshot,line_no")
+      .eq("sale_id", account.id).order("line_no", {ascending:true});
+    if (saleItemsError) throw saleItemsError;
+    const productIds=[...new Set((saleItems||[]).map(item=>item.product_id).filter(Boolean))];
+    let saleProducts=[];
+    if(productIds.length){
+      const {data:products,error:productsError}=await db.from("star_products")
+        .select("id,product_name,model_number").in("id",productIds);
+      if(productsError)throw productsError;
+      saleProducts=products||[];
+    }else if(account.product_id){
+      const {data:product,error:productError}=await db.from("star_products")
+        .select("id,product_name,model_number").eq("id",account.product_id).maybeSingle();
+      if(productError)throw productError;
+      if(product)saleProducts=[product];
+    }
+    let details=(saleItems||[]).map(item=>{
+      const product=saleProducts.find(row=>row.id===item.product_id);
+      return {name:product?.product_name||"",model:item.model_number_snapshot||product?.model_number||""};
+    }).filter(item=>item.name||item.model);
+    if(!details.length&&saleProducts.length)details=saleProducts.map(product=>({name:product.product_name||"",model:product.model_number||""}));
+    window.recoverySelectedAccountReceiptProducts={
+      name:details.map(item=>item.name).filter(Boolean).join(" / ")||"-",
+      model:details.map(item=>item.model).filter(Boolean).join(" / ")||"-"
+    };
+  }catch(productLookupError){console.warn("Installment receipt product details:",productLookupError);}
   document.getElementById("recAccount").textContent=String(account.account_number||"—");
   document.getElementById("recDeliveryDate").textContent=account.delivery_date?formatStarDate(account.delivery_date):"—";
   const monthly=Number(account.monthly_installment||0),balance=Number(account.remaining_balance||0);
@@ -5297,38 +5326,8 @@ async function saveRecoveryPayment() {
     const lastReceiptNumber = receiptNumbers[receiptNumbers.length - 1];
     const receiptReference = paymentResult.installment_reference_number || paymentResult.advance_reference_number || "-";
 
-    let receiptProductName = "-";
-    let receiptModelNumber = "-";
-    try {
-      const {data: saleItems, error: saleItemsError} = await db.from("star_sale_items")
-        .select("product_id,model_number_snapshot,line_no")
-        .eq("sale_id", account.id).order("line_no", {ascending:true});
-      if (saleItemsError) throw saleItemsError;
-      const productIds = [...new Set((saleItems || []).map(item => item.product_id).filter(Boolean))];
-      let saleProducts = [];
-      if (productIds.length) {
-        const {data: products, error: productsError} = await db.from("star_products")
-          .select("id,product_name,model_number").in("id", productIds);
-        if (productsError) throw productsError;
-        saleProducts = products || [];
-      } else if (account.product_id) {
-        const {data: product, error: productError} = await db.from("star_products")
-          .select("id,product_name,model_number").eq("id", account.product_id).maybeSingle();
-        if (productError) throw productError;
-        if (product) saleProducts = [product];
-      }
-      const productDetails = (saleItems || []).map(item => {
-        const product = saleProducts.find(row => row.id === item.product_id);
-        return {name: product?.product_name || "", model: item.model_number_snapshot || product?.model_number || ""};
-      }).filter(item => item.name || item.model);
-      if (!productDetails.length && saleProducts.length) {
-        productDetails.push(...saleProducts.map(product => ({name:product.product_name || "",model:product.model_number || ""})));
-      }
-      receiptProductName = productDetails.map(item => item.name).filter(Boolean).join(" / ") || "-";
-      receiptModelNumber = productDetails.map(item => item.model).filter(Boolean).join(" / ") || "-";
-    } catch (productLookupError) {
-      console.warn("Installment receipt product details:", productLookupError);
-    }
+    const receiptProductName = window.recoverySelectedAccountReceiptProducts?.name || "-";
+    const receiptModelNumber = window.recoverySelectedAccountReceiptProducts?.model || "-";
 
     const selectedCustomer = window.recoverySelectedCustomer || {};
     const customerMobileNumbers = [...new Set([selectedCustomer.mobile_1, selectedCustomer.mobile_2]
@@ -5460,7 +5459,7 @@ async function printInstallmentReceipt(existingWindow) {
   w.focus();
 }
 
-function printTestValues(){const v=id=>document.getElementById(id)?.value||"";const n=id=>Number(v(id)||0);const date=v("ptDate");return {customerName:v("ptCustomer"),fatherName:v("ptFather"),accountNumber:v("ptAccount"),branchName:v("ptBranch"),cnic:v("ptCnic"),mobile:v("ptMobile"),customerCode:v("ptCode"),productName:v("ptProduct"),modelNumber:v("ptModel"),itemName:v("ptProduct"),totalPrice:n("ptPrice"),totalAmount:n("ptPrice"),advance:n("ptAdvance"),totalPaid:n("ptAdvance"),monthlyInstallment:n("ptInstallment"),installmentPrice:n("ptInstallment"),installmentPart:n("ptInstallment"),duration:n("ptDuration"),date,receiptDate:date,saleDate:date,deliveryDate:date,deliveryPerson:v("ptDeliveryPerson"),recoveryPerson:v("ptRecoveryPerson"),receivedBy:v("ptDeliveryPerson"),method:v("ptPaidBy"),paidBy:v("ptPaidBy"),preBalance:Math.max(0,n("ptPrice")-n("ptAdvance")),remainingBalance:Math.max(0,n("ptPrice")-n("ptAdvance")-n("ptInstallment")),remainingInstallments:Math.max(0,n("ptDuration")-1),discount:0,visitCharges:0,receiptNumber:v("ptReceiptNo"),referenceNumber:"",accountStatus:"",products:[{company:v("ptProduct"),name:v("ptProduct"),model:v("ptModel"),serials:v("ptSerial")}],isSample:true,printedOnce:false};}
+function printTestValues(){const v=id=>document.getElementById(id)?.value||"";const n=id=>Number(v(id)||0);const date=v("ptDate");return {customerName:v("ptCustomer"),fatherName:v("ptFather"),accountNumber:v("ptAccount"),branchName:v("ptBranch"),cnic:v("ptCnic"),mobile:[v("ptMobile"),v("ptMobile2")].filter(Boolean).join(" / "),customerCode:v("ptCode"),productName:v("ptProduct"),modelNumber:v("ptModel"),itemName:v("ptProduct"),totalPrice:n("ptPrice"),totalAmount:n("ptPrice"),advance:n("ptAdvance"),totalPaid:n("ptAdvance"),monthlyInstallment:n("ptInstallment"),installmentPrice:n("ptInstallment"),installmentPart:n("ptInstallment"),duration:n("ptDuration"),date,receiptDate:date,saleDate:date,deliveryDate:date,deliveryPerson:v("ptDeliveryPerson"),recoveryPerson:v("ptRecoveryPerson"),receivedBy:v("ptDeliveryPerson"),method:v("ptPaidBy"),paidBy:v("ptPaidBy"),preBalance:Math.max(0,n("ptPrice")-n("ptAdvance")),remainingBalance:Math.max(0,n("ptPrice")-n("ptAdvance")-n("ptInstallment")),remainingInstallments:Math.max(0,n("ptDuration")-1),discount:0,visitCharges:0,receiptNumber:v("ptReceiptNo"),referenceNumber:"",accountStatus:"",products:[{company:v("ptProduct"),name:v("ptProduct"),model:v("ptModel"),serials:v("ptSerial")}],isSample:true,printedOnce:false};}
 function previewSampleInstallmentReceipt(){window.lastInstallmentReceipt=printTestValues();document.getElementById("printTestMessage").textContent="Sample preview";printInstallmentReceipt();}
 function previewSampleDeliverySlip(){
   const sample = printTestValues();
