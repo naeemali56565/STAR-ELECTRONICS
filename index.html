@@ -5427,7 +5427,7 @@ async function printInstallmentReceipt(existingWindow) {
   '<div class="f"><b>Model</b> : '+safe(r.modelNumber||"-")+'</div>'+
   '<div class="f"><b>Plan Duration</b> : '+safe(r.duration||"-")+'</div>'+
   '<div class="f"><b>Paid By</b> : '+safe(r.paidBy||r.method||"-")+'</div>'+
-  '<div class="f"><b>Installment Price</b> : Rs. '+money(r.installmentPrice||r.monthlyInstallment||r.installmentPart)+'</div>'+
+  '<div class="f"><b>Account Date</b> : '+safe(r.saleDate||"-")+'</div>'+
   '</div></div></div>'+
   '<div class="financial"></div></section>'+
   '<div class="bottom"><div class="remain">Your Remaining No. of Installments: '+safe(r.remainingInstallments)+'</div>'+
