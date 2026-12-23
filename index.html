@@ -5084,10 +5084,14 @@ async function loadRecoveryAccounts(customer){
   document.getElementById("recRecoveryPerson").textContent="No Recovery Person Assigned";
   window.recoveryAssignedEmployeeId=null;
   window.recoveryAssignedEmployeeName="No Recovery Person Assigned";
-  const {data:installmentRows,error:installmentRowsError}=await db.from("star_installments").select("paid_amount").eq("sale_id",account.id);
+  const {data:installmentRows,error:installmentRowsError}=await db.from("star_installments").select("installment_amount,paid_amount").eq("sale_id",account.id);
   if(installmentRowsError)throw installmentRowsError;
-  const totalReceivedInstallments=(installmentRows||[]).reduce((sum,row)=>sum+Number(row.paid_amount||0),0);
-  document.getElementById("recReceivedInstallments").textContent=money(totalReceivedInstallments);
+  const totalReceivedInstallments=(installmentRows||[]).filter(row=>{
+    const installmentAmount=Number(row.installment_amount||0);
+    const paidAmount=Number(row.paid_amount||0);
+    return installmentAmount>0&&paidAmount>=installmentAmount;
+  }).length;
+  document.getElementById("recReceivedInstallments").textContent=String(totalReceivedInstallments);
   const photo=document.getElementById("recPhoto");photo.style.display="none";photo.removeAttribute("src");
   if(customer.photo_url){try{let url=customer.photo_url;if(!/^https?:\/\//i.test(url)){const signed=await db.storage.from("star-customer-photos").createSignedUrl(url,3600);if(signed.error)throw signed.error;url=signed.data?.signedUrl||"";}if(url){photo.src=url;photo.style.display="block";}}catch(e){console.warn("Collection customer photo:",e.message);}}
   await loadRecoveryEmployees();
