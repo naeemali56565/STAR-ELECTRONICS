@@ -1520,7 +1520,7 @@ function formatStarDate(value) {
     if (Number.isNaN(parsed.getTime())) return raw;
     year = parsed.getFullYear(); month = parsed.getMonth() + 1; day = parsed.getDate();
   }
-  const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const months = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
   if (month < 1 || month > 12 || day < 1 || day > 31) return raw;
   return String(day).padStart(2,"0") + "-" + months[month-1] + "-" + String(year);
 }
