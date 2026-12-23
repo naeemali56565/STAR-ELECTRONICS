@@ -5376,15 +5376,14 @@ async function printInstallmentReceipt(existingWindow) {
   '<main class="paper '+(r.isSample?'sample':(duplicate?'duplicate':''))+'"><div class="watermark">'+(r.isSample?'SAMPLE — NOT VALID':'DUPLICATE')+'</div>'+
   '<header class="head"><div class="brand-lockup"><div class="brand-name"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 76" role="img" aria-label="Star Electronics"><defs><linearGradient id="starGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe28a"/><stop offset="1" stop-color="#b87908"/></linearGradient></defs><path d="M28 4 L37 25 L60 25 L42 39 L49 62 L28 48 L7 62 L14 39 L0 25 L22 25 Z" fill="url(#starGold)"/><path d="M29 17 Q72 -2 94 19 Q80 43 42 56 Q72 35 78 20 Q57 12 29 28 Z" fill="#092451"/><text x="29" y="43" font-family="Arial,sans-serif" font-size="22" font-weight="900" fill="#092451">SE</text></svg><span>STAR ELECTRONICS</span></div><div class="tagline">Where Trust Meets Convenience</div></div><div class="branch-stack"><div class="address">'+safe(r.branchName)+'</div><div class="title">INSTALLMENT COLLECTION RECEIPT</div></div><div></div></header><div class="company-gold-rule"></div><div class="receipt-info-box"><div class="receipt-info-grid"><div><b>Terminal ID:</b> STAR-ELECTRONICS-01</div><div><b>User ID:</b> '+safe((String(r.branchName||"").toLowerCase().includes("dewanwala")?"DM":String(r.branchName||"").toLowerCase().includes("gujranwala")?"GRW":String(r.branchName||"").toLowerCase().includes("lahore")?"LHR":"-"))+'</div><div><b>Print Date & Time:</b> '+safe(new Date().toLocaleString("en-PK",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}))+'</div></div></div>'+
   '<div class="notice"><div class="thanks" dir="rtl">خریداری کرنے کا شکریہ!<br>آپ کا اعتماد ہی ہماری اصل کامیابی ہے۔</div><div class="notice-divider" aria-hidden="true">✦</div><div class="urdu"><span dir="rtl">سروس چارجز سے بچنے کے لیے قسط ہر ماہ کی <bdi class="notice-number" dir="ltr">5</bdi> تاریخ تک لازمی ادا کریں۔</span><br><span dir="rtl"><bdi class="notice-number" dir="ltr">5</bdi> تاریخ کے بعد <bdi class="notice-number" dir="ltr">300</bdi> سروس چارجز وصول کیے جائیں گے۔</span></div></div>'+
-  '<section class="grid"><div class="customer"><div class="details">'+
+  '<section class="grid"><div class="customer"></div>'+
+  '<div class="financial"><div class="details">'+
   '<div class="f"><b>Account No.</b> : '+safe(r.accountNumber)+'</div>'+
   '<div class="f"><b>Customer Name</b> : '+safe(r.customerName)+(r.fatherName&&r.fatherName!=="-"?' / '+safe(r.fatherName):'')+'</div>'+
   '<div class="f"><b>Customer Code</b> : '+safe(r.customerCode||"-")+'</div>'+
   '<div class="f"><b>Receipt No.</b> : '+safe(r.receiptNumber||"-")+'</div>'+
   '<div class="f"><b>Receipt Date</b> : '+safe(r.receiptDate||r.date||"-")+'</div>'+
   '<div class="f"><b>Customer Number</b> : '+safe(r.mobile||"-")+'</div>'+
-  '</div></div>'+
-  '<div class="financial"><div class="details">'+
   '<div class="f"><b>Product Name</b> : '+safe(r.productName||r.itemName||"-")+'</div>'+
   '<div class="f"><b>Model</b> : '+safe(r.modelNumber||"-")+'</div>'+
   '<div class="f"><b>Plan Duration</b> : '+safe(r.duration||"-")+'</div>'+
