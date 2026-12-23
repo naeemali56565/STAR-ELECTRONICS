@@ -5429,7 +5429,7 @@ async function printInstallmentReceipt(existingWindow) {
   '<div class="f"><b>Paid By</b> : '+safe(r.paidBy||r.method||"-")+'</div>'+
   '<div class="f"><b>Account Date</b> : '+safe(r.saleDate||"-")+'</div>'+
   '</div></div></div>'+
-  '<div class="financial"></div></section>'+
+  '<div class="financial"><div class="moneyrow"><b>Installment Price:</b><span>Rs. '+money(r.installmentPrice||r.monthlyInstallment)+'</span></div><div class="moneyrow"><b>Pre. Balance:</b><span>Rs. '+money(r.preBalance)+'</span></div><div class="moneyrow"><b>Today installment received:</b><span>Rs. '+money(r.amount)+'</span></div><div class="moneyrow"><b>Discount:</b><span>Rs. '+money(r.discount)+'</span></div><div class="moneyrow"><b>Visit charge:</b><span>Rs. '+money(r.visitCharges)+'</span></div><div class="moneyrow"><b>Remaining Balance:</b><span>Rs. '+money(r.remainingBalance)+'</span></div></div></section>'+
   '<div class="bottom"><div class="remain">Your Remaining No. of Installments: '+safe(r.remainingInstallments)+'</div>'+
   '<div></div><div>A/C Status<br>'+safe(r.accountStatus||"Open")+'</div></div>'+
   '<div class="copy">Receipt Copy: '+(r.isSample?'SAMPLE — NOT VALID':(duplicate?'DUPLICATE':'ORIGINAL'))+'</div></main><div class="actions"><button class="print-action" type="button">🖨 PRINT</button><button class="pdf-action" type="button">📄 SAVE PDF</button></div></body></html>';
