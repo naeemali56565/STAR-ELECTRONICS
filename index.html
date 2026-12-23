@@ -4632,7 +4632,7 @@ async function printVPNLedger(saleId, outputMode="print", bulkContext=null){
     const [customerResult, itemsResult, paymentsResult, linksResult, assignmentResult] = await Promise.all([
       db.from("star_customers").select("full_name,father_name,cnic,mobile_1,mobile_2,official_mobile,home_address,official_address,office_location,home_location,occupation,designation,monthly_income,photo_url,residence_status,marital_status").eq("id",sale.customer_id).single(),
       db.from("star_sale_items").select("id,product_id,quantity,installment_price,model_number_snapshot").eq("sale_id",saleId).order("line_no",{ascending:true}),
-      db.from("star_payments").select("payment_date,receipt_number,reference_number,received_amount,payment_method,payment_type,remarks,is_reversed").eq("sale_id",saleId).order("payment_date",{ascending:true}),
+      db.from("star_payments").select("payment_date,receipt_number,reference_number,received_amount,payment_method,payment_type,remarks,is_reversed,received_by").eq("sale_id",saleId).order("payment_date",{ascending:true}),
       db.from("star_sale_guarantors").select("guarantor_id").eq("sale_id",saleId),
       db.from("star_recovery_assignments").select("employee_id").eq("sale_id",saleId).eq("is_active",true).is("unassigned_at",null).order("assigned_at",{ascending:false}).limit(1)
     ]);
@@ -4663,7 +4663,7 @@ async function printVPNLedger(saleId, outputMode="print", bulkContext=null){
       if(assignedEmployeeError) throw assignedEmployeeError;
       recoveryOfficerName = assignedEmployee?.employee_name || "";
     }
-    const printRecoveryOfficerName = new Date().getDate() > 10 ? recoveryOfficerName : "";
+    const printRecoveryOfficerName = recoveryOfficerName || "";\n    const paymentOfficerIds=[...new Set((paymentsResult.data||[]).map(p=>p.received_by).filter(Boolean))];\n    let paymentOfficerMap={};\n    if(paymentOfficerIds.length){const {data:paymentOfficers,error:paymentOfficersError}=await db.from("star_employees").select("id,employee_name").in("id",paymentOfficerIds);if(paymentOfficersError)throw paymentOfficersError;paymentOfficerMap=Object.fromEntries((paymentOfficers||[]).map(e=>[e.id,e.employee_name||""]));}
     const items = itemsResult.data || [];
     const productIds = [...new Set(items.map(x=>x.product_id).filter(Boolean))];
     let products = [];
@@ -4726,7 +4726,7 @@ async function printVPNLedger(saleId, outputMode="print", bulkContext=null){
       const amount=Number(p.received_amount||0);
       const opening=collectionBalance;
       collectionBalance=Math.max(0,collectionBalance-amount);
-      return "<tr><td>"+safe(formatStarDate(p.payment_date))+"</td><td>"+safe(p.reference_number||"-")+"</td><td>Rs "+money(opening)+"</td><td>Rs "+money(amount)+"</td><td>-</td><td>Rs "+money(collectionBalance)+"</td><td>"+safe(p.payment_method)+"</td><td>"+safe(printRecoveryOfficerName||"")+"</td><td>"+safe(p.remarks)+"</td></tr>";
+      return "<tr><td>"+safe(formatStarDate(p.payment_date))+"</td><td>"+safe(p.reference_number||"-")+"</td><td>Rs "+money(opening)+"</td><td>Rs "+money(amount)+"</td><td>-</td><td>Rs "+money(collectionBalance)+"</td><td>"+safe(p.payment_method)+"</td><td>"+safe(paymentOfficerMap[p.received_by]||"")+"</td><td>"+safe(p.remarks)+"</td></tr>";
     }).join("");
     const deliveredOn = sale.delivery_date ? new Date(sale.delivery_date+"T00:00:00") : null;
     const todayForFresh = new Date();
@@ -5127,9 +5127,12 @@ async function loadRecoveryCollectionHistory(account){
   section.style.display="block";
   body.innerHTML='<tr><td colspan="9">Loading collection history...</td></tr>';
   const {data:payments,error}=await db.from("star_payments")
-    .select("payment_date,reference_number,received_amount,discount_amount,payment_method,payment_type,remarks,is_reversed")
+    .select("payment_date,reference_number,received_amount,discount_amount,payment_method,payment_type,remarks,is_reversed,received_by")
     .eq("sale_id",account.id).order("payment_date",{ascending:true});
   if(error){body.innerHTML='<tr><td colspan="9">History could not be loaded: '+String(error.message||"")+'</td></tr>';return;}
+  const officerIds=[...new Set((payments||[]).map(p=>p.received_by).filter(Boolean))];
+  let officerMap={};
+  if(officerIds.length){const {data:officers,error:officerError}=await db.from("star_employees").select("id,employee_name").in("id",officerIds);if(officerError){body.innerHTML='<tr><td colspan="9">Recovery officer names could not be loaded.</td></tr>';return;}officerMap=Object.fromEntries((officers||[]).map(e=>[e.id,e.employee_name||""]));}
   const rows=(payments||[]).filter(p=>!p.is_reversed&&String(p.payment_type||"").toLowerCase()!=="advance");
   let balance=Math.max(0,Number(account.total_amount||0)-Number(account.advance_amount||0));
   let total=0;
@@ -5138,7 +5141,7 @@ async function loadRecoveryCollectionHistory(account){
   body.innerHTML=rows.map(p=>{
     const amount=Number(p.received_amount||0),discount=Number(p.discount_amount||0),opening=balance;
     total+=amount;balance=Math.max(0,balance-amount-discount);
-    return "<tr><td>"+safeHistory(formatStarDate(p.payment_date))+"</td><td>"+safeHistory(p.reference_number||"-")+"</td><td>"+moneyHistory(opening)+"</td><td>"+moneyHistory(amount)+"</td><td>"+moneyHistory(discount)+"</td><td>"+moneyHistory(balance)+"</td><td>"+safeHistory(p.payment_method||"-")+"</td><td>"+safeHistory(window.recoveryAssignedEmployeeName||"No Recovery Person Assigned")+"</td><td>"+safeHistory(p.remarks||"-")+"</td></tr>";
+    return "<tr><td>"+safeHistory(formatStarDate(p.payment_date))+"</td><td>"+safeHistory(p.reference_number||"-")+"</td><td>"+moneyHistory(opening)+"</td><td>"+moneyHistory(amount)+"</td><td>"+moneyHistory(discount)+"</td><td>"+moneyHistory(balance)+"</td><td>"+safeHistory(p.payment_method||"-")+"</td><td>"+safeHistory(officerMap[p.received_by]||"")+"</td><td>"+safeHistory(p.remarks||"-")+"</td></tr>";
   }).join("");
   if(!rows.length)body.innerHTML='<tr><td colspan="9">No previous collection history.</td></tr>';
   totalCell.textContent=moneyHistory(total);
@@ -5160,7 +5163,7 @@ async function loadRecoveryEmployees() {
      if(error) throw error;
      assignedName=emp?.employee_name || "Unknown";
    }
-   const displayName=assignedName || "No Recovery Person Assigned";
+   const displayName=assignedName || "";
    window.recoveryAssignedEmployeeId=assignedId || null;
    window.recoveryAssignedEmployeeName=displayName;
    label.textContent=displayName;
@@ -5412,7 +5415,7 @@ async function saveRecoveryPayment() {
       itemName: receiptProductName,
       amount, installmentPart, advancePart, remainingBalance: newBalance,
       method, paidBy: method, date, receiptDate: date,
-      recoveryPerson: window.recoveryAssignedEmployeeName || "No Recovery Person Assigned",
+      recoveryPerson: window.recoveryAssignedEmployeeName || "",
       advanceReferenceNumber: paymentResult.advance_reference_number || "-"
     };
 
