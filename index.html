@@ -3340,7 +3340,19 @@ function prepareModuleViews(id,content){
   collectionPanel.className="module-view-panel";
   while(content.firstChild)collectionPanel.appendChild(content.firstChild);
   content.appendChild(collectionPanel);
-  add("💰 INSTALLMENT COLLECTION",collectionPanel);
+  const duplicatePanel=document.createElement("div");
+  duplicatePanel.className="module-view-panel card";
+  duplicatePanel.id="duplicateInstallmentReceiptPanel";
+  duplicatePanel.style.display="none";
+  duplicatePanel.innerHTML='<h3>🧾 DUPLICATE INSTALLMENT RECEIPT</h3><p>اکاؤنٹ نمبر درج کریں، پھر مطلوبہ پرانی رسید دوبارہ پرنٹ کریں۔</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end"><div><label for="duplicateReceiptAccount">Account Number</label><input id="duplicateReceiptAccount" type="text" placeholder="مثلاً 001-00001" style="width:100%;margin:0"></div><button type="button" onclick="searchDuplicateInstallmentReceipts()">SEARCH RECEIPTS</button></div><div id="duplicateReceiptResults" style="margin-top:12px"></div>';
+  content.appendChild(duplicatePanel);
+  const collectionButton=document.createElement("button");collectionButton.type="button";collectionButton.textContent="💰 INSTALLMENT COLLECTION";collectionButton.classList.add("active");
+  const duplicateButton=document.createElement("button");duplicateButton.type="button";duplicateButton.textContent="🧾 DUPLICATE RECEIPT";
+  const switchRecoveryPanel=(showDuplicate)=>{collectionPanel.style.display=showDuplicate?"none":"block";duplicatePanel.style.display=showDuplicate?"block":"none";collectionButton.classList.toggle("active",!showDuplicate);duplicateButton.classList.toggle("active",showDuplicate);};
+  collectionButton.addEventListener("click",()=>switchRecoveryPanel(false));
+  duplicateButton.addEventListener("click",()=>switchRecoveryPanel(true));
+  menu.append(collectionButton,duplicateButton);
+  workspace.append(menu,content);module.appendChild(workspace);return;
  }else if(id==="vpnModule"){
   const main=content.querySelector(":scope > .card");
   if(main){add("🔎 CUSTOMER & GUARANTOR SEARCH",main);}
@@ -5303,6 +5315,103 @@ async function loadRecoveryEmployees() {
   wrap.appendChild(table);results.innerHTML="<b>Customer Results: "+accounts.length+" account(s)</b>";results.appendChild(wrap);
  }catch(e){results.textContent="Search failed: "+(e.message||String(e));}
 }
+async function searchDuplicateInstallmentReceipts(){
+ const input=document.getElementById("duplicateReceiptAccount");
+ const target=document.getElementById("duplicateReceiptResults");
+ const accountNumber=String(input?.value||"").trim();
+ if(!accountNumber){target.textContent="اکاؤنٹ نمبر درج کریں۔";return;}
+ target.textContent="Searching account and receipts...";
+ try{
+  const {data:account,error:accountError}=await db.from("star_sales").select("*").eq("account_number",accountNumber).eq("sale_type","Installment").eq("delivery_status","Delivered").maybeSingle();
+  if(accountError)throw accountError;
+  if(!account){target.textContent="اس اکاؤنٹ نمبر کا Delivered Installment Account نہیں ملا۔";return;}
+  const {data:payments,error:paymentError}=await db.from("star_payments").select("*").eq("sale_id",account.id).eq("is_reversed",false).order("payment_date",{ascending:true}).order("receipt_number",{ascending:true});
+  if(paymentError)throw paymentError;
+  const installmentPayments=(payments||[]).filter(p=>String(p.payment_type||"").toLowerCase()==="installment");
+  if(!installmentPayments.length){target.textContent="اس اکاؤنٹ کی کوئی Installment Collection Receipt موجود نہیں۔";return;}
+  const employeeIds=[...new Set(installmentPayments.map(p=>p.received_by).filter(Boolean))];
+  let employeeMap={};
+  if(employeeIds.length){
+   const {data:employees,error:employeeError}=await db.from("star_employees").select("id,employee_name").in("id",employeeIds);
+   if(employeeError)throw employeeError;
+   employeeMap=Object.fromEntries((employees||[]).map(e=>[e.id,e.employee_name||""]));
+  }
+  window.duplicateReceiptAccount=account;
+  window.duplicateReceiptPayments=installmentPayments;
+  window.duplicateReceiptEmployeeMap=employeeMap;
+  let html="<div style='margin-bottom:8px'><b>"+escapeHtml(account.account_number||accountNumber)+"</b> — "+escapeHtml(account.customer_name_snapshot||"Customer")+"<br>Branch: "+escapeHtml(account.branch_name||"—")+"</div>";
+  html+="<div style='overflow-x:auto'><table style='width:100%;border-collapse:collapse;min-width:620px'><thead><tr><th style='padding:8px;border:1px solid #ccd5df'>Receipt No.</th><th style='padding:8px;border:1px solid #ccd5df'>Date</th><th style='padding:8px;border:1px solid #ccd5df'>Amount</th><th style='padding:8px;border:1px solid #ccd5df'>Recovery Officer</th><th style='padding:8px;border:1px solid #ccd5df'>Action</th></tr></thead><tbody>";
+  html+=installmentPayments.map((p,i)=>"<tr><td style='padding:8px;border:1px solid #ccd5df'>"+escapeHtml(p.reference_number||p.receipt_number||"—")+"</td><td style='padding:8px;border:1px solid #ccd5df'>"+escapeHtml(formatStarDate(p.payment_date))+"</td><td style='padding:8px;border:1px solid #ccd5df'>Rs "+Number(p.received_amount||0).toLocaleString("en-PK")+"</td><td style='padding:8px;border:1px solid #ccd5df'>"+escapeHtml(employeeMap[p.received_by]||"")+"</td><td style='padding:8px;border:1px solid #ccd5df'><button type='button' onclick='printDuplicateInstallmentReceipt("+i+")'>PRINT DUPLICATE</button></td></tr>").join("");
+  html+="</tbody></table></div>";
+  target.innerHTML=html;
+ }catch(error){target.textContent="Search error: "+(error.message||String(error));}
+}
+async function printDuplicateInstallmentReceipt(paymentIndex){
+ const account=window.duplicateReceiptAccount;
+ const payments=window.duplicateReceiptPayments||[];
+ const payment=payments[paymentIndex];
+ const target=document.getElementById("duplicateReceiptResults");
+ if(!account||!payment){if(target)target.textContent="Receipt record is not available. Please search again.";return;}
+ try{
+  const [{data:customer,error:customerError},{data:items,error:itemError}]=await Promise.all([
+   account.customer_id?db.from("star_customers").select("*").eq("id",account.customer_id).maybeSingle():Promise.resolve({data:null,error:null}),
+   db.from("star_sale_items").select("id,product_id,quantity,model_number_snapshot").eq("sale_id",account.id).order("line_no",{ascending:true})
+  ]);
+  if(customerError)throw customerError;if(itemError)throw itemError;
+  const productIds=[...new Set((items||[]).map(x=>x.product_id).filter(Boolean))];
+  let products=[];
+  if(productIds.length){const result=await db.from("star_products").select("id,company_name,product_name,model_number").in("id",productIds);if(result.error)throw result.error;products=result.data||[];}
+  const productMap=new Map(products.map(p=>[p.id,p]));
+  const itemLines=(items||[]).map(it=>{const p=productMap.get(it.product_id)||{};return [p.company_name,p.product_name,it.model_number_snapshot||p.model_number].filter(Boolean).join(" / ");}).filter(Boolean);
+  let runningBalance=Math.max(0,Number(account.total_amount||0)-Number(account.advance_amount||0));
+  for(const p of payments){
+   if(p.id===payment.id)break;
+   runningBalance=Math.max(0,runningBalance-Number(p.received_amount||0)-Number(p.discount_amount||0));
+  }
+  const amount=Number(payment.received_amount||0);
+  const discount=Number(payment.discount_amount||0);
+  const visitCharges=Number(payment.visit_charges||0);
+  const remainingBalance=Math.max(0,runningBalance-amount-discount);
+  const employeeMap=window.duplicateReceiptEmployeeMap||{};
+  const mobile=[customer?.mobile_1,customer?.mobile_2].map(v=>String(v||"").trim()).filter(Boolean).join(" / ")||account.customer_mobile_snapshot||"-";
+  window.lastInstallmentReceipt={
+   receiptNumber:payment.reference_number||payment.receipt_number||"-",
+   referenceNumber:payment.reference_number||payment.receipt_number||"-",
+   internalReceiptNumber:payment.receipt_number||"-",
+   saleId:account.id,
+   customerName:customer?.full_name||account.customer_name_snapshot||"-",
+   fatherName:customer?.father_name||account.customer_father_name_snapshot||"-",
+   customerCode:account.customer_code||customer?.customer_code||"-",
+   cnic:customer?.cnic||account.customer_cnic_snapshot||"-",
+   mobile,
+   address:customer?.home_address||account.customer_address_snapshot||"-",
+   accountNumber:account.account_number||"-",
+   branchName:account.branch_name||"-",
+   saleDate:account.sale_date||"-",
+   totalPrice:account.total_amount||0,
+   productName:itemLines.join(" + ")||"Installment Sale",
+   modelNumber:"",
+   duration:account.total_installments||0,
+   monthlyInstallment:account.monthly_installment||0,
+   installmentPrice:account.total_amount||0,
+   planAdvance:account.advance_amount||0,
+   totalPaid:Math.max(0,Number(account.total_amount||0)-remainingBalance),
+   preBalance:runningBalance,
+   discount,
+   visitCharges,
+   remainingInstallments:account.monthly_installment?Math.ceil(remainingBalance/Number(account.monthly_installment)):0,
+   accountStatus:account.sale_status||"Open",
+   itemName:itemLines.join(" + ")||"Installment Sale",
+   amount,installmentPart:amount,advancePart:0,remainingBalance,
+   method:payment.payment_method||"-",paidBy:payment.payment_method||"-",
+   date:payment.payment_date,receiptDate:payment.payment_date,
+   recoveryPerson:employeeMap[payment.received_by]||"",
+   printedOnce:true
+  };
+  printInstallmentReceipt();
+ }catch(error){if(target)target.textContent="Receipt could not be prepared: "+(error.message||String(error));}
+}
+
 async function saveRecoveryPayment() {
   let receiptPrintWindow = null;
   const account = window.recoverySelectedAccount;
