@@ -4663,7 +4663,8 @@ async function printVPNLedger(saleId, outputMode="print", bulkContext=null){
       if(assignedEmployeeError) throw assignedEmployeeError;
       recoveryOfficerName = assignedEmployee?.employee_name || "";
     }
-    const printRecoveryOfficerName = recoveryOfficerName || "";\n    const paymentOfficerIds=[...new Set((paymentsResult.data||[]).map(p=>p.received_by).filter(Boolean))];\n    let paymentOfficerMap={};\n    if(paymentOfficerIds.length){const {data:paymentOfficers,error:paymentOfficersError}=await db.from("star_employees").select("id,employee_name").in("id",paymentOfficerIds);if(paymentOfficersError)throw paymentOfficersError;paymentOfficerMap=Object.fromEntries((paymentOfficers||[]).map(e=>[e.id,e.employee_name||""]));}
+    const printRecoveryOfficerName = recoveryOfficerName || "";
+    const paymentOfficerIds=[...new Set((paymentsResult.data||[]).map(p=>p.received_by).filter(Boolean))];\n    let paymentOfficerMap={};\n    if(paymentOfficerIds.length){const {data:paymentOfficers,error:paymentOfficersError}=await db.from("star_employees").select("id,employee_name").in("id",paymentOfficerIds);if(paymentOfficersError)throw paymentOfficersError;paymentOfficerMap=Object.fromEntries((paymentOfficers||[]).map(e=>[e.id,e.employee_name||""]));}
     const items = itemsResult.data || [];
     const productIds = [...new Set(items.map(x=>x.product_id).filter(Boolean))];
     let products = [];
