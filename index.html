@@ -5060,15 +5060,14 @@ async function loadRecoveryAccounts(customer){
   const monthStart=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-01";
   const nextMonth=new Date(now.getFullYear(),now.getMonth()+1,1);
   const monthEnd=nextMonth.getFullYear()+"-"+String(nextMonth.getMonth()+1).padStart(2,"0")+"-01";
-  const {data:previousPayments,error:previousPaymentsError}=await db.from("star_payments")
+  const {data:allInstallmentPayments,error:allInstallmentPaymentsError}=await db.from("star_payments")
     .select("received_amount")
     .eq("sale_id",account.id)
     .eq("payment_type","Installment")
-    .eq("is_reversed",false)
-    .lt("payment_date",monthStart);
-  if(previousPaymentsError)throw previousPaymentsError;
-  const previousReceived=(previousPayments||[]).reduce((sum,row)=>sum+Number(row.received_amount||0),0);
-  document.getElementById("recOpeningBalance").textContent=money(Math.max(0,openingBalanceBeforeCollections-previousReceived));
+    .eq("is_reversed",false);
+  if(allInstallmentPaymentsError)throw allInstallmentPaymentsError;
+  const allInstallmentsReceived=(allInstallmentPayments||[]).reduce((sum,row)=>sum+Number(row.received_amount||0),0);
+  document.getElementById("recOpeningBalance").textContent=money(Math.max(0,openingBalanceBeforeCollections-allInstallmentsReceived));
   const {data:monthPayments,error:monthPaymentsError}=await db.from("star_payments")
     .select("received_amount")
     .eq("sale_id",account.id)
