@@ -5115,7 +5115,7 @@ async function loadRecoveryCollectionHistory(account){
   section.style.display="block";
   body.innerHTML='<tr><td colspan="9">Loading collection history...</td></tr>';
   const {data:payments,error}=await db.from("star_payments")
-    .select("payment_date,reference_number,received_amount,payment_method,payment_type,remarks,is_reversed")
+    .select("payment_date,reference_number,received_amount,discount_amount,payment_method,payment_type,remarks,is_reversed")
     .eq("sale_id",account.id).order("payment_date",{ascending:true});
   if(error){body.innerHTML='<tr><td colspan="9">History could not be loaded: '+String(error.message||"")+'</td></tr>';return;}
   const rows=(payments||[]).filter(p=>!p.is_reversed&&String(p.payment_type||"").toLowerCase()!=="advance");
@@ -5124,9 +5124,9 @@ async function loadRecoveryCollectionHistory(account){
   const safeHistory=value=>String(value??"-").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const moneyHistory=value=>"Rs "+Number(value||0).toLocaleString("en-PK");
   body.innerHTML=rows.map(p=>{
-    const amount=Number(p.received_amount||0),opening=balance;
-    total+=amount;balance=Math.max(0,balance-amount);
-    return "<tr><td>"+safeHistory(formatStarDate(p.payment_date))+"</td><td>"+safeHistory(p.reference_number||"-")+"</td><td>"+moneyHistory(opening)+"</td><td>"+moneyHistory(amount)+"</td><td>-</td><td>"+moneyHistory(balance)+"</td><td>"+safeHistory(p.payment_method||"-")+"</td><td>"+safeHistory(window.recoveryAssignedEmployeeName||"No Recovery Person Assigned")+"</td><td>"+safeHistory(p.remarks||"-")+"</td></tr>";
+    const amount=Number(p.received_amount||0),discount=Number(p.discount_amount||0),opening=balance;
+    total+=amount;balance=Math.max(0,balance-amount-discount);
+    return "<tr><td>"+safeHistory(formatStarDate(p.payment_date))+"</td><td>"+safeHistory(p.reference_number||"-")+"</td><td>"+moneyHistory(opening)+"</td><td>"+moneyHistory(amount)+"</td><td>"+moneyHistory(discount)+"</td><td>"+moneyHistory(balance)+"</td><td>"+safeHistory(p.payment_method||"-")+"</td><td>"+safeHistory(window.recoveryAssignedEmployeeName||"No Recovery Person Assigned")+"</td><td>"+safeHistory(p.remarks||"-")+"</td></tr>";
   }).join("");
   if(!rows.length)body.innerHTML='<tr><td colspan="9">No previous collection history.</td></tr>';
   totalCell.textContent=moneyHistory(total);
