@@ -5049,7 +5049,7 @@ async function loadRecoveryAccounts(customer){
   document.getElementById("recDeliveryDate").textContent=account.delivery_date?formatStarDate(account.delivery_date):"—";
   const monthly=Number(account.monthly_installment||0),balance=Number(account.remaining_balance||0);
   const openingBalance=Math.max(0,Number(account.total_amount||0)-Number(account.advance_amount||0));
-  document.getElementById("recMonthlyDue").textContent=money(monthly);
+
   document.getElementById("recOpeningBalance").textContent=money(openingBalance);
   document.getElementById("recBalance").textContent=money(balance);
   document.getElementById("recTotalInst").textContent=account.total_installments||"-";
@@ -5071,6 +5071,7 @@ async function loadRecoveryAccounts(customer){
   if(monthPaymentsError)throw monthPaymentsError;
   const monthReceived=(monthPayments||[]).reduce((sum,row)=>sum+Number(row.received_amount||0),0);
   const monthlyDue=Number(account.monthly_installment||0);
+  document.getElementById("recMonthlyDue").textContent=money(Math.max(0,monthlyDue-monthReceived));
   if(monthlyDue>0&&monthReceived>=monthlyDue){
     monthStatus.textContent="Paid";
     monthStatus.classList.add("is-paid");
