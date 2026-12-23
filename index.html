@@ -269,6 +269,14 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
  #recoveryAccountDetails .rec-status-amount-box{min-width:0;min-height:104px;height:100%;box-sizing:border-box;padding:8px 11px;border:2px solid #78ad8c;border-radius:9px;background:linear-gradient(145deg,#f2fff5,#dff4e5);box-shadow:0 4px 0 #a8cdb3,0 6px 10px rgba(31,91,52,.12),inset 0 1px 0 #fff;display:flex;flex-direction:column;justify-content:center;gap:7px}
  #recoveryAccountDetails .rec-status-amount-box label{font-size:15px;font-weight:1000;color:#174b2b;letter-spacing:.2px}
  #recoveryAccountDetails .rec-status-amount-box input{width:100%;min-width:0;box-sizing:border-box;margin:0;padding:10px 12px;border:2px solid #70a984;border-radius:7px;background:#fff;font-size:24px;font-weight:900;line-height:1.25;text-align:center;color:#14532d;box-shadow:inset 0 2px 4px rgba(20,83,45,.12),0 2px 0 #c4dfcb;outline-color:#27834a}
+ #recoveryAccountDetails .rec-status-left-stack{min-width:0;height:104px;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:5px}
+ #recoveryAccountDetails .rec-status-left-stack .rec-month-status-box{top:0;min-height:0;height:auto;padding:5px 8px;gap:4px}
+ #recoveryAccountDetails .rec-status-left-stack .rec-month-status-box>strong{font-size:11px;line-height:1.15}
+ #recoveryAccountDetails .rec-status-left-stack .rec-month-status-value{min-height:25px;padding:4px 5px;font-size:12px;line-height:1.1}
+ #recoveryAccountDetails .rec-status-inputs-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0}
+ #recoveryAccountDetails .rec-extra-amount-box{min-width:0;box-sizing:border-box;padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:7px;background:linear-gradient(145deg,#fff,#f5f7fa);box-shadow:0 2px 0 #dbe2ea;display:flex;flex-direction:column;justify-content:center;gap:3px}
+ #recoveryAccountDetails .rec-extra-amount-box label{font-size:10px;line-height:1.1;font-weight:900;color:#334155;text-align:center;white-space:nowrap}
+ #recoveryAccountDetails .rec-extra-amount-box input{width:100%;min-width:0;box-sizing:border-box;padding:5px 3px;border:1px solid #b8c5d2;border-radius:5px;background:#fff;font-size:14px;line-height:1.15;font-weight:800;text-align:center;color:#263746;outline-color:#27834a}
 
  #recoveryAccountDetails .rec-month-status-value{display:flex;align-items:center;justify-content:center;width:100%;max-width:100%;min-height:39px;box-sizing:border-box;padding:8px 7px;border:1px solid #cbd5e1;border-radius:7px;background:#f1f5f9;color:#334155;font-size:17px;line-height:1.2;font-weight:1000;text-align:center;letter-spacing:.15px}
  #recoveryAccountDetails .rec-month-status-value.is-paid{color:#166534;background:#dcfce7;border-color:#86d6a0}
@@ -739,9 +747,21 @@ FORGOT PASSWORD?
   </div>
 
   <div class="rec-status-amount-row">
-    <div class="rec-month-status-box">
-      <strong>This Month Installment Status</strong>
-      <div id="recMonthStatus" class="rec-month-status-value">اکاؤنٹ منتخب ہونے کے بعد ظاہر ہوگا۔</div>
+    <div class="rec-status-left-stack">
+      <div class="rec-month-status-box">
+        <strong>This Month Installment Status</strong>
+        <div id="recMonthStatus" class="rec-month-status-value">اکاؤنٹ منتخب ہونے کے بعد ظاہر ہوگا۔</div>
+      </div>
+      <div class="rec-status-inputs-row">
+        <div class="rec-extra-amount-box">
+          <label for="recoveryDiscount">Discount</label>
+          <input type="text" id="recoveryDiscount" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="12" placeholder="0" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+        </div>
+        <div class="rec-extra-amount-box">
+          <label for="recoveryVisitCharges">Visit Charges</label>
+          <input type="text" id="recoveryVisitCharges" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="12" placeholder="0" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+        </div>
+      </div>
     </div>
     <div class="rec-status-amount-box">
       <label for="recoveryAmount">Received Amount</label>
@@ -5271,6 +5291,8 @@ async function saveRecoveryPayment() {
   const msg = document.getElementById("recoveryMessage");
 
   const amount = Number(document.getElementById("recoveryAmount").value);
+  const discount = Number(document.getElementById("recoveryDiscount").value || 0);
+  const visitCharges = Number(document.getElementById("recoveryVisitCharges").value || 0);
   const method = document.getElementById("recoveryMethod").value;
   const date = document.getElementById("recoveryDate").value;
   const employee = window.recoveryAssignedEmployeeId || null;
@@ -5307,7 +5329,9 @@ async function saveRecoveryPayment() {
         p_payment_date: date,
         p_payment_method: method,
         p_received_by: employee,
-        p_remarks: remarks || null
+        p_remarks: remarks || null,
+        p_discount: discount,
+        p_visit_charges: visitCharges
       }
     );
     if (paymentError) throw paymentError;
@@ -5340,6 +5364,8 @@ async function saveRecoveryPayment() {
       "\nاکاؤنٹ نمبر: " + account.account_number +
       "\nجمع شدہ رقم: Rs " + amount.toLocaleString("en-PK") +
       "\nقسط میں جمع: Rs " + installmentPart.toLocaleString("en-PK") +
+      "\nDiscount: Rs " + discount.toLocaleString("en-PK") +
+      "\nVisit Charges: Rs " + visitCharges.toLocaleString("en-PK") +
       "\nایڈوانس: Rs " + advancePart.toLocaleString("en-PK") +
       "\nادائیگی کا طریقہ: " + method +
       "\nتاریخ: " + date;
@@ -5367,8 +5393,8 @@ async function saveRecoveryPayment() {
       planAdvance: account.advance_amount || 0,
       totalPaid: Math.max(0, Number(account.total_amount || 0) - newBalance),
       preBalance: balance,
-      discount: 0,
-      visitCharges: 0,
+      discount: Number(paymentResult.discount_amount || 0),
+      visitCharges: Number(paymentResult.visit_charges || 0),
       remainingInstallments: account.monthly_installment ? Math.ceil(newBalance / Number(account.monthly_installment)) : 0,
       accountStatus: account.sale_status || "Open",
       itemName: receiptProductName,
@@ -5383,6 +5409,8 @@ async function saveRecoveryPayment() {
     receiptPrintWindow = null;
 
     document.getElementById("recoveryAmount").value = "";
+    document.getElementById("recoveryDiscount").value = "";
+    document.getElementById("recoveryVisitCharges").value = "";
     document.getElementById("recoveryRemarks").value = "";
 
     await loadRecoveryAccounts(window.recoverySelectedCustomer);
