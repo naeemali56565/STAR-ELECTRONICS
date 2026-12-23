@@ -5342,9 +5342,15 @@ async function searchDuplicateInstallmentReceipts(){
  if(!accountNumber){target.textContent="اکاؤنٹ نمبر درج کریں۔";return;}
  target.textContent="Searching account and receipts...";
  try{
-  const {data:account,error:accountError}=await db.from("star_sales").select("*").eq("account_number",accountNumber).eq("sale_type","Installment").eq("delivery_status","Delivered").maybeSingle();
+  const selectedBranchId=String(window.starSelectedBranchId||"");
+  if(!selectedBranchId||selectedBranchId==="all"){
+   target.textContent="ڈپلیکیٹ رسید کے لیے پہلے ایک مخصوص برانچ منتخب کریں۔";
+   window.duplicateReceiptAccount=null;window.duplicateReceiptPayments=[];
+   return;
+  }
+  const {data:account,error:accountError}=await db.from("star_sales").select("*").eq("account_number",accountNumber).eq("branch_id",selectedBranchId).eq("sale_type","Installment").eq("delivery_status","Delivered").maybeSingle();
   if(accountError)throw accountError;
-  if(!account){target.textContent="اس اکاؤنٹ نمبر کا Delivered Installment Account نہیں ملا۔";return;}
+  if(!account){target.textContent="یہ اکاؤنٹ منتخب برانچ میں موجود نہیں۔ دوسری برانچ کی رسید یہاں نہیں نکالی جا سکتی۔";return;}
   const {data:payments,error:paymentError}=await db.from("star_payments").select("*").eq("sale_id",account.id).eq("is_reversed",false).order("payment_date",{ascending:true}).order("receipt_number",{ascending:true});
   if(paymentError)throw paymentError;
   const installmentPayments=(payments||[]).filter(p=>String(p.payment_type||"").toLowerCase()==="installment");
@@ -5371,7 +5377,11 @@ async function printDuplicateInstallmentReceipt(paymentIndex){
  const payments=window.duplicateReceiptPayments||[];
  const payment=payments[paymentIndex];
  const target=document.getElementById("duplicateReceiptResults");
- if(!account||!payment){if(target)target.textContent="Receipt record is not available. Please search again.";return;}
+ const selectedBranchId=String(window.starSelectedBranchId||"");
+ if(!selectedBranchId||selectedBranchId==="all"||!account||account.branch_id!==selectedBranchId||!payment){
+  if(target)target.textContent="رسید کی برانچ تصدیق نہیں ہو سکی۔ دوبارہ اسی برانچ کو منتخب کرکے تلاش کریں۔";
+  return;
+ }
  try{
   const [{data:customer,error:customerError},{data:items,error:itemError}]=await Promise.all([
    account.customer_id?db.from("star_customers").select("*").eq("id",account.customer_id).maybeSingle():Promise.resolve({data:null,error:null}),
@@ -5478,7 +5488,8 @@ async function saveRecoveryPayment() {
         p_received_by: employee,
         p_remarks: remarks || null,
         p_discount: discount,
-        p_visit_charges: visitCharges
+        p_visit_charges: visitCharges,
+        p_selected_branch_id: window.starSelectedBranchId || null
       }
     );
     if (paymentError) throw paymentError;
