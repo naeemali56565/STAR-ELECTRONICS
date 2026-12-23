@@ -7262,6 +7262,13 @@ async function printDeliverySlip(existingWindow) {
 .recovery-collection-workspace>.module-workspace-menu button{width:auto!important;min-width:165px!important;max-width:190px!important;padding:8px 11px!important;margin:0 0 6px!important;font-size:11px!important}
 .recovery-collection-workspace>.module-workspace-content{width:100%!important;max-width:100%!important}
 .recovery-collection-workspace .module-view-panel{width:100%;box-sizing:border-box}
+
+/* Installment Collection: compact left-side navigation with full-width panel below */
+#recoveryModule .module-workspace{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
+#recoveryModule .module-workspace-menu{position:static!important;display:flex!important;flex-direction:column!important;align-self:flex-start!important;width:min(100%,245px)!important;padding:8px!important;gap:5px!important}
+#recoveryModule .module-workspace-menu h3{margin:2px 5px 5px!important;font-size:11px!important}
+#recoveryModule .module-workspace-menu button{width:100%!important;max-width:none!important;min-height:34px!important;margin:0!important;padding:7px 9px!important;font-size:11px!important;line-height:1.25!important;text-align:left!important;white-space:normal!important}
+#recoveryModule .module-workspace-content{width:100%!important;max-width:100%!important}
 </style></head><body>'+ 
   '<div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="paper '+(s.isSample?'sample':(duplicate?'duplicate':''))+'"><div class="watermark">'+(s.isSample?'SAMPLE — NOT VALID':'DUPLICATE')+'</div>'+
   '<header class="head"><div class="brand"><svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Star Electronics Logo"><defs><linearGradient id="slipGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe49a"/><stop offset="1" stop-color="#a66b08"/></linearGradient></defs><path d="M50 4 62 35 95 35 68 55 78 88 50 68 22 88 32 55 5 35 38 35Z" fill="url(#slipGold)" stroke="#102f52" stroke-width="3"/><circle cx="50" cy="49" r="14" fill="#102f52"/><text x="50" y="55" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">SE</text></svg><div><strong>STAR ELECTRONICS</strong><div>'+safe(s.branchName)+'</div><div>Where Trust Meets Convenience</div></div></div>'+
