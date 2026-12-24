@@ -548,12 +548,12 @@ FORGOT PASSWORD?
  <div class="card">
   <h3>✏️ SALE CORRECTION / EDIT</h3>
   <p>یہ حصہ صرف Super Admin کے لیے ہے۔ Installment Sale کو Account Number / CNIC / Mobile اور Cash Sale کو Bill Receipt Number / CNIC / Mobile سے تلاش کریں۔</p>
-  <div class="new-sale-mode-selector" style="display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))">
-   <button type="button" id="editInstallmentMode" class="active" onclick="setEditSalesMode('Installment')">INSTALLMENT EDIT</button>
-   <button type="button" id="editCashMode" onclick="setEditSalesMode('Cash')">CASH SALE EDIT</button>
-   <button type="button" id="editReceiptMode" onclick="setEditSalesMode('Receipt')">INSTALLMENT RECEIPT EDIT</button>
-<button type="button" id="editTransferMode" onclick="setEditSalesMode('Transfer')">TRANSFER INSTALLMENT RECEIPT</button>
-  </div>
+  <div class="new-sale-mode-selector" style="display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))">
+    <button type="button" id="editInstallmentMode" onclick="setEditSalesMode('Installment')">INSTALLMENT SALE EDIT</button>
+    <button type="button" id="editCashMode" onclick="setEditSalesMode('Cash')">CASH SALE EDIT</button>
+    <button type="button" id="editReceiptMode" class="active" onclick="setEditSalesMode('Receipt')">INSTALLMENT EDIT</button>
+    <button type="button" id="editTransferMode" onclick="setEditSalesMode('Transfer')">INSTALLMENT RECEIPT EDIT</button>
+   </div>
   <div id="editSalesStandardPanel">
    <label id="editSalesSearchLabel">Account Number / CNIC / Mobile</label>
    <input id="editSalesSearchInput" placeholder="اکاؤنٹ نمبر، CNIC یا موبائل درج کریں">
@@ -577,7 +577,7 @@ FORGOT PASSWORD?
    </div>
   </div>
   <div id="transferReceiptPanel" style="display:none;margin-top:14px">
-   <h3>TRANSFER INSTALLMENT RECEIPT</h3><p>غلط اکاؤنٹ منتخب کریں، اصل Receipt Number درج کریں، پھر اسی برانچ کا صحیح اکاؤنٹ منتخب کرکے رسید منتقل کریں۔</p>
+   <h3>INSTALLMENT RECEIPT TRANSFER</h3><p>غلط اکاؤنٹ منتخب کریں، اصل Receipt Number درج کریں، پھر اسی برانچ کا صحیح اکاؤنٹ منتخب کرکے رسید منتقل کریں۔</p>
    <label>Wrong Account Number / CNIC / Mobile<input id="transferSourceSearch"></label><button type="button" onclick="searchTransferSourceAccount()">SEARCH WRONG ACCOUNT</button><div id="transferSourceResults"></div><div id="transferSourceSelected" style="display:none"></div>
    <div id="transferReceiptStep" style="display:none"><label>Original Receipt Number<input id="transferReceiptNumber" type="number" min="1"></label><button type="button" onclick="lookupReceiptForTransfer()">FIND RECEIPT</button><div id="transferReceiptDetails"></div></div>
    <div id="transferTargetStep" style="display:none"><label>Correct Account Number<input id="transferTargetSearch" placeholder="مثلاً 001-00001"></label><button type="button" onclick="searchTransferTargetAccount()">SEARCH CORRECT ACCOUNT</button><div id="transferTargetResults"></div><div id="transferTargetSelected"></div>
