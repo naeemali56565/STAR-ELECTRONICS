@@ -373,8 +373,16 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 #newSaleModule .sale-security-row .ss-detail-fields label{font-size:10px;line-height:1.2;min-height:30px;white-space:normal;overflow-wrap:anywhere}
 #newSaleModule .sale-security-row .ss-detail-fields input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;font-size:10px;padding:6px 3px}
 @media(max-width:520px){#newSaleModule .sale-security-row .ss-detail-fields{gap:3px}#newSaleModule .sale-security-row .ss-detail-fields label{font-size:9px;min-height:0}#newSaleModule .sale-security-row .ss-detail-fields input{font-size:9px;padding:5px 2px}}
-#newSaleModule .product-row .p-serial-box,#newSaleModule .product-row .p-product-details{grid-column:1/-1}
-#newSaleModule .product-row .cash-product-fields{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#newSaleModule .product-row .p-serial-box{grid-column:1!important;min-width:0;width:100%;box-sizing:border-box}
+#newSaleModule .product-row>.sale-field-pair:has(.p-quantity){grid-column:2!important;align-self:start;min-width:0}
+#newSaleModule .product-row .p-serial-box .sale-field-pair{width:100%;min-width:0}
+#newSaleModule .product-row .p-serial-box .p-serial-select{width:100%;min-width:0;box-sizing:border-box}
+#newSaleModule .product-row .p-product-details{grid-column:1/-1}
+#newSaleModule .product-row .cash-product-fields{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-width:0}
+#newSaleModule .product-row .cash-product-fields>.sale-field-pair{min-width:0;width:100%}
+#newSaleModule .product-row .cash-product-fields>.sale-field-pair input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;font-size:10px;padding:6px 3px}
+#newSaleModule .product-row .cash-product-fields>.sale-field-pair label{font-size:10px;line-height:1.2;min-height:30px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:520px){#newSaleModule .product-row .cash-product-fields{gap:3px}#newSaleModule .product-row .cash-product-fields>.sale-field-pair label{font-size:8px;min-height:34px}#newSaleModule .product-row .cash-product-fields>.sale-field-pair input{font-size:9px;padding:5px 2px}}
 #newSaleModule #salePlanOnly>h3,#newSaleModule #salePlanOnly>hr,#newSaleModule #salePlanOnly>#saleProcessingPaidSummary{grid-column:1/-1}
 #newSaleModule #salePlanOnly{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #newSaleModule #salePlanOnly>.sale-plan-selector{grid-column:1/-1}
