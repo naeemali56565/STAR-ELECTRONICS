@@ -320,6 +320,16 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
  #recoveryAccountDetails .rec-finance-row,#recoveryAccountDetails .rec-installment-row{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
+/* New Sale customer and guarantor compact two-column fields */
+#newSaleModule .sale-field-pair{display:flex;flex-direction:column;min-width:0;margin:0 0 9px;gap:3px}
+#newSaleModule .sale-field-pair label{display:block;margin:0 0 2px;font-size:12px;font-weight:700;line-height:1.25}
+#newSaleModule .sale-field-pair input,#newSaleModule .sale-field-pair select,#newSaleModule .sale-field-pair textarea{width:100%;min-width:0;box-sizing:border-box;margin:0;min-height:38px;padding:7px 9px;font-size:13px}
+#newSaleModule #saleCustomerDetailsGrid,#newSaleModule #saleExtraCustomerFields,#newSaleModule #saleExtraCustomerFields2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-items:start}
+#newSaleModule .guarantor-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-items:start}
+#newSaleModule .guarantor-row h4,#newSaleModule .guarantor-row .g-cnic-block-status,#newSaleModule .guarantor-row .remove-extra-row{grid-column:1/-1}
+#newSaleModule .guarantor-row .sale-field-pair:has(.g-home-address),#newSaleModule .guarantor-row .sale-field-pair:has(.g-official-address){grid-column:span 1}
+@media(max-width:520px){#newSaleModule .sale-field-pair input,#newSaleModule .sale-field-pair select,#newSaleModule .sale-field-pair textarea{font-size:12px;padding:7px 6px}#newSaleModule .guarantor-row{column-gap:7px}}
+
 /* Installment Collection: compact left navigation, content below */
 @media screen{
  #recoveryModule>.module-workspace{
@@ -1089,7 +1099,7 @@ FORGOT PASSWORD?
 
 <h3>Customer Details</h3>
 
-<label>Full Name</label>
+<div class="sale-field-pair"><label>Full Name</label>
 <input id="saleCustomerName" placeholder="Customer Full Name">
 
 <label>Father Name</label>
@@ -1139,18 +1149,18 @@ FORGOT PASSWORD?
   <option value="">Select House Ownership</option>
   <option value="Yes">Yes - Owned</option>
   <option value="No">No - Rental</option>
-</select>
+</select></div>
 
-<label>Marital Status</label>
+<div class="sale-field-pair"><label>Marital Status</label>
 <select id="saleMaritalStatus">
   <option value="">Select Marital Status</option>
   <option value="Married">Yes - Married</option>
   <option value="Unmarried">No - Unmarried</option>
-</select>
+</select></div>
 </div>
 <div id="saleInstallmentPhotoOnly">
-<label>Customer Photo</label>
-<input id="saleCustomerPhoto" type="file" accept="image/*">
+<div class="sale-field-pair"><label>Customer Photo</label>
+<input id="saleCustomerPhoto" type="file" accept="image/*"></div>
 </div>
 
 <hr>
@@ -1162,43 +1172,43 @@ FORGOT PASSWORD?
   <div class="card guarantor-row">
     <h4>Guarantor 1</h4>
 
-    <label>Full Name</label>
-    <input class="g-name" placeholder="Guarantor Name">
+    <div class="sale-field-pair"><label>Full Name</label>
+    <input class="g-name" placeholder="Guarantor Name"></div>
 
-    <label>Father Name</label>
-    <input class="g-father" placeholder="Father Name">
+    <div class="sale-field-pair"><label>Father Name</label>
+    <input class="g-father" placeholder="Father Name"></div>
 
-    <label>CNIC</label>
-    <input class="g-cnic" placeholder="CNIC">
+    <div class="sale-field-pair"><label>CNIC</label>
+    <input class="g-cnic" placeholder="CNIC"></div>
 <div class="g-cnic-block-status"
      style="display:none; color:#b42318; background:#fee2e2; padding:10px; border:1px solid #b42318; border-radius:8px; margin:6px 0;">
 </div>
-    <label>Mobile 1</label>
-    <input class="g-mobile1" placeholder="Mobile 1">
+    <div class="sale-field-pair"><label>Mobile 1</label>
+    <input class="g-mobile1" placeholder="Mobile 1"></div>
 
-    <label>Mobile 2</label>
-    <input class="g-mobile2" placeholder="Mobile 2">
+    <div class="sale-field-pair"><label>Mobile 2</label>
+    <input class="g-mobile2" placeholder="Mobile 2"></div>
 
-    <label>Official Mobile</label>
-    <input class="g-official-mobile" placeholder="Official Mobile">
+    <div class="sale-field-pair"><label>Official Mobile</label>
+    <input class="g-official-mobile" placeholder="Official Mobile"></div>
 
-    <label>Home Address</label>
-    <textarea class="g-home-address" placeholder="Home Address"></textarea>
+    <div class="sale-field-pair"><label>Home Address</label>
+    <textarea class="g-home-address" placeholder="Home Address"></div></textarea>
 
-    <label>Official Address</label>
-    <textarea class="g-official-address" placeholder="Official Address"></textarea>
+    <div class="sale-field-pair"><label>Official Address</label>
+    <textarea class="g-official-address" placeholder="Official Address"></div></textarea>
 
-    <label>Occupation</label>
-    <input class="g-occupation" placeholder="Occupation">
+    <div class="sale-field-pair"><label>Occupation</label>
+    <input class="g-occupation" placeholder="Occupation"></div>
 
-    <label>Monthly Income</label>
-    <input class="g-income" type="number" placeholder="Monthly Income">
+    <div class="sale-field-pair"><label>Monthly Income</label>
+    <input class="g-income" type="number" placeholder="Monthly Income"></div>
 
-    <label>Relation with Customer</label>
-    <input class="g-relation" placeholder="Relation">
+    <div class="sale-field-pair"><label>Relation with Customer</label>
+    <input class="g-relation" placeholder="Relation"></div>
 
-    <label>Guarantor Photo</label>
-    <input class="g-photo" type="file" accept="image/*">
+    <div class="sale-field-pair"><label>Guarantor Photo</label>
+    <input class="g-photo" type="file" accept="image/*"></div>
   </div>
 </div>
 
