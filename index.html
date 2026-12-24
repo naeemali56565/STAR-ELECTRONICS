@@ -6621,6 +6621,159 @@ function toggleNewSaleType() {
   updateCashSaleTotals();
 }
 
+
+function populateCustomerProcessingOptions(){
+ const product=document.getElementById("processingProduct");
+ if(!product)return;
+ const old=product.value;
+ product.innerHTML='<option value="">Select Product</option>';
+ (window.starSaleProducts||[]).forEach(p=>{
+  const o=document.createElement("option");o.value=p.id;
+  o.textContent=[p.company_name,p.product_name,p.model_number].filter(Boolean).join(" | ");
+  product.appendChild(o);
+ });
+ if((window.starSaleProducts||[]).some(p=>p.id===old))product.value=old;
+ updateCustomerProcessingPlans();
+}
+function updateCustomerProcessingPlans(){
+ const productId=document.getElementById("processingProduct")?.value||"";
+ const select=document.getElementById("processingPlan");
+ const details=document.getElementById("processingPlanDetails");
+ const amount=document.getElementById("processingAmountReceived");
+ if(!select)return;
+ const old=select.value;
+ select.innerHTML='<option value="">Select Saved Installment Plan</option>';
+ const plans=(window.starSalePlans||[]).filter(p=>p.product_id===productId&&p.rate_type==="installment"&&Number(p.duration_months)>=1&&Number(p.duration_months)<=24&&Number(p.rate_amount)>0).sort((a,b)=>Number(a.duration_months)-Number(b.duration_months));
+ plans.forEach(p=>{
+  const o=document.createElement("option");o.value=p.id;
+  o.textContent=Number(p.duration_months)+" Months | Total Rs "+Number(p.rate_amount).toLocaleString("en-PK")+" | First Installment Rs "+Number(p.advance_amount||0).toLocaleString("en-PK");
+  select.appendChild(o);
+ });
+ select.disabled=!productId||!plans.length;
+ if(plans.some(p=>p.id===old))select.value=old;
+ if(!plans.length&&productId){if(details)details.textContent="اس پروڈکٹ کا محفوظ Installment Plan نہیں ملا۔ Product & Rates میں پلان محفوظ کریں۔";}
+ updateCustomerProcessingPlanDetails();
+}
+function updateCustomerProcessingPlanDetails(){
+ const planId=document.getElementById("processingPlan")?.value||"";
+ const plan=(window.starSalePlans||[]).find(p=>p.id===planId);
+ const details=document.getElementById("processingPlanDetails");
+ const amount=document.getElementById("processingAmountReceived");
+ if(!plan){if(details)details.textContent="پروڈکٹ اور پلان منتخب کریں۔";if(amount){amount.value="";amount.removeAttribute("max");}return;}
+ const first=Number(plan.advance_amount||0),monthly=(Number(plan.rate_amount||0)-first)/Number(plan.duration_months||1);
+ if(details)details.innerHTML="<b>Plan Total:</b> Rs "+Number(plan.rate_amount).toLocaleString("en-PK")+" | <b>First Installment:</b> Rs "+first.toLocaleString("en-PK")+" | <b>Monthly:</b> Rs "+monthly.toLocaleString("en-PK");
+ if(amount){amount.max=String(first);amount.placeholder="Maximum Rs "+first.toLocaleString("en-PK");}
+}
+async function saveCustomerProcessing(){
+ const button=document.querySelector('#customerProcessingPanel button[onclick="saveCustomerProcessing()"]');
+ const message=document.getElementById("processingMessage");
+ const printWindow=window.open("","_blank","width=900,height=700");
+ const say=(t,bad=false)=>{if(message){message.style.color=bad?"#b42318":"#147a55";message.textContent=t;}};
+ if(button){button.disabled=true;button.textContent="PLEASE WAIT...";}
+ try{
+  if(!db)throw new Error("Database connection unavailable.");
+  const branchId=String(window.starSelectedBranchId||"").trim();
+  if(!branchId||branchId==="all")throw new Error("پہلے ایک مخصوص برانچ منتخب کریں۔");
+  const customerName=document.getElementById("processingCustomerName").value.trim();
+  const fatherName=document.getElementById("processingFatherName").value.trim();
+  const cnic=String(document.getElementById("processingCnic").value||"").replace(/\D/g,"");
+  const mobile=document.getElementById("processingMobile").value.trim();
+  const address=document.getElementById("processingHomeAddress").value.trim();
+  const productId=document.getElementById("processingProduct").value;
+  const planId=document.getElementById("processingPlan").value;
+  const amount=Number(document.getElementById("processingAmountReceived").value||0);
+  const method=document.getElementById("processingPaymentMethod").value;
+  const plan=(window.starSalePlans||[]).find(p=>p.id===planId);
+  if(!customerName||!fatherName||cnic.length!==13||!mobile||!address)throw new Error("Customer name, father name, valid 13-digit CNIC, mobile and home address are required.");
+  if(!productId||!plan)throw new Error("Select a product and its saved installment plan.");
+  if(!Number.isFinite(amount)||amount<=0||amount>Number(plan.advance_amount||0))throw new Error("Booking amount must be greater than zero and cannot exceed the saved plan first installment of Rs "+Number(plan.advance_amount||0).toLocaleString("en-PK")+".");
+  if(!method)throw new Error("Select payment method.");
+  say("Saving customer processing...");
+  const {data,error}=await db.rpc("create_star_customer_processing",{
+   p_branch_id:branchId,p_customer_name:customerName,p_father_name:fatherName,p_cnic:cnic,
+   p_mobile:mobile,p_home_address:address,p_product_id:productId,p_plan_id:planId,
+   p_amount_received:amount,p_payment_method:method,p_remarks:document.getElementById("processingRemarks").value.trim()||null
+  });
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.message||"Processing could not be saved.");
+  const product=(window.starSaleProducts||[]).find(p=>p.id===productId)||{};
+  const branchName=document.querySelector("#branchSelector option:checked")?.textContent||document.querySelector("#branchSelect option:checked")?.textContent||"STAR ELECTRONICS";
+  printCustomerProcessingReceipt({
+   ...data,branchName,customerName,fatherName,cnic,mobile,address,
+   productName:[product.company_name,product.product_name,product.model_number].filter(Boolean).join(" | "),
+   planDuration:plan.duration_months,planTotal:plan.rate_amount,
+   firstInstallment:plan.advance_amount,amountReceived:amount,
+   remainingFirstInstallment:Number(plan.advance_amount||0)-amount,remarks:document.getElementById("processingRemarks").value.trim()
+  },printWindow);
+  say("Processing محفوظ ہو گئی۔ Processing No: "+data.processing_number+" | Booking Received: Rs "+amount.toLocaleString("en-PK"));
+  ["processingCustomerName","processingFatherName","processingCnic","processingMobile","processingHomeAddress","processingAmountReceived","processingRemarks"].forEach(id=>{const e=document.getElementById(id);if(e)e.value="";});
+  document.getElementById("processingProduct").value="";updateCustomerProcessingPlans();
+ }catch(e){if(printWindow&&!printWindow.closed)printWindow.close();say("Processing failed: "+(e.message||String(e)),true);alert("Processing save نہیں ہوئی: "+(e.message||String(e)));}
+ finally{if(button){button.disabled=false;button.textContent="SAVE PROCESSING & PRINT RECEIPT";}}
+}
+function printCustomerProcessingReceipt(r,w){
+ const target=w||window.open("","_blank","width=900,height=700");
+ if(!target){alert("Please allow pop-ups to print the Processing Receipt.");return;}
+ const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const money=v=>Number(v||0).toLocaleString("en-PK");
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>Customer Processing Receipt</title><style>*{box-sizing:border-box}@page{size:A5 portrait;margin:9mm}body{font:12px Arial,sans-serif;color:#172033;margin:0}.paper{border:1px solid #334155;padding:18px}.brand{text-align:center;border-bottom:3px solid #c79a36;padding-bottom:10px}.brand strong{font-size:22px;letter-spacing:1px;color:#102f52}.brand small{display:block;margin-top:4px;color:#98701d}.heading{text-align:center;font-size:17px;font-weight:800;margin:14px 0}.meta,.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{border:1px solid #cbd5e1;padding:8px;border-radius:4px;min-height:42px}.field b{display:block;font-size:9px;color:#64748b;margin-bottom:4px}.amounts{margin-top:12px;border:1px solid #64748b;padding:12px}.amounts div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dotted #cbd5e1}.amounts div:last-child{border:0;font-weight:800;font-size:15px}.note{font-size:10px;line-height:1.5;margin-top:15px;padding:9px;background:#f1f5f9}.sign{display:flex;justify-content:space-between;margin-top:32px;font-size:10px}.sign span{width:42%;border-top:1px solid #64748b;text-align:center;padding-top:5px}.print{text-align:center;margin:12px}.print button{width:auto;padding:8px 18px}@media print{.print{display:none}}</style></head><body><div class="print"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="paper"><header class="brand"><strong>STAR ELECTRONICS</strong><small>'+esc(r.branchName)+'</small><small>Where Trust Meets Convenience</small></header><div class="heading">CUSTOMER PROCESSING RECEIPT</div><section class="meta"><div class="field"><b>PROCESSING NUMBER</b>'+esc(r.processing_number)+'</div><div class="field"><b>PROCESSING DATE</b>'+esc(formatStarDate(r.processing_date))+'</div></section><h4 style="margin:14px 0 8px;">CUSTOMER INFORMATION</h4><section class="grid"><div class="field"><b>CUSTOMER NAME</b>'+esc(r.customerName)+'</div><div class="field"><b>FATHER NAME</b>'+esc(r.fatherName)+'</div><div class="field"><b>CNIC</b>'+esc(r.cnic)+'</div><div class="field"><b>MOBILE</b>'+esc(r.mobile)+'</div><div class="field" style="grid-column:1/-1"><b>HOME ADDRESS</b>'+esc(r.address)+'</div></section><h4 style="margin:14px 0 8px;">PRODUCT &amp; INSTALLMENT PLAN</h4><section class="grid"><div class="field" style="grid-column:1/-1"><b>PRODUCT / MODEL</b>'+esc(r.productName)+'</div><div class="field"><b>PLAN DURATION</b>'+esc(r.planDuration)+' Months</div><div class="field"><b>PLAN TOTAL</b>Rs '+money(r.planTotal)+'</div></section><section class="amounts"><div><span>First Installment Required</span><b>Rs '+money(r.firstInstallment)+'</b></div><div><span>Booking Amount Received</span><b>Rs '+money(r.amountReceived)+'</b></div><div><span>Remaining First Installment</span><b>Rs '+money(r.remainingFirstInstallment)+'</b></div></section><div class="note">یہ Customer Processing / Booking Receipt ہے۔ یہ حتمی Installment Account یا Delivery Slip نہیں ہے۔ مکمل فارم، گارنٹرز اور پہلی انسٹالمنٹ کی مکمل ادائیگی کے بعد ڈیلیوری پوسٹ ہوگی۔'+(r.remarks?'<br>Remarks: '+esc(r.remarks):'')+'</div><div class="sign"><span>Customer Signature</span><span>Authorized Signature</span></div></main></body></html>';
+ target.document.open();target.document.write(html);target.document.close();
+}
+async function searchCustomerProcessingForSale(){
+ const box=document.getElementById("saleProcessingLookupMessage");
+ const number=String(document.getElementById("saleProcessingNumber")?.value||"").trim().toUpperCase();
+ const branchId=String(window.starSelectedBranchId||"").trim();
+ const say=(t,bad=false)=>{if(box){box.style.color=bad?"#b42318":"#147a55";box.textContent=t;}};
+ if(!branchId||branchId==="all"){say("پہلے ایک مخصوص برانچ منتخب کریں۔",true);return;}
+ if(!number){say("Processing Number درج کریں۔",true);return;}
+ say("Processing record تلاش ہو رہی ہے...");
+ try{
+  const {data,error}=await db.from("star_customer_processings").select("*").eq("processing_number",number).eq("branch_id",branchId).eq("status","Pending").maybeSingle();
+  if(error)throw error;if(!data){say("اس برانچ میں یہ Pending Processing Number نہیں ملا یا پہلے استعمال ہو چکا ہے۔",true);return;}
+  const product=(window.starSaleProducts||[]).find(p=>p.id===data.product_id);
+  if(!product)throw new Error("Processing product is not currently available in Product & Rates.");
+  document.getElementById("saleCustomerName").value=data.customer_name||"";
+  document.getElementById("saleFatherName").value=data.father_name||"";
+  document.getElementById("saleCnic").value=data.cnic||"";
+  document.getElementById("saleMobile1").value=data.mobile||"";
+  document.getElementById("saleHomeAddress").value=data.home_address||"";
+  const row=getSaleProductRows()[0],select=row?.querySelector(".p-product");
+  if(!select)throw new Error("Installment product row not found.");
+  select.value=data.product_id;
+  await handleSaleProductChange(select);
+  const duration=document.getElementById("saleDuration");
+  duration.value=String(data.duration_months);
+  calculateSaleMonthly();
+  const plan=(window.starSalePlans||[]).find(p=>p.id===data.plan_id);
+  if(!plan)throw new Error("The original saved installment plan is no longer available.");
+  window.starSelectedProcessing=data;
+  const summary=document.getElementById("saleProcessingPaidSummary");
+  if(summary){summary.style.display="block";summary.innerHTML="<b>Processing "+escapeHtml(data.processing_number)+" loaded.</b><br>First Installment Required: Rs "+Number(data.first_installment_amount).toLocaleString("en-PK")+" | Already Received: <b>Rs "+Number(data.amount_received).toLocaleString("en-PK")+"</b> | Remaining at Delivery: <b>Rs "+(Number(data.first_installment_amount)-Number(data.amount_received)).toLocaleString("en-PK")+"</b>";}
+  say("کسٹمر اور پروڈکٹ پلان لوڈ ہو گئے۔ باقی مکمل معلومات اور گارنٹرز درج کریں۔");
+ }catch(e){window.starSelectedProcessing=null;say("Processing search failed: "+(e.message||String(e)),true);}
+}
+async function searchCustomerProcessingReport(){
+ const box=document.getElementById("processingReportResults"),message=document.getElementById("processingReportMessage");
+ if(!box)return;
+ box.textContent="Loading processing report...";
+ try{
+  let q=db.from("star_customer_processings").select("*").order("processing_date",{ascending:false}).order("created_at",{ascending:false});
+  const branch=String(window.starSelectedBranchId||"").trim();
+  if(branch&&branch!=="all")q=q.eq("branch_id",branch);
+  const from=document.getElementById("processingReportFrom")?.value,to=document.getElementById("processingReportTo")?.value,status=document.getElementById("processingReportStatus")?.value||"All";
+  if(from)q=q.gte("processing_date",from);if(to)q=q.lte("processing_date",to);if(status!=="All")q=q.eq("status",status);
+  const {data,error}=await q.limit(500);if(error)throw error;
+  const rows=data||[];
+  const productIds=[...new Set(rows.map(x=>x.product_id).filter(Boolean))];
+  let products=[];if(productIds.length){const p=await db.from("star_products").select("id,company_name,product_name,model_number").in("id",productIds);if(p.error)throw p.error;products=p.data||[];}
+  const productMap=new Map(products.map(p=>[p.id,[p.company_name,p.product_name,p.model_number].filter(Boolean).join(" / ")]));
+  const total=rows.reduce((sum,x)=>sum+Number(x.amount_received||0),0);
+  box.innerHTML="<div style='font-weight:800;margin:8px 0'>Processing Records: "+rows.length+" | Booking Received: Rs "+total.toLocaleString("en-PK")+"</div><div style='overflow-x:auto'><table style='width:100%;border-collapse:collapse;font-size:12px'><thead><tr><th>Processing No.</th><th>Date</th><th>Customer / CNIC</th><th>Product / Plan</th><th>Received</th><th>Status</th></tr></thead><tbody>"+(rows.length?rows.map(x=>"<tr><td>"+escapeHtml(x.processing_number)+"</td><td>"+escapeHtml(formatStarDate(x.processing_date))+"</td><td>"+escapeHtml(x.customer_name)+"<br>"+escapeHtml(x.cnic)+"</td><td>"+escapeHtml(productMap.get(x.product_id)||"—")+"<br>"+x.duration_months+" Months</td><td>Rs "+Number(x.amount_received).toLocaleString("en-PK")+"</td><td>"+escapeHtml(x.status)+"</td></tr>").join(""):"<tr><td colspan='6'>No processing records found.</td></tr>")+"</tbody></table></div>";
+  if(message)message.textContent="Report loaded.";
+ }catch(e){box.textContent="Report error: "+(e.message||String(e));if(message)message.textContent="";}
+}
+function printCustomerProcessingReport(){universalPrintReport(["processingReportResults"],"CUSTOMER PROCESSING REPORT");}
+
 // ========================================
 // SAVE NEW SALE
 // ========================================
