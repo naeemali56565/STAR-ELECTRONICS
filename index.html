@@ -1065,7 +1065,7 @@ FORGOT PASSWORD?
   <label>Product *</label><select id="processingProduct" onchange="updateCustomerProcessingPlans()"><option value="">Select Product</option></select>
   <label>Saved Installment Plan *</label><select id="processingPlan" disabled onchange="updateCustomerProcessingPlanDetails()"><option value="">Select Product First</option></select>
   <div id="processingPlanDetails" class="stock-info" style="margin:8px 0;">پروڈکٹ اور پلان منتخب کریں۔</div>
-  <label>Booking Amount Received *</label><input id="processingAmountReceived" type="number" min="1" step="1" inputmode="numeric" placeholder="First installment سے کم یا برابر رقم">
+  <label>Booking Amount Received *</label><input id="processingAmountReceived" type="number" min="1" step="1" inputmode="numeric" placeholder="First installment سے کم یا برابر رقم"><small style="display:block;color:#64748b;margin-top:-8px;margin-bottom:10px;">یہ رقم Product &amp; Rates کے First Installment سے زیادہ نہیں ہو سکتی۔</small>
   <label>Payment Method *</label><select id="processingPaymentMethod"><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Easypaisa">Easypaisa</option><option value="JazzCash">JazzCash</option></select>
   <label>Remarks (Optional)</label><textarea id="processingRemarks" placeholder="Remarks"></textarea>
   <p id="processingMessage" style="margin:10px 0;"></p>
@@ -1287,7 +1287,7 @@ FORGOT PASSWORD?
   <option value="">Select a product first</option>
 </select>
 
-<label>Advance Amount (Locked to Saved Product Plan)</label>
+<label>First Installment / Required Advance (Locked to Saved Product Plan)</label>
 <input id="saleAdvance" type="number" min="0" value="" placeholder="Plan select karne par advance show hoga" step="1" inputmode="numeric" readonly>
 <div id="saleProcessingPaidSummary" class="stock-info" style="display:none;margin:8px 0;"></div>
 
