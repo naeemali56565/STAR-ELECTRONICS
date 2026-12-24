@@ -1462,7 +1462,7 @@ SAVE NEW SALE
     </select>
     <label>Installment Sale Total</label>
     <input id="planAmount" type="number" min="0" placeholder="Total installment amount" oninput="calculatePlanMonthlyPreview()">
-    <label>Advance Amount</label>
+    <label>First Installment / Advance Amount (Required at Delivery)</label>
     <input id="planAdvance" type="number" min="0" value="0" placeholder="Plan advance amount" oninput="calculatePlanMonthlyPreview()">
     <label>Monthly Installment (Auto Calculated)</label>
     <input id="planMonthlyPreview" type="text" placeholder="Monthly installment will appear here" readonly>
@@ -3462,6 +3462,8 @@ function setNewSaleMode(mode){
  }else if(current==="Processing"){
    type.value=mode;toggleNewSaleType();restoreStarSaleDraft(mode);
  }else{
+   window.starSelectedProcessing=null;
+   const paidSummary=document.getElementById("saleProcessingPaidSummary");if(paidSummary)paidSummary.style.display="none";
    saveStarSaleDraft(current);resetStarSaleFormForModeSwitch();type.value=mode;toggleNewSaleType();restoreStarSaleDraft(mode);
  }
  const menu=document.querySelector("#newSaleModule .new-sale-menu");if(menu)menu.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.saleMode===mode));
