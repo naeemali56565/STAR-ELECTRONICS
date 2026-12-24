@@ -1062,8 +1062,8 @@ FORGOT PASSWORD?
   <label>Mobile Number *</label><input id="processingMobile" inputmode="tel" placeholder="Mobile Number">
   <label>Home Address *</label><textarea id="processingHomeAddress" placeholder="Customer Home Address"></textarea>
   <hr style="margin:12px 0;">
-  <label>Product *</label><select id="processingProduct"><option value="">Select Product</option></select>
-  <label>Saved Installment Plan *</label><select id="processingPlan" disabled><option value="">Select Product First</option></select>
+  <label>Product *</label><select id="processingProduct" onchange="updateCustomerProcessingPlans()"><option value="">Select Product</option></select>
+  <label>Saved Installment Plan *</label><select id="processingPlan" disabled onchange="updateCustomerProcessingPlanDetails()"><option value="">Select Product First</option></select>
   <div id="processingPlanDetails" class="stock-info" style="margin:8px 0;">پروڈکٹ اور پلان منتخب کریں۔</div>
   <label>Booking Amount Received *</label><input id="processingAmountReceived" type="number" min="1" step="1" inputmode="numeric" placeholder="First installment سے کم یا برابر رقم">
   <label>Payment Method *</label><select id="processingPaymentMethod"><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Easypaisa">Easypaisa</option><option value="JazzCash">JazzCash</option></select>
@@ -3423,6 +3423,13 @@ function prepareModuleViews(id,content){
  }else if(id==="collectionReportModule"){
   ["openCollectionReportButton","openSaleInquiryReportButton"].forEach(buttonId=>{const b=content.querySelector("#"+buttonId);if(b)b.style.display="none";});
   add("💰 COLLECTION REPORT",content.querySelector("#collectionReportPanel"));add("📊 SALE & INQUIRY REPORT",content.querySelector("#saleInquiryReportPanel"));
+  const processingReportPanel=document.createElement("div");
+  processingReportPanel.className="module-view-panel card";
+  processingReportPanel.id="processingReportPanel";
+  processingReportPanel.style.display="none";
+  processingReportPanel.innerHTML='<h3>CUSTOMER PROCESSING REPORT</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px"><div><label>FROM DATE</label><input type="date" id="processingReportFrom"></div><div><label>TO DATE</label><input type="date" id="processingReportTo"></div><div><label>STATUS</label><select id="processingReportStatus"><option value="All">All Statuses</option><option value="Pending">Pending</option><option value="Converted">Converted</option><option value="Cancelled">Cancelled</option></select></div></div><button type="button" onclick="searchCustomerProcessingReport()">SEARCH PROCESSING</button><button type="button" onclick="printCustomerProcessingReport()" style="background:#123b32;margin-top:7px">PRINT / SAVE PDF</button><p id="processingReportMessage"></p><div id="processingReportResults"></div>';
+  content.appendChild(processingReportPanel);
+  add("🧾 CUSTOMER PROCESSING REPORT",processingReportPanel);
  }
  if(!panels.length)Array.from(content.children).forEach((el,i)=>add("SECTION "+(i+1),el));
  panels.forEach((p,i)=>p.el.style.display=i===0?"block":"none");return panels;
@@ -6961,7 +6968,7 @@ async function saveStarSaleSecurity(saleId, branchId) {
 
 async function saveNewSale() {
   if (saleField("saleType") === "Cash") { await saveNewCashSale(); return; }
-  let deliveryPrintWindow = null;
+  if (saleField("saleType") === "Processing") { await saveCustomerProcessing(); return; }
   if (!db) {
     saleMessage("Database connection is not available.", true);
     return;
@@ -7129,7 +7136,6 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
       ...guarantorCnics
     ].filter(cnic => cnic.length === 13);
 
-    deliveryPrintWindow = window.open("", "_blank", "width=800,height=900");
     const { data: blockedPeople, error: blockCheckError } = await db
       .from("star_blocked_cnics")
       .select("cnic, person_name")
@@ -7200,7 +7206,8 @@ advance += Number(selectedPlan.advance_amount || 0) * quantity;
 p_marketing_officer_id: saleField("saleMarketing") || null,
 p_delivery_person_id: saleField("saleDelivery") || null,
 p_inquiry_person_id: saleField("saleInquiry") || null,
-p_recovery_person_id: null
+p_recovery_person_id: null,
+p_processing_id: window.starSelectedProcessing?.id || null
       }
     );
 
@@ -7262,7 +7269,7 @@ p_recovery_person_id: null
     }
 
     saleMessage(
-      "SALE SAVED SUCCESSFULLY! Status: Pending Delivery | Account No will be assigned after delivery | Total: Rs " +
+      "SALE SAVED SUCCESSFULLY! Status: Pending Delivery | Account No and Delivery Slip will be created only after Post Delivery | Total: Rs " +
       Number(data.total_amount || totalAmount).toLocaleString("en-PK") +
       " | Balance: Rs " +
       Number(data.remaining_balance || remaining).toLocaleString("en-PK")
@@ -7309,11 +7316,11 @@ p_recovery_person_id: null
       recoveryPerson: "-"
     };
     if (postSaveWarnings.length) saleMessage("SALE SAVED, BUT PLEASE CHECK: " + postSaveWarnings.join(" | "), true);
-    printDeliverySlip(deliveryPrintWindow);
-    deliveryPrintWindow = null;
+    window.starSelectedProcessing=null;
+    const processingSummary=document.getElementById("saleProcessingPaidSummary");if(processingSummary)processingSummary.style.display="none";
+    const processingNumberInput=document.getElementById("saleProcessingNumber");if(processingNumberInput)processingNumberInput.value="";
     clearStarSaleDraft();
   } catch (error) {
-    if (deliveryPrintWindow && !deliveryPrintWindow.closed) deliveryPrintWindow.close();
     saleMessage("SAVE FAILED: " + error.message, true);
     alert("Sale not saved:\n" + error.message);
   } finally {
