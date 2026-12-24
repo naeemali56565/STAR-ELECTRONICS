@@ -1053,6 +1053,14 @@ FORGOT PASSWORD?
 <div id="newSaleModule" style="display:none;">
 
 <h2>NEW SALE</h2>
+<div id="saleProcessingLookup" class="card" style="padding:14px;margin:12px 0 18px;border:2px solid #60a5fa;border-radius:12px;background:#eff6ff;box-shadow:0 2px 8px rgba(37,99,235,.10);">
+  <label style="display:block;font-size:15px;font-weight:800;color:#1d4ed8;margin-bottom:9px;">PROCESSING NUMBER (If Already Processed)</label>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:center;">
+    <input id="saleProcessingNumber" placeholder="Enter Processing Number — e.g. 001-PR-00001" style="margin:0;min-height:44px;font-size:15px;">
+    <button type="button" onclick="searchCustomerProcessingForSale()" style="width:auto;min-height:44px;padding:0 18px;white-space:nowrap;font-weight:700;">LOAD</button>
+  </div>
+  <div id="saleProcessingLookupMessage" style="font-size:12px;margin-top:6px;"></div>
+</div>
 <div id="customerProcessingPanel" class="card" style="display:none;border:1px solid #cbd5e1;">
   <h3 style="margin-bottom:8px;">CUSTOMER PROCESSING</h3>
   <p style="margin-bottom:12px;color:#475569;">For initial customer processing and booking advance only. The full installment account and delivery will be completed later.</p>
@@ -1092,14 +1100,7 @@ FORGOT PASSWORD?
 <div id="saleCnicBlockStatus"
      style="display:none; color:#b42318; background:#fee2e2; padding:10px; border:1px solid #b42318; border-radius:8px; margin:6px 0;">
 </div>
-<div id="saleProcessingLookup" class="card" style="padding:10px;margin:8px 0;border:1px solid #93c5fd;background:#eff6ff;">
-  <label>PROCESSING NUMBER (If Already Processed)</label>
-  <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:center;">
-    <input id="saleProcessingNumber" placeholder="Example: 001-PR-00001" style="margin:0;">
-    <button type="button" onclick="searchCustomerProcessingForSale()" style="width:auto;white-space:nowrap;">LOAD</button>
-  </div>
-  <div id="saleProcessingLookupMessage" style="font-size:12px;margin-top:6px;"></div>
-</div>
+
 <label>Mobile 1</label>
 <input id="saleMobile1" placeholder="Mobile Number">
 
