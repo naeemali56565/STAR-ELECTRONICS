@@ -330,8 +330,12 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 @media(max-width:520px){#newSaleModule .sale-field-pair input,#newSaleModule .sale-field-pair select,#newSaleModule .sale-field-pair textarea{font-size:12px;padding:7px 6px}#newSaleModule .guarantor-row{column-gap:7px}}
 
 
-#newSaleModule .sale-three-column-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px;row-gap:5px;align-items:start;grid-column:1/-1;min-width:0}
-@media(max-width:520px){#newSaleModule .sale-three-column-grid{column-gap:5px}#newSaleModule .sale-three-column-grid .sale-field-pair label{font-size:10px;white-space:nowrap}#newSaleModule .sale-three-column-grid .sale-field-pair input{font-size:11px;padding:7px 5px}}
+#newSaleModule .sale-three-column-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:9px;row-gap:7px;align-items:stretch;grid-column:1/-1;min-width:0;width:100%}
+#newSaleModule .sale-three-column-grid .sale-field-pair{min-width:0;width:100%}
+#newSaleModule .sale-three-column-grid .sale-field-pair label{font-size:11px;line-height:1.25;white-space:normal;min-height:27px}
+#newSaleModule .sale-three-column-grid .sale-field-pair input,#newSaleModule .sale-three-column-grid .sale-field-pair select{width:100%;min-width:0;min-height:46px;box-sizing:border-box;font-size:13px;padding:8px 7px}
+#newSaleModule .sale-three-column-grid input[type="file"]{font-size:10px;padding:7px 3px}
+@media(max-width:520px){#newSaleModule .sale-three-column-grid{column-gap:7px}#newSaleModule .sale-three-column-grid .sale-field-pair label{font-size:11px;white-space:normal}#newSaleModule .sale-three-column-grid .sale-field-pair input,#newSaleModule .sale-three-column-grid .sale-field-pair select{font-size:12px;padding:8px 5px;min-height:46px}}
 
 /* New Sale: two fields per line in customer, product, cheque and plan sections */
 #newSaleModule .sale-two-column-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;row-gap:5px;align-items:start}
@@ -1165,18 +1169,18 @@ FORGOT PASSWORD?
 <input id="saleIncome" type="number" placeholder="Monthly Income"></div>
 </div>
 <div class="sale-three-column-grid" style="margin-top:7px;">
-<div class="sale-field-pair"><label>House Owner (Yes = Owned / No = Rental)</label>
+<div class="sale-field-pair"><label>House Owner</label>
 <select id="saleResidenceStatus">
-  <option value="">Select House Ownership</option>
-  <option value="Yes">Yes - Owned</option>
-  <option value="No">No - Rental</option>
+  <option value="">Select</option>
+  <option value="Yes">Owned</option>
+  <option value="No">Rental</option>
 </select></div>
 
 <div class="sale-field-pair"><label>Marital Status</label>
 <select id="saleMaritalStatus">
-  <option value="">Select Marital Status</option>
-  <option value="Married">Yes - Married</option>
-  <option value="Unmarried">No - Unmarried</option>
+  <option value="">Select</option>
+  <option value="Married">Married</option>
+  <option value="Unmarried">Unmarried</option>
 </select></div>
 
 <div id="saleInstallmentPhotoOnly" class="sale-field-pair"><label>Customer Photo</label>
