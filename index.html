@@ -3831,7 +3831,7 @@ async function searchReceiptEditAccount(){
  try{
   let query=db.from("star_sales").select("id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_name,sale_date,remaining_balance,total_amount,advance_amount").eq("sale_type","Installment").eq("sale_status","Active");
   const safe=q.replace(/[%,().]/g," ").trim();
-  if(/^\\d{3}-\\d{5}$/.test(q))query=query.eq("account_number",q);
+  if(/^\d{3}-\d{5}$/.test(q))query=query.eq("account_number",q);
   else query=query.or("customer_name_snapshot.ilike.%"+safe+"%,customer_cnic_snapshot.ilike.%"+safe+"%,customer_mobile_snapshot.ilike.%"+safe+"%");
   const {data,error}=await query.order("sale_date",{ascending:false}).limit(20);
   if(error)throw error;
@@ -3855,7 +3855,7 @@ async function lookupInstallmentReceiptForEdit(){
  const sale=window.receiptEditSelectedSale,box=document.getElementById("receiptEditDetails");
  const raw=String(document.getElementById("receiptEditNumber")?.value||"").trim();
  if(!sale){box.textContent="پہلے Account Search کرکے اکاؤنٹ منتخب کریں۔";return;}
- if(!/^\\d+$/.test(raw)||Number(raw)<=0){box.textContent="درست Receipt Number لازمی درج کریں۔";return;}
+ if(!/^\d+$/.test(raw)||Number(raw)<=0){box.textContent="درست Receipt Number لازمی درج کریں۔";return;}
  box.textContent="Finding exact receipt...";
  try{
   const {data,error}=await db.from("star_payments").select("id,sale_id,receipt_number,reference_number,received_amount,payment_date,payment_method,remarks,payment_type,is_reversed").eq("sale_id",sale.id).eq("receipt_number",Number(raw)).eq("payment_type","Installment").eq("is_reversed",false).maybeSingle();
