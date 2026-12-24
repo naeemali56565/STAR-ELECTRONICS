@@ -6658,6 +6658,8 @@ function toggleNewSaleType() {
   }
   if(processing)return;
   const cash = mode === "Cash";
+  const processingLookup=document.getElementById("saleProcessingLookup");if(processingLookup)processingLookup.style.display=cash?"none":"block";
+  const processingSummary=document.getElementById("saleProcessingPaidSummary");if(processingSummary&&cash)processingSummary.style.display="none";
   const addProductButton = document.getElementById("addAnotherSaleProductButton");
   if (addProductButton) addProductButton.style.display = cash ? "inline-block" : "none";
   // Preserve additional cash-sale product rows when switching modes.
@@ -6674,6 +6676,8 @@ function toggleNewSaleType() {
 
 
 function populateCustomerProcessingOptions(){
+ const lookup=document.getElementById("saleProcessingNumber");
+ if(lookup&&!lookup.dataset.processingBound){lookup.dataset.processingBound="1";lookup.addEventListener("input",()=>{if(window.starSelectedProcessing&&lookup.value.trim().toUpperCase()!==String(window.starSelectedProcessing.processing_number||"").toUpperCase()){window.starSelectedProcessing=null;const summary=document.getElementById("saleProcessingPaidSummary");if(summary)summary.style.display="none";}});}
  const product=document.getElementById("processingProduct");
  if(!product)return;
  const old=product.value;
@@ -6773,6 +6777,7 @@ function printCustomerProcessingReceipt(r,w){
 }
 async function searchCustomerProcessingForSale(){
  const box=document.getElementById("saleProcessingLookupMessage");
+ window.starSelectedProcessing=null;const priorSummary=document.getElementById("saleProcessingPaidSummary");if(priorSummary)priorSummary.style.display="none";
  const number=String(document.getElementById("saleProcessingNumber")?.value||"").trim().toUpperCase();
  const branchId=String(window.starSelectedBranchId||"").trim();
  const say=(t,bad=false)=>{if(box){box.style.color=bad?"#b42318":"#147a55";box.textContent=t;}};
