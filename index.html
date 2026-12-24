@@ -324,10 +324,9 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 #newSaleModule .sale-field-pair{display:flex;flex-direction:column;min-width:0;margin:0 0 9px;gap:3px}
 #newSaleModule .sale-field-pair label{display:block;margin:0 0 2px;font-size:12px;font-weight:700;line-height:1.25}
 #newSaleModule .sale-field-pair input,#newSaleModule .sale-field-pair select,#newSaleModule .sale-field-pair textarea{width:100%;min-width:0;box-sizing:border-box;margin:0;min-height:38px;padding:7px 9px;font-size:13px}
-#newSaleModule #saleCustomerDetailsGrid,#newSaleModule #saleExtraCustomerFields,#newSaleModule #saleExtraCustomerFields2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-items:start}
+#newSaleModule #saleExtraCustomerFields,#newSaleModule #saleExtraCustomerFields2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-items:start}
 #newSaleModule .guarantor-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-items:start}
 #newSaleModule .guarantor-row h4,#newSaleModule .guarantor-row .g-cnic-block-status,#newSaleModule .guarantor-row .remove-extra-row{grid-column:1/-1}
-#newSaleModule .guarantor-row .sale-field-pair:has(.g-home-address),#newSaleModule .guarantor-row .sale-field-pair:has(.g-official-address){grid-column:span 1}
 @media(max-width:520px){#newSaleModule .sale-field-pair input,#newSaleModule .sale-field-pair select,#newSaleModule .sale-field-pair textarea{font-size:12px;padding:7px 6px}#newSaleModule .guarantor-row{column-gap:7px}}
 
 /* Installment Collection: compact left navigation, content below */
@@ -1100,51 +1099,51 @@ FORGOT PASSWORD?
 <h3>Customer Details</h3>
 
 <div class="sale-field-pair"><label>Full Name</label>
-<input id="saleCustomerName" placeholder="Customer Full Name">
+<input id="saleCustomerName" placeholder="Customer Full Name"></div>
 
-<label>Father Name</label>
-<input id="saleFatherName" placeholder="Father Name">
+<div class="sale-field-pair"><label>Father Name</label>
+<input id="saleFatherName" placeholder="Father Name"></div>
 
-<label>CNIC</label>
-<input id="saleCnic" placeholder="CNIC">
+<div class="sale-field-pair"><label>CNIC</label>
+<input id="saleCnic" placeholder="CNIC"></div>
 <div id="saleCnicBlockStatus"
      style="display:none; color:#b42318; background:#fee2e2; padding:10px; border:1px solid #b42318; border-radius:8px; margin:6px 0;">
 </div>
 
-<label>Mobile 1</label>
-<input id="saleMobile1" placeholder="Mobile Number">
+<div class="sale-field-pair"><label>Mobile 1</label>
+<input id="saleMobile1" placeholder="Mobile Number"></div>
 
 <div id="saleExtraCustomerFields">
-<label>Mobile 2</label>
-<input id="saleMobile2" placeholder="Second Mobile">
+<div class="sale-field-pair"><label>Mobile 2</label>
+<input id="saleMobile2" placeholder="Second Mobile"></div>
 
-<label>Official Mobile</label>
-<input id="saleOfficialMobile" placeholder="Official Mobile">
+<div class="sale-field-pair"><label>Official Mobile</label>
+<input id="saleOfficialMobile" placeholder="Official Mobile"></div>
 </div>
 
-<label>Home Address</label>
-<textarea id="saleHomeAddress" placeholder="Home Address"></textarea>
+<div class="sale-field-pair"><label>Home Address</label>
+<textarea id="saleHomeAddress" placeholder="Home Address"></textarea></div>
 
-<label>Official Address</label>
-<textarea id="saleOfficialAddress" placeholder="Official Address"></textarea>
+<div class="sale-field-pair"><label>Official Address</label>
+<textarea id="saleOfficialAddress" placeholder="Official Address"></textarea></div>
 
-<label>Office Location (Optional)</label>
-<input id="saleOfficeLocation" placeholder="Office Location">
+<div class="sale-field-pair"><label>Office Location (Optional)</label>
+<input id="saleOfficeLocation" placeholder="Office Location"></div>
 
-<label>Home Location (Optional)</label>
-<input id="saleHomeLocation" placeholder="Home Location">
+<div class="sale-field-pair"><label>Home Location (Optional)</label>
+<input id="saleHomeLocation" placeholder="Home Location"></div>
 
 <div id="saleExtraCustomerFields2">
-<label>Occupation</label>
-<input id="saleOccupation" placeholder="Occupation">
+<div class="sale-field-pair"><label>Occupation</label>
+<input id="saleOccupation" placeholder="Occupation"></div>
 
-<label>Designation</label>
-<input id="saleDesignation" placeholder="Designation">
+<div class="sale-field-pair"><label>Designation</label>
+<input id="saleDesignation" placeholder="Designation"></div>
 
-<label>Monthly Income</label>
-<input id="saleIncome" type="number" placeholder="Monthly Income">
+<div class="sale-field-pair"><label>Monthly Income</label>
+<input id="saleIncome" type="number" placeholder="Monthly Income"></div>
 
-<label>House Owner (Yes = Owned / No = Rental)</label>
+<div class="sale-field-pair"><label>House Owner (Yes = Owned / No = Rental)</label>
 <select id="saleResidenceStatus">
   <option value="">Select House Ownership</option>
   <option value="Yes">Yes - Owned</option>
@@ -1193,10 +1192,10 @@ FORGOT PASSWORD?
     <input class="g-official-mobile" placeholder="Official Mobile"></div>
 
     <div class="sale-field-pair"><label>Home Address</label>
-    <textarea class="g-home-address" placeholder="Home Address"></div></textarea>
+    <textarea class="g-home-address" placeholder="Home Address"></textarea></div>
 
     <div class="sale-field-pair"><label>Official Address</label>
-    <textarea class="g-official-address" placeholder="Official Address"></div></textarea>
+    <textarea class="g-official-address" placeholder="Official Address"></textarea></div>
 
     <div class="sale-field-pair"><label>Occupation</label>
     <input class="g-occupation" placeholder="Occupation"></div>
