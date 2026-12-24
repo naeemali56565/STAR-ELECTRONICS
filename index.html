@@ -1172,6 +1172,13 @@ FORGOT PASSWORD?
   <div id="processingPlanDetails" class="stock-info" style="margin:8px 0;">Select a product and installment plan.</div>
   <label>Booking Amount Received *</label><input id="processingAmountReceived" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter an amount up to the first installment"><small style="display:block;color:#64748b;margin-top:-8px;margin-bottom:10px;">The booking amount cannot be more than the First Installment set in Product & Rates.</small>
   <label>Payment Method *</label><select id="processingPaymentMethod"><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Easypaisa">Easypaisa</option><option value="JazzCash">JazzCash</option></select>
+  <h3 style="margin:12px 0 8px;">Staff Details</h3>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;">
+   <div><label>Inquiry Person</label><select id="processingInquiry"><option value="">Select Inquiry Person</option></select></div>
+   <div><label>Marketing Person</label><select id="processingMarketing"><option value="">Select Marketing Person</option></select></div>
+   <div><label>Delivery BM</label><select id="processingDelivery"><option value="">Select Delivery BM</option></select></div>
+  </div>
+  <p id="processingStaffMessage" style="font-size:12px;color:#64748b;margin:5px 0 10px;">Employees are loaded from the selected branch in Employee module.</p>
   <label>Remarks (Optional)</label><textarea id="processingRemarks" placeholder="Remarks"></textarea>
   <p id="processingMessage" style="margin:10px 0;"></p>
   <button type="button" onclick="saveCustomerProcessing()">SAVE PROCESSING &amp; PRINT RECEIPT</button>
@@ -6620,7 +6627,7 @@ async function loadNewSaleOptions() {
 
 async function loadSaleEmployees() {
   const branchId = String(saleField("saleBranch") || window.starSelectedBranchId || "").trim();
-  const staffFields = ["saleMarketing","saleInquiry","saleDelivery"];
+  const staffFields = ["saleMarketing","saleInquiry","saleDelivery","processingMarketing","processingInquiry","processingDelivery"];
 
   staffFields.forEach(id => {
     const select = document.getElementById(id);
@@ -6670,7 +6677,10 @@ async function loadSaleEmployees() {
     const roleOptions = [
       ["saleMarketing", ["marketing"]],
       ["saleInquiry", ["inquiry", "enquiry"]],
-      ["saleDelivery", ["delivery", "bm"]]
+      ["saleDelivery", ["delivery", "bm"]],
+      ["processingMarketing", ["marketing"]],
+      ["processingInquiry", ["inquiry", "enquiry"]],
+      ["processingDelivery", ["delivery", "bm"]]
     ];
 
     roleOptions.forEach(([id, words]) => {
@@ -6691,6 +6701,10 @@ async function loadSaleEmployees() {
       fillSaleSelect(id, matched.length ? matched : employees, label);
     });
 
+    const processingStaffMessage=document.getElementById("processingStaffMessage");
+    if(processingStaffMessage)processingStaffMessage.textContent=employees.length
+      ? employees.length+" active branch employee(s) loaded from Employee module."
+      : "No active employees found for this branch. Check Employee module branch assignment.";
     if (!employees.length) {
       saleMessage("No active employees were found for selected branch. Check employee branch assignment and employee read permission.", true);
     } else {
