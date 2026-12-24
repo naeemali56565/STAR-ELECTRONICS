@@ -426,6 +426,12 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
   display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
  }
 }
+
+/* New Sale: stronger, easier-to-read field titles */
+#newSaleModule label{color:#173f73!important;font-weight:800!important;font-size:12px!important;line-height:1.25!important}
+#newSaleModule .sale-three-column-grid .sale-field-pair label,#newSaleModule #saleStaffDetailsRow label{font-size:12px!important}
+#newSaleModule .sale-six-field-row .sale-field-pair label,#newSaleModule .guarantor-row .g-personal-fields label,#newSaleModule .sale-security-row .ss-detail-fields label,#newSaleModule .product-row .cash-product-fields>.sale-field-pair label,#newSaleModule #salePlanOnly>.sale-plan-advance label,#newSaleModule #salePlanOnly>.sale-plan-due-day label,#newSaleModule #salePlanOnly>.sale-plan-delivery-date label{font-size:11px!important}
+@media(max-width:520px){#newSaleModule .sale-six-field-row .sale-field-pair label,#newSaleModule .guarantor-row .g-personal-fields label,#newSaleModule .sale-security-row .ss-detail-fields label,#newSaleModule .product-row .cash-product-fields>.sale-field-pair label{font-size:10px!important}}
 </style>
 </head>
 <body>
@@ -7652,13 +7658,8 @@ async function printDeliverySlip(existingWindow) {
   '.notice{margin:6px 7px;padding:7px 10px;border:2px solid #263b63;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:bold}.notice .urdu{font-size:15px}.notice .due{text-align:right;font-size:12px}'+
   '.body{display:grid;grid-template-columns:1.65fr .9fr;border-top:1px solid #555;border-bottom:1px solid #555}.left{padding:7px 9px;border-right:1px solid #555}.fields{display:grid;grid-template-columns:1fr 1fr;gap:3px 9px}.field{font-size:10px;padding:3px 0;border-bottom:1px dotted #aaa}.field b{display:inline-block;min-width:80px}.pt{font-weight:bold;background:#eee;padding:5px;margin-top:6px}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #888;padding:5px;text-align:left}.right{padding:7px 9px}.sum{display:flex;justify-content:space-between;gap:7px;padding:4px 0;border-bottom:1px dotted #aaa;font-size:10px}.sum.total{font-weight:bold;font-size:12px}.received{border:1px solid #777;margin-top:7px;height:55px;text-align:center;font-weight:bold;padding:5px}.received span{display:block;margin-top:20px;font-weight:normal}'+
    '.foot{display:flex;justify-content:space-between;align-items:end;padding:10px 9px 5px;font-size:9px}.foot span{width:30%;text-align:center;border-top:1px solid #555;padding-top:4px}.watermark{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:58px;font-weight:900;color:rgba(0,0,0,.2);white-space:nowrap;pointer-events:none}.duplicate .watermark{display:block}.copy{text-align:right;padding:3px 8px;font-size:9px}.actions{text-align:center;margin-bottom:6px}.actions button{width:auto;padding:7px 15px;background:#123b32;color:#fff;border:0}@media print{.actions{display:none}}'+
-   '.star-sale-draft-status{display:none!important}
-/* New Sale: stronger, easier-to-read field titles */
-#newSaleModule label{color:#173f73!important;font-weight:800!important;font-size:12px!important;line-height:1.25!important}
-#newSaleModule .sale-three-column-grid .sale-field-pair label,#newSaleModule #saleStaffDetailsRow label{font-size:12px!important}
-#newSaleModule .sale-six-field-row .sale-field-pair label,#newSaleModule .guarantor-row .g-personal-fields label,#newSaleModule .sale-security-row .ss-detail-fields label,#newSaleModule .product-row .cash-product-fields>.sale-field-pair label,#newSaleModule #salePlanOnly>.sale-plan-advance label,#newSaleModule #salePlanOnly>.sale-plan-due-day label,#newSaleModule #salePlanOnly>.sale-plan-delivery-date label{font-size:11px!important}
-@media(max-width:520px){#newSaleModule .sale-six-field-row .sale-field-pair label,#newSaleModule .guarantor-row .g-personal-fields label,#newSaleModule .sale-security-row .ss-detail-fields label,#newSaleModule .product-row .cash-product-fields>.sale-field-pair label{font-size:10px!important}}
-</style></head><body>'+
+   '.star-sale-draft-status{display:none!important}'+
+   '</style></head><body>'+
   '<div class="actions"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="paper '+(s.isSample?'sample':(duplicate?'duplicate':''))+'"><div class="watermark">'+(s.isSample?'SAMPLE — NOT VALID':'DUPLICATE')+'</div>'+
   '<header class="head"><div class="brand"><svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Star Electronics Logo"><defs><linearGradient id="slipGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe49a"/><stop offset="1" stop-color="#a66b08"/></linearGradient></defs><path d="M50 4 62 35 95 35 68 55 78 88 50 68 22 88 32 55 5 35 38 35Z" fill="url(#slipGold)" stroke="#102f52" stroke-width="3"/><circle cx="50" cy="49" r="14" fill="#102f52"/><text x="50" y="55" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">SE</text></svg><div><strong>STAR ELECTRONICS</strong><div>'+safe(s.branchName)+'</div><div>Where Trust Meets Convenience</div></div></div>'+
   '</header>'+
