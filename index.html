@@ -1152,11 +1152,20 @@ FORGOT PASSWORD?
 <div id="customerProcessingPanel" class="card" style="display:none;border:1px solid #cbd5e1;">
   <h3 style="margin-bottom:8px;">CUSTOMER PROCESSING</h3>
   <p style="margin-bottom:12px;color:#475569;">For initial customer processing and booking advance only. The full installment account and delivery will be completed later.</p>
-  <label>Customer Name *</label><input id="processingCustomerName" placeholder="Customer Full Name">
-  <label>Father Name *</label><input id="processingFatherName" placeholder="Father Name">
-  <label>CNIC *</label><input id="processingCnic" inputmode="numeric" maxlength="15" placeholder="13 digit CNIC">
-  <label>Mobile Number *</label><input id="processingMobile" inputmode="tel" placeholder="Mobile Number">
-  <label>Home Address *</label><textarea id="processingHomeAddress" placeholder="Customer Home Address"></textarea>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;">
+   <div><label>Customer Name *</label><input id="processingCustomerName" placeholder="Customer Full Name"></div>
+   <div><label>Father Name *</label><input id="processingFatherName" placeholder="Father Name"></div>
+   <div><label>CNIC *</label><input id="processingCnic" inputmode="numeric" maxlength="15" placeholder="13 digit CNIC"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;">
+   <div><label>Mobile 1 *</label><input id="processingMobile" inputmode="tel" placeholder="Mobile Number 1"></div>
+   <div><label>Mobile 2</label><input id="processingMobile2" inputmode="tel" placeholder="Mobile Number 2"></div>
+   <div><label>Mobile 3</label><input id="processingMobile3" inputmode="tel" placeholder="Mobile Number 3"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;">
+   <div><label>Customer Home Address *</label><textarea id="processingHomeAddress" placeholder="Customer Home Address"></textarea></div>
+   <div><label>Customer Official Address</label><textarea id="processingOfficialAddress" placeholder="Customer Official Address"></textarea></div>
+  </div>
   <hr style="margin:12px 0;">
   <label>Product *</label><select id="processingProduct" onchange="updateCustomerProcessingPlans()"><option value="">Select Product</option></select>
   <label>Saved Installment Plan *</label><select id="processingPlan" disabled onchange="updateCustomerProcessingPlanDetails()"><option value="">Select Product First</option></select>
@@ -6835,7 +6844,10 @@ async function saveCustomerProcessing(){
   const fatherName=document.getElementById("processingFatherName").value.trim();
   const cnic=String(document.getElementById("processingCnic").value||"").replace(/\D/g,"");
   const mobile=document.getElementById("processingMobile").value.trim();
+  const mobile2=document.getElementById("processingMobile2").value.trim();
+  const mobile3=document.getElementById("processingMobile3").value.trim();
   const address=document.getElementById("processingHomeAddress").value.trim();
+  const officialAddress=document.getElementById("processingOfficialAddress").value.trim();
   const productId=document.getElementById("processingProduct").value;
   const planId=document.getElementById("processingPlan").value;
   const amount=Number(document.getElementById("processingAmountReceived").value||0);
@@ -6849,7 +6861,8 @@ async function saveCustomerProcessing(){
   const {data,error}=await db.rpc("create_star_customer_processing",{
    p_branch_id:branchId,p_customer_name:customerName,p_father_name:fatherName,p_cnic:cnic,
    p_mobile:mobile,p_home_address:address,p_product_id:productId,p_plan_id:planId,
-   p_amount_received:amount,p_payment_method:method,p_remarks:document.getElementById("processingRemarks").value.trim()||null
+   p_amount_received:amount,p_payment_method:method,p_remarks:document.getElementById("processingRemarks").value.trim()||null,
+   p_mobile_2:mobile2,p_mobile_3:mobile3,p_official_address:officialAddress
   });
   if(error)throw error;
   if(!data?.success)throw new Error(data?.message||"Processing could not be saved.");
@@ -6857,14 +6870,14 @@ async function saveCustomerProcessing(){
   const branchLookup=await db.from("star_branches").select("branch_name").eq("id",branchId).maybeSingle();
   const branchName=branchLookup.data?.branch_name||"STAR ELECTRONICS";
   printCustomerProcessingReceipt({
-   ...data,branchName,customerName,fatherName,cnic,mobile,address,
+   ...data,branchName,customerName,fatherName,cnic,mobile,mobile2,mobile3,address,officialAddress,
    productName:[product.company_name,product.product_name,product.model_number].filter(Boolean).join(" | "),
    planDuration:plan.duration_months,planTotal:plan.rate_amount,monthlyInstallment:(Number(plan.rate_amount)-Number(plan.advance_amount||0))/Number(plan.duration_months),paymentMethod:method,
    firstInstallment:plan.advance_amount,amountReceived:amount,
    remainingFirstInstallment:Number(plan.advance_amount||0)-amount,remarks:document.getElementById("processingRemarks").value.trim()
   },printWindow);
   say("Processing saved successfully. Processing No: "+data.processing_number+" | Booking Received: Rs "+amount.toLocaleString("en-PK"));
-  ["processingCustomerName","processingFatherName","processingCnic","processingMobile","processingHomeAddress","processingAmountReceived","processingRemarks"].forEach(id=>{const e=document.getElementById(id);if(e)e.value="";});
+  ["processingCustomerName","processingFatherName","processingCnic","processingMobile","processingMobile2","processingMobile3","processingHomeAddress","processingOfficialAddress","processingAmountReceived","processingRemarks"].forEach(id=>{const e=document.getElementById(id);if(e)e.value="";});
   document.getElementById("processingProduct").value="";updateCustomerProcessingPlans();
  }catch(e){if(printWindow&&!printWindow.closed)printWindow.close();say("Processing failed: "+(e.message||String(e)),true);alert("Processing save نہیں ہوئی: "+(e.message||String(e)));}
  finally{if(button){button.disabled=false;button.textContent="SAVE PROCESSING & PRINT RECEIPT";}}
@@ -6874,7 +6887,7 @@ function printCustomerProcessingReceipt(r,w){
  if(!target){alert("Please allow pop-ups to print the Processing Receipt.");return;}
  const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const money=v=>Number(v||0).toLocaleString("en-PK");
- const html='<!doctype html><html><head><meta charset="utf-8"><title>Customer Processing Receipt</title><style>*{box-sizing:border-box}@page{size:A5 portrait;margin:9mm}body{font:12px Arial,sans-serif;color:#172033;margin:0}.paper{border:1px solid #334155;padding:18px}.brand{text-align:center;border-bottom:3px solid #c79a36;padding-bottom:10px}.brand strong{font-size:22px;letter-spacing:1px;color:#102f52}.brand small{display:block;margin-top:4px;color:#98701d}.heading{text-align:center;font-size:17px;font-weight:800;margin:14px 0}.meta,.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{border:1px solid #cbd5e1;padding:8px;border-radius:4px;min-height:42px}.field b{display:block;font-size:9px;color:#64748b;margin-bottom:4px}.amounts{margin-top:12px;border:1px solid #64748b;padding:12px}.amounts div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dotted #cbd5e1}.amounts div:last-child{border:0;font-weight:800;font-size:15px}.note{font-size:10px;line-height:1.5;margin-top:15px;padding:9px;background:#f1f5f9}.sign{display:flex;justify-content:space-between;margin-top:32px;font-size:10px}.sign span{width:42%;border-top:1px solid #64748b;text-align:center;padding-top:5px}.print{text-align:center;margin:12px}.print button{width:auto;padding:8px 18px}@media print{.print{display:none}}</style></head><body><div class="print"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="paper"><header class="brand"><strong>STAR ELECTRONICS</strong><small>'+esc(r.branchName)+'</small><small>Where Trust Meets Convenience</small></header><div class="heading">CUSTOMER PROCESSING RECEIPT</div><section class="meta"><div class="field"><b>PROCESSING NUMBER</b>'+esc(r.processing_number)+'</div><div class="field"><b>PROCESSING DATE</b>'+esc(formatStarDate(r.processing_date))+'</div></section><h4 style="margin:14px 0 8px;">CUSTOMER INFORMATION</h4><section class="grid"><div class="field"><b>CUSTOMER NAME</b>'+esc(r.customerName)+'</div><div class="field"><b>FATHER NAME</b>'+esc(r.fatherName)+'</div><div class="field"><b>CNIC</b>'+esc(r.cnic)+'</div><div class="field"><b>MOBILE</b>'+esc(r.mobile)+'</div><div class="field" style="grid-column:1/-1"><b>HOME ADDRESS</b>'+esc(r.address)+'</div></section><h4 style="margin:14px 0 8px;">PRODUCT &amp; INSTALLMENT PLAN</h4><section class="grid"><div class="field" style="grid-column:1/-1"><b>PRODUCT / MODEL</b>'+esc(r.productName)+'</div><div class="field"><b>PLAN DURATION</b>'+esc(r.planDuration)+' Months</div><div class="field"><b>PLAN TOTAL</b>Rs '+money(r.planTotal)+'</div><div class="field"><b>MONTHLY INSTALLMENT</b>Rs '+money(r.monthlyInstallment)+'</div><div class="field"><b>PAYMENT METHOD</b>'+esc(r.paymentMethod)+'</div></section><section class="amounts"><div><span>First Installment Required</span><b>Rs '+money(r.firstInstallment)+'</b></div><div><span>Booking Amount Received</span><b>Rs '+money(r.amountReceived)+'</b></div><div><span>Remaining First Installment</span><b>Rs '+money(r.remainingFirstInstallment)+'</b></div></section><div class="note">This is a Customer Processing / Booking Receipt only. It is not a final Installment Account or Delivery Slip. Delivery will be completed after all required details and guarantor information are added and the full first installment is paid.'+(r.remarks?'<br>Remarks: '+esc(r.remarks):'')+'</div><div class="sign"><span>Customer Signature</span><span>Authorized Signature</span></div></main></body></html>';
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>Customer Processing Receipt</title><style>*{box-sizing:border-box}@page{size:A5 portrait;margin:9mm}body{font:12px Arial,sans-serif;color:#172033;margin:0}.paper{border:1px solid #334155;padding:18px}.brand{text-align:center;border-bottom:3px solid #c79a36;padding-bottom:10px}.brand strong{font-size:22px;letter-spacing:1px;color:#102f52}.brand small{display:block;margin-top:4px;color:#98701d}.heading{text-align:center;font-size:17px;font-weight:800;margin:14px 0}.meta,.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{border:1px solid #cbd5e1;padding:8px;border-radius:4px;min-height:42px}.field b{display:block;font-size:9px;color:#64748b;margin-bottom:4px}.amounts{margin-top:12px;border:1px solid #64748b;padding:12px}.amounts div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dotted #cbd5e1}.amounts div:last-child{border:0;font-weight:800;font-size:15px}.note{font-size:10px;line-height:1.5;margin-top:15px;padding:9px;background:#f1f5f9}.sign{display:flex;justify-content:space-between;margin-top:32px;font-size:10px}.sign span{width:42%;border-top:1px solid #64748b;text-align:center;padding-top:5px}.print{text-align:center;margin:12px}.print button{width:auto;padding:8px 18px}@media print{.print{display:none}}</style></head><body><div class="print"><button onclick="window.print()">PRINT / SAVE PDF</button></div><main class="paper"><header class="brand"><strong>STAR ELECTRONICS</strong><small>'+esc(r.branchName)+'</small><small>Where Trust Meets Convenience</small></header><div class="heading">CUSTOMER PROCESSING RECEIPT</div><section class="meta"><div class="field"><b>PROCESSING NUMBER</b>'+esc(r.processing_number)+'</div><div class="field"><b>PROCESSING DATE</b>'+esc(formatStarDate(r.processing_date))+'</div></section><h4 style="margin:14px 0 8px;">CUSTOMER INFORMATION</h4><section class="grid"><div class="field"><b>CUSTOMER NAME</b>'+esc(r.customerName)+'</div><div class="field"><b>FATHER NAME</b>'+esc(r.fatherName)+'</div><div class="field"><b>CNIC</b>'+esc(r.cnic)+'</div><div class="field"><b>MOBILE 1</b>'+esc(r.mobile)+'</div><div class="field"><b>MOBILE 2</b>'+esc(r.mobile2)+'</div><div class="field"><b>MOBILE 3</b>'+esc(r.mobile3)+'</div><div class="field"><b>HOME ADDRESS</b>'+esc(r.address)+'</div><div class="field"><b>OFFICIAL ADDRESS</b>'+esc(r.officialAddress)+'</div></section><h4 style="margin:14px 0 8px;">PRODUCT &amp; INSTALLMENT PLAN</h4><section class="grid"><div class="field" style="grid-column:1/-1"><b>PRODUCT / MODEL</b>'+esc(r.productName)+'</div><div class="field"><b>PLAN DURATION</b>'+esc(r.planDuration)+' Months</div><div class="field"><b>PLAN TOTAL</b>Rs '+money(r.planTotal)+'</div><div class="field"><b>MONTHLY INSTALLMENT</b>Rs '+money(r.monthlyInstallment)+'</div><div class="field"><b>PAYMENT METHOD</b>'+esc(r.paymentMethod)+'</div></section><section class="amounts"><div><span>First Installment Required</span><b>Rs '+money(r.firstInstallment)+'</b></div><div><span>Booking Amount Received</span><b>Rs '+money(r.amountReceived)+'</b></div><div><span>Remaining First Installment</span><b>Rs '+money(r.remainingFirstInstallment)+'</b></div></section><div class="note">This is a Customer Processing / Booking Receipt only. It is not a final Installment Account or Delivery Slip. Delivery will be completed after all required details and guarantor information are added and the full first installment is paid.'+(r.remarks?'<br>Remarks: '+esc(r.remarks):'')+'</div><div class="sign"><span>Customer Signature</span><span>Authorized Signature</span></div></main></body></html>';
  target.document.open();target.document.write(html);target.document.close();
 }
 async function searchCustomerProcessingForSale(){
@@ -6895,7 +6908,10 @@ async function searchCustomerProcessingForSale(){
   document.getElementById("saleFatherName").value=data.father_name||"";
   document.getElementById("saleCnic").value=data.cnic||"";
   document.getElementById("saleMobile1").value=data.mobile||"";
+  document.getElementById("saleMobile2").value=data.mobile_2||"";
+  document.getElementById("saleOfficialMobile").value=data.mobile_3||"";
   document.getElementById("saleHomeAddress").value=data.home_address||"";
+  document.getElementById("saleOfficialAddress").value=data.official_address||"";
   const row=getSaleProductRows()[0],select=row?.querySelector(".p-product");
   if(!select)throw new Error("Installment product row not found.");
   select.value=data.product_id;
