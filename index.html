@@ -548,15 +548,33 @@ FORGOT PASSWORD?
  <div class="card">
   <h3>✏️ SALE CORRECTION / EDIT</h3>
   <p>یہ حصہ صرف Super Admin کے لیے ہے۔ Installment Sale کو Account Number / CNIC / Mobile اور Cash Sale کو Bill Receipt Number / CNIC / Mobile سے تلاش کریں۔</p>
-  <div class="new-sale-mode-selector" style="display:grid!important">
-   <button type="button" id="editInstallmentMode" class="active" onclick="setEditSalesMode('Installment')">INSTALLMENT EDIT</button>
+  <div class="new-sale-mode-selector" style="display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))">
+   <button type="button" id="editInstallmentMode" class="active" onclick="setEditSalesMode('Installment')">INSTALLMENT SALE EDIT</button>
    <button type="button" id="editCashMode" onclick="setEditSalesMode('Cash')">CASH SALE EDIT</button>
+   <button type="button" id="editReceiptMode" onclick="setEditSalesMode('Receipt')">INSTALLMENT RECEIPT EDIT</button>
   </div>
-  <label id="editSalesSearchLabel">Account Number / CNIC / Mobile</label>
-  <input id="editSalesSearchInput" placeholder="اکاؤنٹ نمبر، CNIC یا موبائل درج کریں">
-  <button type="button" onclick="searchEditableSales()">SEARCH SALE</button>
-  <div id="editSalesSearchResults" class="stock-info">پہلے Sale کی قسم منتخب کریں اور پھر سرچ کریں۔</div>
-  <div id="editSalesEditor" style="display:none;margin-top:14px"></div>
+  <div id="editSalesStandardPanel">
+   <label id="editSalesSearchLabel">Account Number / CNIC / Mobile</label>
+   <input id="editSalesSearchInput" placeholder="اکاؤنٹ نمبر، CNIC یا موبائل درج کریں">
+   <button type="button" onclick="searchEditableSales()">SEARCH SALE</button>
+   <div id="editSalesSearchResults" class="stock-info">پہلے Sale کی قسم منتخب کریں اور پھر سرچ کریں۔</div>
+   <div id="editSalesEditor" style="display:none;margin-top:14px"></div>
+  </div>
+  <div id="editReceiptPanel" style="display:none;margin-top:14px">
+   <h3>INSTALLMENT RECEIPT CORRECTION</h3>
+   <p>پہلے اکاؤنٹ تلاش کریں۔ پھر اسی اکاؤنٹ کی مطلوبہ اصل Receipt Number درج کریں۔ Receipt Number کے بغیر کوئی قسط تبدیل یا محفوظ نہیں ہوگی۔</p>
+   <label for="receiptEditAccountSearch">Account Number / CNIC / Mobile</label>
+   <input id="receiptEditAccountSearch" placeholder="اکاؤنٹ نمبر، CNIC یا موبائل درج کریں">
+   <button type="button" onclick="searchReceiptEditAccount()">SEARCH ACCOUNT</button>
+   <div id="receiptEditAccountResults" class="stock-info">اکاؤنٹ تلاش کریں۔</div>
+   <div id="receiptEditSelectedAccount" style="display:none;margin-top:12px"></div>
+   <div id="receiptEditLookup" style="display:none;margin-top:12px">
+    <label for="receiptEditNumber">Receipt Number (لازمی)</label>
+    <input id="receiptEditNumber" type="number" min="1" step="1" placeholder="اصل Receipt Number درج کریں">
+    <button type="button" onclick="lookupInstallmentReceiptForEdit()">FIND RECEIPT</button>
+    <div id="receiptEditDetails" style="margin-top:10px"></div>
+   </div>
+  </div>
  </div>
 </div>
 
@@ -3787,15 +3805,86 @@ window.editSalesCurrentSale = null;
 window.editSalesEmployees = [];
 function setEditSalesMode(mode){
  editSalesMode=mode;
- const a=document.getElementById("editInstallmentMode"),b=document.getElementById("editCashMode");
+ const a=document.getElementById("editInstallmentMode"),b=document.getElementById("editCashMode"),c=document.getElementById("editReceiptMode");
  if(a)a.classList.toggle("active",mode==="Installment");
  if(b)b.classList.toggle("active",mode==="Cash");
+ if(c)c.classList.toggle("active",mode==="Receipt");
+ const standard=document.getElementById("editSalesStandardPanel"),receiptPanel=document.getElementById("editReceiptPanel");
+ if(standard)standard.style.display=mode==="Receipt"?"none":"block";
+ if(receiptPanel)receiptPanel.style.display=mode==="Receipt"?"block":"none";
  const l=document.getElementById("editSalesSearchLabel"),i=document.getElementById("editSalesSearchInput"),r=document.getElementById("editSalesSearchResults"),e=document.getElementById("editSalesEditor");
  if(l)l.textContent=mode==="Cash"?"Cash Bill / Receipt Number / CNIC / Mobile":"Account Number / CNIC / Mobile";
  if(i)i.placeholder=mode==="Cash"?"Cash Receipt Number، CNIC یا موبائل درج کریں":"Account Number، CNIC یا موبائل درج کریں";
  if(r)r.textContent="اب سرچ کریں۔";
  if(e){e.style.display="none";e.innerHTML="";}
  window.editSalesCurrentSale=null;
+}
+window.receiptEditSelectedSale=null;
+window.receiptEditSelectedPayment=null;
+async function searchReceiptEditAccount(){
+ const box=document.getElementById("receiptEditAccountResults");
+ const q=String(document.getElementById("receiptEditAccountSearch")?.value||"").trim();
+ const role=await db.rpc("current_user_role");
+ if(role.error||role.data!=="super_admin"){box.textContent="صرف Super Admin یہ کام کر سکتا ہے۔";return;}
+ if(q.length<2){box.textContent="اکاؤنٹ نمبر، CNIC یا موبائل درج کریں۔";return;}
+ box.textContent="Searching account...";
+ try{
+  let query=db.from("star_sales").select("id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_name,sale_date,remaining_balance,total_amount,advance_amount").eq("sale_type","Installment").eq("sale_status","Active");
+  const safe=q.replace(/[%,().]/g," ").trim();
+  if(/^\\d{3}-\\d{5}$/.test(q))query=query.eq("account_number",q);
+  else query=query.or("customer_name_snapshot.ilike.%"+safe+"%,customer_cnic_snapshot.ilike.%"+safe+"%,customer_mobile_snapshot.ilike.%"+safe+"%");
+  const {data,error}=await query.order("sale_date",{ascending:false}).limit(20);
+  if(error)throw error;
+  if(!data?.length){box.textContent="اس معلومات سے کوئی Active Installment Account نہیں ملا۔";return;}
+  box.innerHTML="<b>اکاؤنٹس مل گئے: "+data.length+"</b><div style='display:grid;gap:8px;margin-top:8px'>"+data.map(x=>"<div style='border:1px solid #dbe4ee;border-radius:9px;padding:10px;background:#fff'><b>"+escapeHtml(x.customer_name_snapshot||"Customer")+"</b><div>Account: "+escapeHtml(x.account_number||"—")+" | CNIC: "+escapeHtml(x.customer_cnic_snapshot||"—")+"</div><div>Mobile: "+escapeHtml(x.customer_mobile_snapshot||"—")+" | Branch: "+escapeHtml(x.branch_name||"—")+"</div><div>Remaining Balance: Rs "+Number(x.remaining_balance||0).toLocaleString("en-PK")+"</div><button type='button' onclick='selectReceiptEditAccount("+JSON.stringify(x.id)+")'>SELECT ACCOUNT</button></div>").join("")+"</div>";
+ }catch(e){box.textContent="Account search failed: "+(e.message||String(e));}
+}
+async function selectReceiptEditAccount(saleId){
+ const box=document.getElementById("receiptEditSelectedAccount"),lookup=document.getElementById("receiptEditLookup"),details=document.getElementById("receiptEditDetails");
+ box.textContent="Loading account...";
+ try{
+  const {data,error}=await db.from("star_sales").select("id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_name,remaining_balance,total_amount,advance_amount").eq("id",saleId).eq("sale_type","Installment").eq("sale_status","Active").single();
+  if(error)throw error;
+  window.receiptEditSelectedSale=data;window.receiptEditSelectedPayment=null;
+  box.style.display="block";lookup.style.display="block";details.innerHTML="";
+  document.getElementById("receiptEditNumber").value="";
+  box.innerHTML="<div class='stock-info'><b>"+escapeHtml(data.customer_name_snapshot||"Customer")+"</b><br>Account Number: "+escapeHtml(data.account_number||"—")+"<br>CNIC: "+escapeHtml(data.customer_cnic_snapshot||"—")+" | Mobile: "+escapeHtml(data.customer_mobile_snapshot||"—")+"<br>Branch: "+escapeHtml(data.branch_name||"—")+"<br>Remaining Balance: Rs "+Number(data.remaining_balance||0).toLocaleString("en-PK")+"</div>";
+ }catch(e){box.textContent="Account details failed: "+(e.message||String(e));}
+}
+async function lookupInstallmentReceiptForEdit(){
+ const sale=window.receiptEditSelectedSale,box=document.getElementById("receiptEditDetails");
+ const raw=String(document.getElementById("receiptEditNumber")?.value||"").trim();
+ if(!sale){box.textContent="پہلے Account Search کرکے اکاؤنٹ منتخب کریں۔";return;}
+ if(!/^\\d+$/.test(raw)||Number(raw)<=0){box.textContent="درست Receipt Number لازمی درج کریں۔";return;}
+ box.textContent="Finding exact receipt...";
+ try{
+  const {data,error}=await db.from("star_payments").select("id,sale_id,receipt_number,reference_number,received_amount,payment_date,payment_method,remarks,payment_type,is_reversed").eq("sale_id",sale.id).eq("receipt_number",Number(raw)).eq("payment_type","Installment").eq("is_reversed",false).maybeSingle();
+  if(error)throw error;
+  if(!data){window.receiptEditSelectedPayment=null;box.textContent="یہ Receipt Number اس اکاؤنٹ کی فعال Installment Receipt نہیں ہے۔ درست نمبر چیک کریں۔";return;}
+  window.receiptEditSelectedPayment=data;
+  box.innerHTML="<div class='card' style='border:1px solid #b8c8da'><h4>Selected Installment Receipt</h4><div><b>Receipt Number: "+data.receipt_number+"</b></div><div>Reference Number (old field): "+escapeHtml(data.reference_number||"—")+"</div><div>Amount: Rs "+Number(data.received_amount||0).toLocaleString("en-PK")+" | Date: "+escapeHtml(formatStarDate(data.payment_date))+"</div><div>Payment Method: "+escapeHtml(data.payment_method||"—")+"</div><div class='stock-entry-grid' style='margin-top:10px'><label>Correct Amount (Rs)<input id='receiptEditAmount' type='number' min='1' step='0.01' value='"+Number(data.received_amount||0)+"'></label><label>Payment Date<input id='receiptEditDate' type='date' value='"+escapeHtml(data.payment_date||"")+"'></label><label>Payment Method<input id='receiptEditMethod' value='"+escapeHtml(data.payment_method||"")+"'></label><label style='grid-column:1/-1'>Remarks<input id='receiptEditRemarks' value='"+escapeHtml(data.remarks||"")+"'></label><label style='grid-column:1/-1'>Correction Reason (لازمی)<input id='receiptEditReason' placeholder='رقم درست کرنے کی وجہ لکھیں'></label></div><p style='color:#9a3412'>Receipt Number تبدیل نہیں ہوگا۔ صرف اسی رسید کی رقم/تفصیل درست ہوگی اور اکاؤنٹ کا بقایا و قسطوں کی allocation دوبارہ حساب ہوگی۔</p><button type='button' onclick='saveInstallmentReceiptCorrection()'>SAVE RECEIPT CORRECTION</button></div>";
+ }catch(e){box.textContent="Receipt lookup failed: "+(e.message||String(e));}
+}
+async function saveInstallmentReceiptCorrection(){
+ const sale=window.receiptEditSelectedSale,payment=window.receiptEditSelectedPayment;
+ const box=document.getElementById("receiptEditDetails");if(!sale||!payment){box.textContent="پہلے اکاؤنٹ اور لازمی Receipt Number منتخب کریں۔";return;}
+ const amount=Number(document.getElementById("receiptEditAmount")?.value);
+ const date=document.getElementById("receiptEditDate")?.value;
+ const method=String(document.getElementById("receiptEditMethod")?.value||"").trim();
+ const remarks=String(document.getElementById("receiptEditRemarks")?.value||"").trim();
+ const reason=String(document.getElementById("receiptEditReason")?.value||"").trim();
+ if(!Number.isFinite(amount)||amount<=0||!date||!method||!reason){alert("Amount، Date، Payment Method اور Correction Reason لازمی ہیں۔");return;}
+ if(!confirm("کیا Receipt # "+payment.receipt_number+" کی رقم Rs "+Number(payment.received_amount).toLocaleString("en-PK")+" سے Rs "+amount.toLocaleString("en-PK")+" کرنا چاہتے ہیں؟"))return;
+ const button=box.querySelector("button[onclick='saveInstallmentReceiptCorrection()']");
+ if(button){button.disabled=true;button.textContent="SAVING...";}
+ try{
+  const {data,error}=await db.rpc("edit_star_installment_payment",{p_payment_id:payment.id,p_new_amount:amount,p_payment_date:date,p_payment_method:method,p_remarks:remarks,p_reason:reason});
+  if(error)throw error;
+  window.receiptEditSelectedPayment=null;
+  await selectReceiptEditAccount(sale.id);
+  const msg=document.createElement("div");msg.className="stock-info";msg.textContent="Receipt # "+payment.receipt_number+" درست ہوگئی۔ نئی رقم Rs "+amount.toLocaleString("en-PK")+"۔ دوبارہ Receipt Number درج کرکے تازہ تفصیل دیکھیں۔";
+  box.prepend(msg);
+ }catch(e){if(button){button.disabled=false;button.textContent="SAVE RECEIPT CORRECTION";}alert("Receipt correction failed: "+(e.message||String(e)));}
 }
 async function searchEditableSales(){
  const box=document.getElementById("editSalesSearchResults"),q=String(document.getElementById("editSalesSearchInput")?.value||"").trim();
