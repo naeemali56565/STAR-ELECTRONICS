@@ -376,6 +376,14 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 #newSaleModule .product-row .p-serial-box,#newSaleModule .product-row .p-product-details{grid-column:1/-1}
 #newSaleModule .product-row .cash-product-fields{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #newSaleModule #salePlanOnly>h3,#newSaleModule #salePlanOnly>hr,#newSaleModule #salePlanOnly>#saleProcessingPaidSummary{grid-column:1/-1}
+#newSaleModule #salePlanOnly{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#newSaleModule #salePlanOnly>.sale-plan-selector{grid-column:1/-1}
+#newSaleModule #salePlanOnly>.sale-plan-advance{grid-column:1}
+#newSaleModule #salePlanOnly>.sale-plan-due-day{grid-column:2}
+#newSaleModule #salePlanOnly>.sale-plan-delivery-date{grid-column:3}
+#newSaleModule #salePlanOnly>.sale-plan-advance label,#newSaleModule #salePlanOnly>.sale-plan-due-day label,#newSaleModule #salePlanOnly>.sale-plan-delivery-date label{font-size:10px;line-height:1.2;min-height:34px;white-space:normal;overflow-wrap:anywhere}
+#newSaleModule #salePlanOnly>.sale-plan-advance input,#newSaleModule #salePlanOnly>.sale-plan-due-day input,#newSaleModule #salePlanOnly>.sale-plan-delivery-date input{width:100%;min-width:0;box-sizing:border-box;font-size:11px;padding:6px 4px}
+@media(max-width:520px){#newSaleModule #salePlanOnly{column-gap:4px;row-gap:6px}#newSaleModule #salePlanOnly>.sale-plan-advance label,#newSaleModule #salePlanOnly>.sale-plan-due-day label,#newSaleModule #salePlanOnly>.sale-plan-delivery-date label{font-size:9px;min-height:38px;line-height:1.15}#newSaleModule #salePlanOnly>.sale-plan-advance input,#newSaleModule #salePlanOnly>.sale-plan-due-day input,#newSaleModule #salePlanOnly>.sale-plan-delivery-date input{font-size:10px;padding:6px 2px}}
 #newSaleModule #salePlanOnly>div[style*="display:none"]{display:none!important}
 #newSaleModule #saleInstallmentStaffOnly2{grid-column:1/-1}
 @media(max-width:520px){#newSaleModule .sale-two-column-grid{column-gap:7px}#newSaleModule .sale-field-pair input,#newSaleModule .sale-field-pair select,#newSaleModule .sale-field-pair textarea{font-size:12px;padding:7px 6px}}
@@ -1352,12 +1360,12 @@ FORGOT PASSWORD?
 <div id="salePlanOnly" class="sale-two-column-grid">
 <h3>Installment Plan</h3>
 
-<div class="sale-field-pair"><label>Select Saved Installment Plan (Months)</label>
+<div class="sale-field-pair sale-plan-selector"><label>Select Saved Installment Plan (Months)</label>
 <select id="saleDuration" onchange="calculateSaleMonthly()">
   <option value="">Select a product first</option>
 </select></div>
 
-<div class="sale-field-pair"><label>First Installment / Required Advance (Locked to Saved Product Plan)</label>
+<div class="sale-field-pair sale-plan-advance"><label>First Installment / Required Advance (Locked to Saved Product Plan)</label>
 <input id="saleAdvance" type="number" min="0" value="" placeholder="Plan select karne par advance show hoga" step="1" inputmode="numeric" readonly></div>
 <div id="saleProcessingPaidSummary" class="stock-info" style="display:none;margin:8px 0;"></div>
 
@@ -1366,10 +1374,10 @@ FORGOT PASSWORD?
   <input id="saleMonthly" type="number" min="1" readonly tabindex="-1"></div>
 </div>
 
-<div class="sale-field-pair"><label>Installment Due Day (1–25)</label>
+<div class="sale-field-pair sale-plan-due-day"><label>Installment Due Day (1–25)</label>
 <input id="saleDueDay" type="number" min="1" max="25" value="5"></div>
 
-<div class="sale-field-pair"><label>Delivery Date (Today — Locked)</label>
+<div class="sale-field-pair sale-plan-delivery-date"><label>Delivery Date (Today — Locked)</label>
 <input id="saleDate" type="date" readonly tabindex="-1" aria-readonly="true" title="Delivery date is automatically set to today and cannot be changed." style="pointer-events:none;background:#f1f5f9;color:#475569;cursor:not-allowed;"></div>
 
 <hr>
