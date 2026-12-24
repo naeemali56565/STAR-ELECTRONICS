@@ -3578,22 +3578,62 @@ async function searchStarDeliveryAccount(){
  }catch(e){box.textContent="Search error: "+(e.message||String(e));}
 }
 async function openStarDeliverySale(saleId){
- const box=document.getElementById("deliveryAccountResult");box.textContent="Loading sale details...";
+ const box=document.getElementById("deliveryAccountResult");box.textContent="Loading sale and customer details...";
  try{
-  const {data:sale,error}=await db.from("star_sales").select("id,account_number,sale_type,sale_status,delivery_status,delivery_date,branch_id,branch_name,customer_name_snapshot,customer_father_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,advance_amount,total_amount").eq("id",saleId).maybeSingle();
+  const {data:sale,error}=await db.from("star_sales")
+   .select("id,customer_id,account_number,sale_type,sale_status,delivery_status,delivery_date,branch_id,branch_name,customer_name_snapshot,customer_father_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,sale_date,advance_amount,total_amount,remaining_balance,monthly_installment,total_installments,installment_due_day,marketing_officer_id,inquiry_person_id,delivery_person_id,recovery_person_id")
+   .eq("id",saleId).maybeSingle();
   if(error)throw error;if(!sale){box.textContent="Sale not found or access denied.";return;}
-  const [{data:items,error:itemError},{data:serials,error:serialError}]=await Promise.all([
-   db.from("star_sale_items").select("id,product_id,quantity").eq("sale_id",sale.id).order("created_at"),
-   db.from("star_product_serials").select("serial_number,status,product_id").eq("sale_id",sale.id).order("serial_number")
+  const [itemsRes,serialsRes,customerRes,guarantorLinksRes,paymentsRes]=await Promise.all([
+   db.from("star_sale_items").select("id,product_id,quantity,installment_price").eq("sale_id",sale.id).order("created_at"),
+   db.from("star_product_serials").select("serial_number,status,product_id").eq("sale_id",sale.id).order("serial_number"),
+   db.from("star_customers").select("id,customer_code,full_name,father_name,cnic,mobile_1,mobile_2,home_address,photo_url").eq("id",sale.customer_id).maybeSingle(),
+   db.from("star_sale_guarantors").select("guarantor_id").eq("sale_id",sale.id),
+   db.from("star_payments").select("received_amount").eq("sale_id",sale.id).eq("payment_type","Advance").eq("is_reversed",false)
   ]);
-  if(itemError)throw itemError;if(serialError)throw serialError;
-  const productIds=[...new Set((items||[]).map(x=>x.product_id))];let products=[];
+  for(const x of [itemsRes,serialsRes,customerRes,guarantorLinksRes,paymentsRes])if(x.error)throw x.error;
+  const items=itemsRes.data||[],serials=serialsRes.data||[],customer=customerRes.data||{};
+  const guarantorIds=(guarantorLinksRes.data||[]).map(x=>x.guarantor_id).filter(Boolean);
+  let guarantors=[];if(guarantorIds.length){const g=await db.from("star_guarantors").select("id,full_name,father_name,cnic,mobile_1,home_address,relation").in("id",guarantorIds);if(g.error)throw g.error;guarantors=g.data||[];}
+  const productIds=[...new Set(items.map(x=>x.product_id))];let products=[];
   if(productIds.length){const p=await db.from("star_products").select("id,company_name,product_name,model_number").in("id",productIds);if(p.error)throw p.error;products=p.data||[];}
   const byId=new Map(products.map(p=>[p.id,p]));
-  const lines=(items||[]).map(it=>{const p=byId.get(it.product_id)||{};const sns=(serials||[]).filter(x=>x.product_id===it.product_id);return "<tr><td>"+escapeHtml([p.company_name,p.product_name,p.model_number].filter(Boolean).join(" / ")||"Product")+"</td><td>"+it.quantity+"</td><td>"+escapeHtml(sns.map(x=>x.serial_number+" ("+x.status+")").join(", ")||"—")+"</td></tr>";}).join("");
+  const lines=items.map(it=>{const p=byId.get(it.product_id)||{};const sns=serials.filter(x=>x.product_id===it.product_id);return "<tr><td>"+escapeHtml([p.company_name,p.product_name,p.model_number].filter(Boolean).join(" / ")||"Product")+"</td><td>"+it.quantity+"</td><td>"+escapeHtml(sns.map(x=>x.serial_number+" ("+x.status+")").join(", ")||"—")+"</td></tr>";}).join("");
+  const employeeIds=[sale.marketing_officer_id,sale.inquiry_person_id,sale.delivery_person_id,sale.recovery_person_id].filter(Boolean);
+  let employeeMap=new Map();if(employeeIds.length){const er=await db.from("star_employees").select("id,employee_name").in("id",employeeIds);if(er.error)throw er.error;employeeMap=new Map((er.data||[]).map(e=>[e.id,e.employee_name]));}
+  const advanceRequired=sale.sale_type==="Installment"?Math.max(0,Number(sale.advance_amount||0)):0;
+  const advanceAlready=(paymentsRes.data||[]).reduce((sum,p)=>sum+Number(p.received_amount||0),0);
+  if(advanceAlready>advanceRequired)throw new Error("Advance received is greater than the saved plan first installment. Please contact Super Admin.");
+  const advanceDue=Math.max(0,advanceRequired-advanceAlready);
+  window.starDeliveryAdvanceDue=advanceDue;
+  const customerName=customer.full_name||sale.customer_name_snapshot||"—";
+  const customerFather=customer.father_name||sale.customer_father_name_snapshot||"—";
+  const customerCnic=customer.cnic||sale.customer_cnic_snapshot||"—";
+  const customerMobile=customer.mobile_1||sale.customer_mobile_snapshot||"—";
+  if(sale.sale_type==="Installment"){
+   window.lastDeliverySlip={
+    saleId:sale.id,accountNumber:sale.account_number||"Pending Delivery",customerCode:customer.customer_code||"-",
+    customerName,customerPhotoPath:customer.photo_url||null,fatherName:customerFather,cnic:customerCnic,
+    mobile:customerMobile,mobile2:customer.mobile_2||"-",deliveryDate:null,address:customer.home_address||"-",
+    branchName:sale.branch_name||"-",saleDate:sale.sale_date,
+    products:items.map(it=>{const p=byId.get(it.product_id)||{};const sns=serials.filter(x=>x.product_id===it.product_id);return{
+     company:p.company_name||"-",name:p.product_name||"Product",model:p.model_number||"-",
+     serials:sns.map(x=>x.serial_number).join(", ")||"-",
+     unitPrice:Number(it.installment_price||0),lineTotal:Number(it.installment_price||0)*Number(it.quantity||0),quantity:it.quantity
+    };}),
+    guarantors,advance:advanceRequired,totalAmount:Number(sale.total_amount||0),
+    monthlyInstallment:Number(sale.monthly_installment||0),duration:Number(sale.total_installments||0),
+    dueDay:Number(sale.installment_due_day||5),previousBalance:0,
+    currentAddedBalance:Number(sale.remaining_balance||0),remainingBalance:Number(sale.remaining_balance||0),
+    marketingPerson:employeeMap.get(sale.marketing_officer_id)||"-",
+    inquiryPerson:employeeMap.get(sale.inquiry_person_id)||"-",
+    deliveryPerson:employeeMap.get(sale.delivery_person_id)||"-",
+    recoveryPerson:employeeMap.get(sale.recovery_person_id)||"-"
+   };
+  }
   const delivered=sale.delivery_status==="Delivered";
-  box.innerHTML="<div><b>"+(sale.account_number?"Account #"+sale.account_number:"Pending Delivery — Account Number Not Assigned")+"</b> — "+escapeHtml(sale.sale_type)+" Sale</div><div>Customer: "+escapeHtml(sale.customer_name_snapshot||"—")+" | Mobile: "+escapeHtml(sale.customer_mobile_snapshot||"—")+"</div><div>CNIC: "+escapeHtml(sale.customer_cnic_snapshot||"—")+" | Branch: "+escapeHtml(sale.branch_name||"—")+"</div><div>Sale Status: "+escapeHtml(sale.sale_status)+" | Delivery Status: <b>"+escapeHtml(sale.delivery_status||"Pending")+"</b></div><div style='margin-top:8px;padding:10px;background:#f0f7ff;border-radius:8px'>Sale Total: <b>Rs "+Number(sale.total_amount||0).toLocaleString("en-PK")+"</b> | Advance to Collect at Delivery: <b>Rs "+Number(sale.sale_type==="Installment"?sale.advance_amount||0:0).toLocaleString("en-PK")+"</b></div><table style='width:100%;border-collapse:collapse;margin-top:10px'><thead><tr><th>Product</th><th>Qty</th><th>Serial / IMEI & Status</th></tr></thead><tbody>"+lines+"</tbody></table>"+
-   (delivered?"<p style='color:#16734b;font-weight:700;margin-top:10px'>Delivery already posted on "+escapeHtml(sale.delivery_date||"—")+". Account #"+escapeHtml(sale.account_number||"—")+"</p>":"<p style='margin-top:10px;color:#9a3412'>صرف اسی وقت تصدیق کریں جب سامان حقیقت میں کسٹمر کے حوالے ہو چکا ہو۔ Posting کے بعد ہی Account Number بنے گا اور Serial Sold ہوگا۔</p><button type='button' onclick='postStarDelivery("+JSON.stringify(sale.id)+")' style='background:#147a55'>CONFIRM & POST DELIVERY</button>");
+  box.innerHTML="<div><b>"+(sale.account_number?"Account #"+escapeHtml(sale.account_number):"Pending Delivery — Account Number Not Assigned")+"</b> — "+escapeHtml(sale.sale_type)+" Sale</div><div>Customer: "+escapeHtml(customerName)+" | Mobile: "+escapeHtml(customerMobile)+"</div><div>CNIC: "+escapeHtml(customerCnic)+" | Branch: "+escapeHtml(sale.branch_name||"—")+"</div><div>Sale Status: "+escapeHtml(sale.sale_status)+" | Delivery Status: <b>"+escapeHtml(sale.delivery_status||"Pending")+"</b></div><div style='margin-top:8px;padding:10px;background:#f0f7ff;border-radius:8px'>Sale Total: <b>Rs "+Number(sale.total_amount||0).toLocaleString("en-PK")+"</b>"+(sale.sale_type==="Installment"?"<br>First Installment Required: <b>Rs "+advanceRequired.toLocaleString("en-PK")+"</b> | Already Received: <b>Rs "+advanceAlready.toLocaleString("en-PK")+"</b><br>Remaining to Collect Before Delivery: <b style='color:#b45309'>Rs "+advanceDue.toLocaleString("en-PK")+"</b>":"")+"</div><table style='width:100%;border-collapse:collapse;margin-top:10px'><thead><tr><th>Product</th><th>Qty</th><th>Serial / IMEI & Status</th></tr></thead><tbody>"+lines+"</tbody></table>"+
+   (delivered?"<p style='color:#16734b;font-weight:700;margin-top:10px'>Delivery already posted on "+escapeHtml(sale.delivery_date||"—")+". Account #"+escapeHtml(sale.account_number||"—")+"</p>":"<p style='margin-top:10px;color:#9a3412'>پہلی قسط کی مکمل مطلوبہ رقم وصول ہونے کے بعد ہی ڈیلیوری پوسٹ ہوگی۔ Posting کے بعد Account Number بنے گا، Delivery Slip پرنٹ ہوگی اور Serial Sold ہوگا۔</p><button type='button' onclick='postStarDelivery("+JSON.stringify(sale.id)+")' style='background:#147a55'>CONFIRM & POST DELIVERY</button>");
   window.starDeliverySaleId=sale.id;window.starDeliverySaleData=sale;
  }catch(e){box.textContent="Sale loading error: "+(e.message||String(e));}
 }
@@ -3601,24 +3641,28 @@ async function postStarDelivery(saleId){
  const box=document.getElementById("deliveryAccountResult");
  const sale=window.starDeliverySaleData;
  if(!saleId||!sale||sale.id!==saleId){box.textContent="Please search and open the pending sale again.";return;}
- const advance= sale.sale_type==="Installment" ? Math.max(0,Number(sale.advance_amount)||0) : 0;
+ const advanceDue=sale.sale_type==="Installment"?Math.max(0,Number(window.starDeliveryAdvanceDue)||0):0;
  let paymentMethod="Cash";
- if(advance>0){
-   const entered=prompt("Delivery ke waqt Rs "+advance.toLocaleString("en-PK")+" advance receive karne ka payment method likhein (Cash / Bank Transfer / Easypaisa / JazzCash):","Cash");
-   if(entered===null)return;
-   paymentMethod=entered.trim();
-   if(!paymentMethod){alert("Advance payment method zaroor likhein.");return;}
+ if(advanceDue>0){
+  const entered=prompt("Delivery se pehle first installment ki remaining Rs "+advanceDue.toLocaleString("en-PK")+" receive karein. Payment method likhein (Cash / Bank Transfer / Easypaisa / JazzCash):","Cash");
+  if(entered===null)return;paymentMethod=entered.trim();
+  if(!paymentMethod){alert("Payment method zaroor likhein.");return;}
  }
- const confirmText="Confirm: سامان حقیقت میں کسٹمر کے حوالے ہو چکا ہے؟"+(advance>0?"\n\nRs "+advance.toLocaleString("en-PK")+" Advance bhi isi waqt receive ho chuka hai ("+paymentMethod+").":"")+"\n\nSave Delivery ke baad Account Number banega aur Serial Sold hoga.";
+ const confirmText="Confirm: سامان حقیقت میں کسٹمر کے حوالے ہو چکا ہے؟"+(advanceDue>0?"\n\nRemaining First Installment Rs "+advanceDue.toLocaleString("en-PK")+" receive ho chuki hai ("+paymentMethod+").":"")+(sale.sale_type==="Installment"?"\n\nDelivery Slip will print only after posting.":"");
  if(!confirm(confirmText))return;
- box.textContent="Posting delivery and recording advance payment securely...";
+ const slipWindow=sale.sale_type==="Installment"?window.open("","_blank","width=900,height=700"):null;
+ box.textContent="Posting delivery and validating the full first installment...";
  try{
   const {data,error}=await db.rpc("post_star_sale_delivery",{p_sale_id:saleId,p_payment_method:paymentMethod});
   if(error)throw error;
-  if(window.lastDeliverySlip?.saleId===saleId)window.lastDeliverySlip.accountNumber=data?.account_number||"Pending Delivery";
+  if(window.lastDeliverySlip?.saleId===saleId){
+   window.lastDeliverySlip.accountNumber=data?.account_number||"Pending Delivery";
+   window.lastDeliverySlip.deliveryDate=new Date().toISOString().slice(0,10);
+   await printDeliverySlip(slipWindow);
+  }
   if(window.lastCashSaleReceipt?.saleId===saleId)window.lastCashSaleReceipt.account=data?.account_number||"Pending Delivery";
-  box.innerHTML="<b style='color:#16734b'>Delivery successfully posted.</b><div>New Account #: <b>"+escapeHtml(data?.account_number||"—")+"</b></div><div>Serials marked Sold: "+(data?.serials_marked_sold??0)+"</div>"+(Number(data?.advance_received)>0?"<div>Advance Received: <b>Rs "+Number(data.advance_received).toLocaleString("en-PK")+"</b></div><div>Advance Receipt #: <b>"+escapeHtml(data?.advance_receipt_number||"—")+"</b></div><div>Payment Method: "+escapeHtml(data?.payment_method||paymentMethod)+"</div>":"");
- }catch(e){box.textContent="Delivery posting failed: "+(e.message||String(e));}
+  box.innerHTML="<b style='color:#16734b'>Delivery successfully posted.</b><div>New Account #: <b>"+escapeHtml(data?.account_number||"—")+"</b></div><div>Serials marked Sold: "+(data?.serials_marked_sold??0)+"</div>"+(Number(data?.advance_previously_received)>0?"<div>Processing / Previously Received: <b>Rs "+Number(data.advance_previously_received).toLocaleString("en-PK")+"</b></div>":"")+(Number(data?.advance_received)>0?"<div>Remaining First Installment Received: <b>Rs "+Number(data.advance_received).toLocaleString("en-PK")+"</b></div><div>Advance Receipt #: <b>"+escapeHtml(data?.advance_receipt_number||"—")+"</b></div><div>Payment Method: "+escapeHtml(data?.payment_method||paymentMethod)+"</div>":"");
+ }catch(e){if(slipWindow&&!slipWindow.closed)slipWindow.close();box.textContent="Delivery posting failed: "+(e.message||String(e));}
 }
 let editSalesMode = "Installment";
 window.editSalesCurrentSale = null;
