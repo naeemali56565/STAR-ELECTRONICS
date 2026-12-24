@@ -261,7 +261,7 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
  #recoveryAccountDetails .rec-customer-second-row{grid-column:1;grid-row:2;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
  #recoveryAccountDetails .rec-customer-layout .rec-photo-box{grid-column:2;grid-row:1 / span 2;align-self:stretch}
  #recoveryAccountDetails .rec-address-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:3px 0 4px}
- #recoveryAccountDetails .rec-finance-row,#recoveryAccountDetails .rec-installment-row{grid-template-columns:repeat(3,minmax(0,1fr));margin:3px 0}
+ #recoveryAccountDetails .rec-finance-row,#recoveryAccountDetails .rec-installment-row{grid-template-columns:repeat(4,minmax(0,1fr));margin:3px 0}
  #recoveryAccountDetails .rec-customer-layout{margin:6px 0 2px}
  #recoveryAccountDetails .rec-status-amount-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:9px;align-items:stretch;margin-top:4px}
  #recoveryAccountDetails .rec-month-status-box{position:relative;top:-7px;margin:0;min-width:0;min-height:104px;height:100%;align-self:stretch;box-sizing:border-box;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;background:linear-gradient(145deg,#ffffff,#f5f7fa);box-shadow:0 4px 0 #dbe2ea,0 6px 10px rgba(15,23,42,.06),inset 0 1px 0 #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
@@ -552,6 +552,7 @@ FORGOT PASSWORD?
    <button type="button" id="editInstallmentMode" class="active" onclick="setEditSalesMode('Installment')">INSTALLMENT EDIT</button>
    <button type="button" id="editCashMode" onclick="setEditSalesMode('Cash')">CASH SALE EDIT</button>
    <button type="button" id="editReceiptMode" onclick="setEditSalesMode('Receipt')">INSTALLMENT RECEIPT EDIT</button>
+<button type="button" id="editTransferMode" onclick="setEditSalesMode('Transfer')">TRANSFER INSTALLMENT RECEIPT</button>
   </div>
   <div id="editSalesStandardPanel">
    <label id="editSalesSearchLabel">Account Number / CNIC / Mobile</label>
@@ -574,6 +575,13 @@ FORGOT PASSWORD?
     <button type="button" onclick="lookupInstallmentReceiptForEdit()">FIND RECEIPT</button>
     <div id="receiptEditDetails" style="margin-top:10px"></div>
    </div>
+  </div>
+  <div id="transferReceiptPanel" style="display:none;margin-top:14px">
+   <h3>TRANSFER INSTALLMENT RECEIPT</h3><p>غلط اکاؤنٹ منتخب کریں، اصل Receipt Number درج کریں، پھر اسی برانچ کا صحیح اکاؤنٹ منتخب کرکے رسید منتقل کریں۔</p>
+   <label>Wrong Account Number / CNIC / Mobile<input id="transferSourceSearch"></label><button type="button" onclick="searchTransferSourceAccount()">SEARCH WRONG ACCOUNT</button><div id="transferSourceResults"></div><div id="transferSourceSelected"></div>
+   <label>Original Receipt Number<input id="transferReceiptNumber" type="number" min="1"></label><button type="button" onclick="lookupReceiptForTransfer()">FIND RECEIPT</button><div id="transferReceiptDetails"></div>
+   <label>Correct Account Number<input id="transferTargetSearch" placeholder="مثلاً 001-00001"></label><button type="button" onclick="searchTransferTargetAccount()">SEARCH CORRECT ACCOUNT</button><div id="transferTargetResults"></div><div id="transferTargetSelected"></div>
+   <label>Transfer Reason (لازمی)<input id="transferReason"></label><button type="button" onclick="saveInstallmentReceiptTransfer()">CONFIRM RECEIPT TRANSFER</button>
   </div>
  </div>
 </div>
@@ -3805,22 +3813,16 @@ window.editSalesCurrentSale = null;
 window.editSalesEmployees = [];
 function setEditSalesMode(mode){
  editSalesMode=mode;
- const a=document.getElementById("editInstallmentMode"),b=document.getElementById("editCashMode"),c=document.getElementById("editReceiptMode");
- if(a)a.classList.toggle("active",mode==="Installment");
- if(b)b.classList.toggle("active",mode==="Cash");
- if(c)c.classList.toggle("active",mode==="Receipt");
- const standard=document.getElementById("editSalesStandardPanel"),receiptPanel=document.getElementById("editReceiptPanel");
- if(standard)standard.style.display=mode==="Receipt"?"none":"block";
- if(receiptPanel)receiptPanel.style.display=mode==="Receipt"?"block":"none";
- const l=document.getElementById("editSalesSearchLabel"),i=document.getElementById("editSalesSearchInput"),r=document.getElementById("editSalesSearchResults"),e=document.getElementById("editSalesEditor");
- if(l)l.textContent=mode==="Cash"?"Cash Bill / Receipt Number / CNIC / Mobile":"Account Number / CNIC / Mobile";
- if(i)i.placeholder=mode==="Cash"?"Cash Receipt Number، CNIC یا موبائل درج کریں":"Account Number، CNIC یا موبائل درج کریں";
- if(r)r.textContent="اب سرچ کریں۔";
- if(e){e.style.display="none";e.innerHTML="";}
- window.editSalesCurrentSale=null;
+ const ids=['editInstallmentMode','editCashMode','editReceiptMode','editTransferMode'];
+ ['Installment','Cash','Receipt','Transfer'].forEach((m,i)=>{const el=document.getElementById(ids[i]);if(el)el.classList.toggle('active',mode===m);});
+ const standard=document.getElementById('editSalesStandardPanel'),receipt=document.getElementById('editReceiptPanel'),transfer=document.getElementById('transferReceiptPanel');
+ if(standard)standard.style.display=(mode==='Receipt'||mode==='Transfer')?'none':'block';
+ if(receipt)receipt.style.display=mode==='Receipt'?'block':'none';if(transfer)transfer.style.display=mode==='Transfer'?'block':'none';
+ const l=document.getElementById('editSalesSearchLabel'),i=document.getElementById('editSalesSearchInput'),r=document.getElementById('editSalesSearchResults'),e=document.getElementById('editSalesEditor');
+ if(l)l.textContent=mode==='Cash'?'Cash Bill / Receipt Number / CNIC / Mobile':'Account Number / CNIC / Mobile';
+ if(i)i.placeholder=mode==='Cash'?'Cash Receipt Number، CNIC یا موبائل درج کریں':'Account Number، CNIC یا موبائل درج کریں';
+ if(r)r.textContent='اب سرچ کریں۔';if(e){e.style.display='none';e.innerHTML='';}window.editSalesCurrentSale=null;
 }
-window.receiptEditSelectedSale=null;
-window.receiptEditSelectedPayment=null;
 async function searchReceiptEditAccount(){
  const box=document.getElementById("receiptEditAccountResults");
  const q=String(document.getElementById("receiptEditAccountSearch")?.value||"").trim();
@@ -3885,6 +3887,40 @@ async function saveInstallmentReceiptCorrection(){
   const msg=document.createElement("div");msg.className="stock-info";msg.textContent="Receipt # "+payment.receipt_number+" درست ہوگئی۔ نئی رقم Rs "+amount.toLocaleString("en-PK")+"۔ دوبارہ Receipt Number درج کرکے تازہ تفصیل دیکھیں۔";
   box.prepend(msg);
  }catch(e){if(button){button.disabled=false;button.textContent="SAVE RECEIPT CORRECTION";}alert("Receipt correction failed: "+(e.message||String(e)));}
+}
+window.transferSourceSale=null;window.transferSourcePayment=null;window.transferTargetSale=null;
+async function searchTransferSourceAccount(){
+ const box=document.getElementById('transferSourceResults'),q=String(document.getElementById('transferSourceSearch').value||'').trim();
+ const role=await db.rpc('current_user_role');if(role.error||role.data!=='super_admin'){box.textContent='صرف Super Admin یہ کام کر سکتا ہے۔';return;}if(q.length<2){box.textContent='غلط اکاؤنٹ نمبر، CNIC یا موبائل درج کریں۔';return;}
+ try{let query=db.from('star_sales').select('id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_id,branch_name,remaining_balance,sale_date').eq('sale_type','Installment').eq('sale_status','Active');
+ if(/^\d{3}-\d{5}$/.test(q))query=query.eq('account_number',q);else{const safe=q.replace(/[%,().]/g,' ').trim();query=query.or('customer_name_snapshot.ilike.%'+safe+'%,customer_cnic_snapshot.ilike.%'+safe+'%,customer_mobile_snapshot.ilike.%'+safe+'%');}
+ const {data,error}=await query.order('sale_date',{ascending:false}).limit(20);if(error)throw error;if(!data||!data.length){box.textContent='اکاؤنٹ نہیں ملا۔';return;}
+ box.innerHTML=data.map(x=>`<div class="stock-info"><b>${escapeHtml(x.customer_name_snapshot||'Customer')}</b><br>Account: ${escapeHtml(x.account_number||'—')} | Branch: ${escapeHtml(x.branch_name||'—')}<br>CNIC: ${escapeHtml(x.customer_cnic_snapshot||'—')} | Mobile: ${escapeHtml(x.customer_mobile_snapshot||'—')}<br><button type="button" onclick="selectTransferSourceAccount('${x.id}')">SELECT WRONG ACCOUNT</button></div>`).join('');
+ }catch(e){box.textContent='Search failed: '+(e.message||String(e));}
+}
+async function selectTransferSourceAccount(id){
+ const box=document.getElementById('transferSourceSelected');try{const {data,error}=await db.from('star_sales').select('id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_id,branch_name,remaining_balance').eq('id',id).eq('sale_type','Installment').eq('sale_status','Active').single();if(error)throw error;
+ window.transferSourceSale=data;window.transferSourcePayment=null;window.transferTargetSale=null;document.getElementById('transferReceiptNumber').value='';document.getElementById('transferReceiptDetails').innerHTML='';document.getElementById('transferTargetResults').innerHTML='';document.getElementById('transferTargetSelected').innerHTML='';
+ box.innerHTML='<div class="stock-info"><b>WRONG ACCOUNT</b><br>'+escapeHtml(data.customer_name_snapshot||'Customer')+'<br>Account: '+escapeHtml(data.account_number||'—')+' | Branch: '+escapeHtml(data.branch_name||'—')+'</div>';
+ }catch(e){box.textContent='Account load failed: '+(e.message||String(e));}
+}
+async function lookupReceiptForTransfer(){
+ const sale=window.transferSourceSale,box=document.getElementById('transferReceiptDetails'),raw=String(document.getElementById('transferReceiptNumber').value||'').trim();if(!sale||!/^\d+$/.test(raw)||Number(raw)<=0){box.textContent='پہلے غلط اکاؤنٹ منتخب کریں اور اصل Receipt Number درج کریں۔';return;}
+ try{const {data,error}=await db.from('star_payments').select('id,sale_id,receipt_number,received_amount,payment_date,payment_method,payment_type,is_reversed').eq('sale_id',sale.id).eq('receipt_number',Number(raw)).eq('payment_type','Installment').eq('is_reversed',false).maybeSingle();if(error)throw error;if(!data){window.transferSourcePayment=null;box.textContent='یہ فعال رسید اس اکاؤنٹ میں نہیں ملی۔';return;}
+ window.transferSourcePayment=data;box.innerHTML='<div class="stock-info"><b>Receipt # '+data.receipt_number+'</b><br>Amount: Rs '+Number(data.received_amount).toLocaleString('en-PK')+' | Date: '+escapeHtml(formatStarDate(data.payment_date))+'<br>Method: '+escapeHtml(data.payment_method||'—')+'</div>';
+ }catch(e){box.textContent='Receipt lookup failed: '+(e.message||String(e));}
+}
+async function searchTransferTargetAccount(){
+ const box=document.getElementById('transferTargetResults'),q=String(document.getElementById('transferTargetSearch').value||'').trim(),source=window.transferSourceSale;if(!source||!window.transferSourcePayment){box.textContent='پہلے غلط اکاؤنٹ اور رسید منتخب کریں۔';return;}if(!/^\d{3}-\d{5}$/.test(q)){box.textContent='مکمل Account Number درج کریں، مثلاً 001-00001۔';return;}
+ try{const {data,error}=await db.from('star_sales').select('id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_id,branch_name,remaining_balance').eq('account_number',q).eq('sale_type','Installment').eq('sale_status','Active').maybeSingle();if(error)throw error;if(!data){box.textContent='صحیح Active Installment Account نہیں ملا۔';return;}if(data.id===source.id){box.textContent='صحیح اکاؤنٹ مختلف ہونا چاہیے۔';return;}if(data.branch_id!==source.branch_id){box.textContent='دونوں اکاؤنٹس ایک ہی برانچ کے ہونے چاہئیں۔';return;}
+ window.transferTargetSale=data;document.getElementById('transferTargetSelected').innerHTML='<div class="stock-info"><b>CORRECT ACCOUNT</b><br>'+escapeHtml(data.customer_name_snapshot||'Customer')+'<br>Account: '+escapeHtml(data.account_number||'—')+' | Branch: '+escapeHtml(data.branch_name||'—')+'<br>Balance: Rs '+Number(data.remaining_balance||0).toLocaleString('en-PK')+'</div>';
+ }catch(e){box.textContent='Correct account search failed: '+(e.message||String(e));}
+}
+async function saveInstallmentReceiptTransfer(){
+ const source=window.transferSourceSale,payment=window.transferSourcePayment,target=window.transferTargetSale,reason=String(document.getElementById('transferReason').value||'').trim();if(!source||!payment||!target||!reason){alert('غلط اکاؤنٹ، رسید، صحیح اکاؤنٹ اور وجہ سب لازمی ہیں۔');return;}
+ if(!confirm('Receipt # '+payment.receipt_number+' کی Rs '+Number(payment.received_amount).toLocaleString('en-PK')+' رقم '+source.account_number+' سے '+target.account_number+' میں منتقل کریں؟'))return;
+ try{const {data,error}=await db.rpc('transfer_star_installment_receipt',{p_payment_id:payment.id,p_target_sale_id:target.id,p_reason:reason});if(error)throw error;window.transferSourcePayment=null;window.transferTargetSale=null;document.getElementById('transferSourceSelected').innerHTML='<div class="stock-info">Receipt # '+payment.receipt_number+' کی رقم اکاؤنٹ '+source.account_number+' سے '+target.account_number+' میں منتقل ہوگئی۔</div>';document.getElementById('transferReceiptDetails').innerHTML='';document.getElementById('transferTargetResults').innerHTML='';document.getElementById('transferTargetSelected').innerHTML='';document.getElementById('transferReason').value='';
+ }catch(e){alert('Receipt transfer failed: '+(e.message||String(e)));}
 }
 async function searchEditableSales(){
  const box=document.getElementById("editSalesSearchResults"),q=String(document.getElementById("editSalesSearchInput")?.value||"").trim();
