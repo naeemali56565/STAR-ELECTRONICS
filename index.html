@@ -1053,6 +1053,24 @@ FORGOT PASSWORD?
 <div id="newSaleModule" style="display:none;">
 
 <h2>NEW SALE</h2>
+<div id="customerProcessingPanel" class="card" style="display:none;border:1px solid #cbd5e1;">
+  <h3 style="margin-bottom:8px;">CUSTOMER PROCESSING</h3>
+  <p style="margin-bottom:12px;color:#475569;">ابتدائی کسٹمر پروسیسنگ اور بکنگ ایڈوانس۔ مکمل انسٹالمنٹ اکاؤنٹ اور ڈیلیوری بعد میں ہوگی۔</p>
+  <label>Customer Name *</label><input id="processingCustomerName" placeholder="Customer Full Name">
+  <label>Father Name *</label><input id="processingFatherName" placeholder="Father Name">
+  <label>CNIC *</label><input id="processingCnic" inputmode="numeric" maxlength="15" placeholder="13 digit CNIC">
+  <label>Mobile Number *</label><input id="processingMobile" inputmode="tel" placeholder="Mobile Number">
+  <label>Home Address *</label><textarea id="processingHomeAddress" placeholder="Customer Home Address"></textarea>
+  <hr style="margin:12px 0;">
+  <label>Product *</label><select id="processingProduct"><option value="">Select Product</option></select>
+  <label>Saved Installment Plan *</label><select id="processingPlan" disabled><option value="">Select Product First</option></select>
+  <div id="processingPlanDetails" class="stock-info" style="margin:8px 0;">پروڈکٹ اور پلان منتخب کریں۔</div>
+  <label>Booking Amount Received *</label><input id="processingAmountReceived" type="number" min="1" step="1" inputmode="numeric" placeholder="First installment سے کم یا برابر رقم">
+  <label>Payment Method *</label><select id="processingPaymentMethod"><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Easypaisa">Easypaisa</option><option value="JazzCash">JazzCash</option></select>
+  <label>Remarks (Optional)</label><textarea id="processingRemarks" placeholder="Remarks"></textarea>
+  <p id="processingMessage" style="margin:10px 0;"></p>
+  <button type="button" onclick="saveCustomerProcessing()">SAVE PROCESSING &amp; PRINT RECEIPT</button>
+</div>
 <div id="starSaleDraftStatus" class="star-sale-draft-status"><span class="draft-dot"></span><span id="starSaleDraftStatusText">Draft will be saved automatically while you work.</span></div>
 <input type="hidden" id="saleType" value="Installment">
 <div id="cashSalePaymentFields" style="display:none;"><label>Cash Payment Method</label><select id="cashSalePaymentMethod"><option value="Cash">Cash</option><option value="JazzCash">JazzCash</option><option value="Easypaisa">Easypaisa</option><option value="Bank Transfer">Bank Transfer</option></select><p>Cash Sale میں مکمل رقم ایک ہی دفعہ وصول ہوگی۔</p></div>
@@ -1073,6 +1091,14 @@ FORGOT PASSWORD?
 <input id="saleCnic" placeholder="CNIC">
 <div id="saleCnicBlockStatus"
      style="display:none; color:#b42318; background:#fee2e2; padding:10px; border:1px solid #b42318; border-radius:8px; margin:6px 0;">
+</div>
+<div id="saleProcessingLookup" class="card" style="padding:10px;margin:8px 0;border:1px solid #93c5fd;background:#eff6ff;">
+  <label>PROCESSING NUMBER (If Already Processed)</label>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:center;">
+    <input id="saleProcessingNumber" placeholder="مثلاً 001-PR-00001" style="margin:0;">
+    <button type="button" onclick="searchCustomerProcessingForSale()" style="width:auto;white-space:nowrap;">LOAD</button>
+  </div>
+  <div id="saleProcessingLookupMessage" style="font-size:12px;margin-top:6px;"></div>
 </div>
 <label>Mobile 1</label>
 <input id="saleMobile1" placeholder="Mobile Number">
@@ -1263,6 +1289,7 @@ FORGOT PASSWORD?
 
 <label>Advance Amount (Locked to Saved Product Plan)</label>
 <input id="saleAdvance" type="number" min="0" value="" placeholder="Plan select karne par advance show hoga" step="1" inputmode="numeric" readonly>
+<div id="saleProcessingPaidSummary" class="stock-info" style="display:none;margin:8px 0;"></div>
 
 <div style="display:none;">
   <label>Monthly Installment (automatically calculated from saved plan)</label>
@@ -3419,7 +3446,17 @@ function setupStarSaleDraftAutosave(){const m=document.getElementById("newSaleMo
 
 function resetStarSaleFormForModeSwitch(){const keep=new Set(["saleBranch","saleDate"]);const m=document.getElementById("newSaleModule");if(!m)return;m.querySelectorAll("input,textarea,select").forEach(e=>{if(e.type==="file")return;if(e.id&&keep.has(e.id))return;if(e.type==="checkbox"||e.type==="radio")e.checked=false;else if(e.tagName==="SELECT")e.selectedIndex=0;else e.value="";});const resetContainer=(id,selector)=>{const c=document.getElementById(id);if(!c)return;const rows=c.querySelectorAll(selector);rows.forEach((row,i)=>{if(i>0){row.remove();return;}row.querySelectorAll("input,textarea,select").forEach(e=>{if(e.type==="file")return;if(e.tagName==="SELECT")e.selectedIndex=0;else e.value="";});row.querySelectorAll(".p-serial-select").forEach(e=>e.innerHTML="");row.querySelectorAll(".p-serial-box").forEach(e=>e.style.display="none");row.querySelectorAll(".p-product-details").forEach(e=>e.textContent="Select a product to view its details.");row.querySelectorAll(".p-quantity").forEach(e=>e.value=1);row.querySelectorAll(".p-discount").forEach(e=>e.value="0");});};resetContainer("saleProducts",".product-row");resetContainer("saleGuarantors",".guarantor-row");resetContainer("saleSecurityRows",".sale-security-row");}
 function setNewSaleMode(mode){
- const type=document.getElementById("saleType");if(!type)return;const current=type.value||"Installment";if(current===mode){toggleNewSaleType();return;}saveStarSaleDraft();resetStarSaleFormForModeSwitch();type.value=mode;toggleNewSaleType();restoreStarSaleDraft(mode);
+ const type=document.getElementById("saleType");if(!type)return;
+ const current=type.value||"Installment";
+ if(current===mode){toggleNewSaleType();return;}
+ if(mode==="Processing"){
+   if(current!=="Processing")saveStarSaleDraft(current);
+   type.value="Processing";toggleNewSaleType();
+ }else if(current==="Processing"){
+   type.value=mode;toggleNewSaleType();restoreStarSaleDraft(mode);
+ }else{
+   saveStarSaleDraft(current);resetStarSaleFormForModeSwitch();type.value=mode;toggleNewSaleType();restoreStarSaleDraft(mode);
+ }
  const menu=document.querySelector("#newSaleModule .new-sale-menu");if(menu)menu.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.saleMode===mode));
  const selector=document.getElementById("newSaleModeSelector");if(selector)selector.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.saleMode===mode));
 }
@@ -3507,7 +3544,7 @@ function ensureUnifiedModuleMenu(moduleId){
  if(moduleId==="newSaleModule"){
   workspace.classList.add("new-sale-workspace");
   menu.classList.add("new-sale-menu");
-  [["CASH SALE","Cash"],["INSTALLMENT SALE","Installment"]].forEach(([label,mode],i)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.saleMode=mode;b.addEventListener("click",()=>{setNewSaleMode(mode);menu.querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");});if(i===1)b.classList.add("active");menu.appendChild(b);});
+  [["CUSTOMER PROCESSING","Processing"],["INSTALLMENT SALE","Installment"],["CASH SALE","Cash"]].forEach(([label,mode],i)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.saleMode=mode;b.addEventListener("click",()=>{setNewSaleMode(mode);menu.querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");});if(i===1)b.classList.add("active");menu.appendChild(b);});
   const type=document.getElementById("saleType");if(type){type.style.display="none";if(type.previousElementSibling?.tagName==="LABEL")type.previousElementSibling.style.display="none";}
   const saleHeading=Array.from(content.querySelectorAll("h3")).find(el=>el.textContent.trim()==="Sale Type");if(saleHeading)saleHeading.style.display="none";
   workspace.append(menu,content);module.appendChild(workspace);setNewSaleMode("Installment");return;
@@ -6408,6 +6445,7 @@ async function loadNewSaleOptions() {
       : "Delivery Date (Locked — Super Admin only)";
   }
 
+  populateCustomerProcessingOptions();
   const loadedStaffCount = await loadSaleEmployees();
   toggleNewSaleType();
   updateSaleDurations();
@@ -6554,7 +6592,21 @@ async function loadOutstandingOfficers() {
 // depending on tile event-listener timing.
 
 function toggleNewSaleType() {
-  const cash = saleField("saleType") === "Cash";
+  const mode=saleField("saleType")||"Installment";
+  const processing=mode==="Processing";
+  const moduleContent=document.querySelector("#newSaleModule .module-workspace-content");
+  const processingPanel=document.getElementById("customerProcessingPanel");
+  if(processingPanel)processingPanel.style.display=processing?"block":"none";
+  if(moduleContent){
+    Array.from(moduleContent.children).forEach(el=>{
+      if(el.id==="customerProcessingPanel")return;
+      if(["H2"].includes(el.tagName)||el.id==="starSaleDraftStatus")return;
+      if(processing){if(!el.dataset.processingOriginalDisplay)el.dataset.processingOriginalDisplay=el.style.display||"";el.style.display="none";}
+      else if(el.dataset.processingOriginalDisplay!==undefined){el.style.display=el.dataset.processingOriginalDisplay;delete el.dataset.processingOriginalDisplay;}
+    });
+  }
+  if(processing)return;
+  const cash = mode === "Cash";
   const addProductButton = document.getElementById("addAnotherSaleProductButton");
   if (addProductButton) addProductButton.style.display = cash ? "inline-block" : "none";
   // Preserve additional cash-sale product rows when switching modes.
