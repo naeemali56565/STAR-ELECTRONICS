@@ -368,6 +368,11 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 #newSaleModule .sale-field-pair{min-width:0}
 #newSaleModule .sale-grid-full,#newSaleModule .p-serial-box,#newSaleModule .p-product-details,#newSaleModule .cash-product-fields,#newSaleModule .sale-processing-paid-summary{grid-column:1/-1}
 #newSaleModule .sale-security-row>p{grid-column:1/-1}
+#newSaleModule .sale-security-row .ss-detail-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;grid-column:1/-1;min-width:0;width:100%}
+#newSaleModule .sale-security-row .ss-detail-fields .sale-field-pair{min-width:0;width:100%}
+#newSaleModule .sale-security-row .ss-detail-fields label{font-size:10px;line-height:1.2;min-height:30px;white-space:normal;overflow-wrap:anywhere}
+#newSaleModule .sale-security-row .ss-detail-fields input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;font-size:10px;padding:6px 3px}
+@media(max-width:520px){#newSaleModule .sale-security-row .ss-detail-fields{gap:3px}#newSaleModule .sale-security-row .ss-detail-fields label{font-size:9px;min-height:0}#newSaleModule .sale-security-row .ss-detail-fields input{font-size:9px;padding:5px 2px}}
 #newSaleModule .product-row .p-serial-box,#newSaleModule .product-row .p-product-details{grid-column:1/-1}
 #newSaleModule .product-row .cash-product-fields{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #newSaleModule #salePlanOnly>h3,#newSaleModule #salePlanOnly>hr,#newSaleModule #salePlanOnly>#saleProcessingPaidSummary{grid-column:1/-1}
@@ -1286,14 +1291,16 @@ FORGOT PASSWORD?
       <option value="Customer">Customer</option>
       <option value="Guarantor">Guarantor</option>
     </select></div>
-    <div class="sale-field-pair"><label>Guarantor Name (if applicable)</label>
-    <input class="ss-guarantor" placeholder="Guarantor Name"></div>
-    <div class="sale-field-pair"><label>Cheque / Stamp Paper Number</label>
-    <input class="ss-number" placeholder="Enter Number"></div>
-    <div class="sale-field-pair"><label>Bank Name (Cheque only)</label>
-    <input class="ss-bank" placeholder="Bank Name"></div>
-    <div class="sale-field-pair"><label>Security Amount</label>
-    <input class="ss-amount" type="number" min="0" step="0.01" placeholder="Amount"></div>
+    <div class="ss-detail-fields">
+      <div class="sale-field-pair"><label>Guarantor Name (if applicable)</label>
+      <input class="ss-guarantor" placeholder="Guarantor Name"></div>
+      <div class="sale-field-pair"><label>Cheque / Stamp Paper Number</label>
+      <input class="ss-number" placeholder="Enter Number"></div>
+      <div class="sale-field-pair"><label>Bank Name (Cheque only)</label>
+      <input class="ss-bank" placeholder="Bank Name"></div>
+      <div class="sale-field-pair"><label>Security Amount</label>
+      <input class="ss-amount" type="number" min="0" step="0.01" placeholder="Amount"></div>
+    </div>
     <div class="sale-field-pair"><label>Remarks</label>
     <textarea class="ss-remarks" placeholder="Security Remarks"></textarea></div>
     <p style="font-size:12px;color:#64748b;">لازمی سکیورٹی ریکارڈ — اسے حذف نہیں کیا جا سکتا۔</p>
