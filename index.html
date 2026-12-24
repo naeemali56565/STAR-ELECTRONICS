@@ -329,6 +329,10 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 #newSaleModule .guarantor-row h4,#newSaleModule .guarantor-row .g-cnic-block-status,#newSaleModule .guarantor-row .remove-extra-row{grid-column:1/-1}
 @media(max-width:520px){#newSaleModule .sale-field-pair input,#newSaleModule .sale-field-pair select,#newSaleModule .sale-field-pair textarea{font-size:12px;padding:7px 6px}#newSaleModule .guarantor-row{column-gap:7px}}
 
+
+#newSaleModule .sale-three-column-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px;row-gap:5px;align-items:start;grid-column:1/-1;min-width:0}
+@media(max-width:520px){#newSaleModule .sale-three-column-grid{column-gap:5px}#newSaleModule .sale-three-column-grid .sale-field-pair label{font-size:10px;white-space:nowrap}#newSaleModule .sale-three-column-grid .sale-field-pair input{font-size:11px;padding:7px 5px}}
+
 /* New Sale: two fields per line in customer, product, cheque and plan sections */
 #newSaleModule .sale-two-column-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;row-gap:5px;align-items:start}
 #newSaleModule #saleCustomerFieldsGrid{margin-top:8px}
@@ -1112,6 +1116,7 @@ FORGOT PASSWORD?
 <h3>Customer Details</h3>
 <div id="saleCustomerFieldsGrid" class="sale-two-column-grid">
 
+<div id="saleCustomerIdentityFields" class="sale-three-column-grid">
 <div class="sale-field-pair"><label>Full Name</label>
 <input id="saleCustomerName" placeholder="Customer Full Name"></div>
 
@@ -1120,14 +1125,15 @@ FORGOT PASSWORD?
 
 <div class="sale-field-pair"><label>CNIC</label>
 <input id="saleCnic" placeholder="CNIC"></div>
+</div>
 <div id="saleCnicBlockStatus"
-     style="display:none; color:#b42318; background:#fee2e2; padding:10px; border:1px solid #b42318; border-radius:8px; margin:6px 0;">
+     style="display:none; color:#b42318; background:#fee2e2; padding:10px; border:1px solid #b42318; border-radius:8px; margin:6px 0;grid-column:1/-1;">
 </div>
 
+<div id="saleCustomerMobileFields" class="sale-three-column-grid">
 <div class="sale-field-pair"><label>Mobile 1</label>
 <input id="saleMobile1" placeholder="Mobile Number"></div>
 
-<div id="saleExtraCustomerFields">
 <div class="sale-field-pair"><label>Mobile 2</label>
 <input id="saleMobile2" placeholder="Second Mobile"></div>
 
