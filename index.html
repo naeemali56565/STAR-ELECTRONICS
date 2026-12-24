@@ -6748,7 +6748,8 @@ async function saveCustomerProcessing(){
   if(error)throw error;
   if(!data?.success)throw new Error(data?.message||"Processing could not be saved.");
   const product=(window.starSaleProducts||[]).find(p=>p.id===productId)||{};
-  const branchName=document.querySelector("#branchSelector option:checked")?.textContent||document.querySelector("#branchSelect option:checked")?.textContent||"STAR ELECTRONICS";
+  const branchLookup=await db.from("star_branches").select("branch_name").eq("id",branchId).maybeSingle();
+  const branchName=branchLookup.data?.branch_name||"STAR ELECTRONICS";
   printCustomerProcessingReceipt({
    ...data,branchName,customerName,fatherName,cnic,mobile,address,
    productName:[product.company_name,product.product_name,product.model_number].filter(Boolean).join(" | "),
