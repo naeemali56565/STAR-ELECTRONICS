@@ -3901,7 +3901,7 @@ async function searchTransferSourceAccount(){
 async function selectTransferSourceAccount(id){
  const box=document.getElementById('transferSourceSelected');try{const {data,error}=await db.from('star_sales').select('id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_id,branch_name,remaining_balance').eq('id',id).eq('sale_type','Installment').eq('sale_status','Active').single();if(error)throw error;
  window.transferSourceSale=data;window.transferSourcePayment=null;window.transferTargetSale=null;document.getElementById('transferReceiptStep').style.display='block';document.getElementById('transferTargetStep').style.display='none';document.getElementById('transferReceiptNumber').value='';document.getElementById('transferReceiptDetails').innerHTML='';document.getElementById('transferTargetResults').innerHTML='';document.getElementById('transferTargetSelected').innerHTML='';
- box.innerHTML='<div class="stock-info"><b>WRONG ACCOUNT</b><br>'+escapeHtml(data.customer_name_snapshot||'Customer')+'<br>Account: '+escapeHtml(data.account_number||'—')+' | Branch: '+escapeHtml(data.branch_name||'—')+'</div>';
+ box.style.display='block';box.innerHTML='<div class="stock-info"><b>WRONG ACCOUNT</b><br>'+escapeHtml(data.customer_name_snapshot||'Customer')+'<br>Account: '+escapeHtml(data.account_number||'—')+' | Branch: '+escapeHtml(data.branch_name||'—')+'</div>';
  }catch(e){box.textContent='Account load failed: '+(e.message||String(e));}
 }
 async function lookupReceiptForTransfer(){
