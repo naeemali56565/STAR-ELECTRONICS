@@ -329,6 +329,19 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 #newSaleModule .guarantor-row h4,#newSaleModule .guarantor-row .g-cnic-block-status,#newSaleModule .guarantor-row .remove-extra-row{grid-column:1/-1}
 @media(max-width:520px){#newSaleModule .sale-field-pair input,#newSaleModule .sale-field-pair select,#newSaleModule .sale-field-pair textarea{font-size:12px;padding:7px 6px}#newSaleModule .guarantor-row{column-gap:7px}}
 
+/* New Sale: two fields per line in customer, product, cheque and plan sections */
+#newSaleModule .sale-two-column-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;row-gap:5px;align-items:start}
+#newSaleModule #saleCustomerFieldsGrid{margin-top:8px}
+#newSaleModule .sale-field-pair{min-width:0}
+#newSaleModule .sale-grid-full,#newSaleModule .p-serial-box,#newSaleModule .p-product-details,#newSaleModule .cash-product-fields,#newSaleModule .sale-processing-paid-summary{grid-column:1/-1}
+#newSaleModule .sale-security-row>p{grid-column:1/-1}
+#newSaleModule .product-row .p-serial-box,#newSaleModule .product-row .p-product-details{grid-column:1/-1}
+#newSaleModule .product-row .cash-product-fields{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#newSaleModule #salePlanOnly>h3,#newSaleModule #salePlanOnly>hr,#newSaleModule #salePlanOnly>#saleProcessingPaidSummary{grid-column:1/-1}
+#newSaleModule #salePlanOnly>div[style*="display:none"]{display:none!important}
+#newSaleModule #saleInstallmentStaffOnly2{grid-column:1/-1}
+@media(max-width:520px){#newSaleModule .sale-two-column-grid{column-gap:7px}#newSaleModule .sale-field-pair input,#newSaleModule .sale-field-pair select,#newSaleModule .sale-field-pair textarea{font-size:12px;padding:7px 6px}}
+
 /* Installment Collection: compact left navigation, content below */
 @media screen{
  #recoveryModule>.module-workspace{
@@ -1097,6 +1110,7 @@ FORGOT PASSWORD?
 <hr>
 
 <h3>Customer Details</h3>
+<div id="saleCustomerFieldsGrid" class="sale-two-column-grid">
 
 <div class="sale-field-pair"><label>Full Name</label>
 <input id="saleCustomerName" placeholder="Customer Full Name"></div>
@@ -1156,6 +1170,7 @@ FORGOT PASSWORD?
   <option value="Married">Yes - Married</option>
   <option value="Unmarried">No - Unmarried</option>
 </select></div>
+</div>
 </div>
 <div id="saleInstallmentPhotoOnly">
 <div class="sale-field-pair"><label>Customer Photo</label>
@@ -1220,29 +1235,29 @@ FORGOT PASSWORD?
 <h3>Security Details</h3>
 <p style="font-size:13px;color:#64748b;">کسٹمر اور ہر ضامن کی سکیورٹی الگ الگ درج کریں۔ ایک سے زیادہ ریکارڈ شامل کیے جا سکتے ہیں۔</p>
 <div id="saleSecurityRows">
-  <div class="sale-security-row" style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin:10px 0;">
-    <label>Security Type</label>
+  <div class="sale-security-row sale-two-column-grid" style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin:10px 0;">
+    <div class="sale-field-pair"><label>Security Type</label>
     <select class="ss-type">
       <option value="">Select Security Type</option>
       <option value="Cheque">Cheque</option>
       <option value="Stamp Paper">Stamp Paper</option>
-    </select>
-    <label>Security Given By</label>
+    </select></div>
+    <div class="sale-field-pair"><label>Security Given By</label>
     <select class="ss-owner">
       <option value="">Select Owner</option>
       <option value="Customer">Customer</option>
       <option value="Guarantor">Guarantor</option>
-    </select>
-    <label>Guarantor Name (if applicable)</label>
-    <input class="ss-guarantor" placeholder="Guarantor Name">
-    <label>Cheque / Stamp Paper Number</label>
-    <input class="ss-number" placeholder="Enter Number">
-    <label>Bank Name (Cheque only)</label>
-    <input class="ss-bank" placeholder="Bank Name">
-    <label>Security Amount</label>
-    <input class="ss-amount" type="number" min="0" step="0.01" placeholder="Amount">
-    <label>Remarks</label>
-    <textarea class="ss-remarks" placeholder="Security Remarks"></textarea>
+    </select></div>
+    <div class="sale-field-pair"><label>Guarantor Name (if applicable)</label>
+    <input class="ss-guarantor" placeholder="Guarantor Name"></div>
+    <div class="sale-field-pair"><label>Cheque / Stamp Paper Number</label>
+    <input class="ss-number" placeholder="Enter Number"></div>
+    <div class="sale-field-pair"><label>Bank Name (Cheque only)</label>
+    <input class="ss-bank" placeholder="Bank Name"></div>
+    <div class="sale-field-pair"><label>Security Amount</label>
+    <input class="ss-amount" type="number" min="0" step="0.01" placeholder="Amount"></div>
+    <div class="sale-field-pair"><label>Remarks</label>
+    <textarea class="ss-remarks" placeholder="Security Remarks"></textarea></div>
     <p style="font-size:12px;color:#64748b;">لازمی سکیورٹی ریکارڈ — اسے حذف نہیں کیا جا سکتا۔</p>
   </div>
 </div>
@@ -1254,26 +1269,26 @@ FORGOT PASSWORD?
 <h3>Products</h3>
 
 <div id="saleProducts">
-  <div class="card product-row">
-    <label>Product</label>
+  <div class="card product-row sale-two-column-grid">
+    <div class="sale-field-pair"><label>Product</label>
     <select class="p-product">
       <option value="">Select Product</option>
-    </select>
+    </select></div>
 
     <div class="p-serial-box" style="display:block!important;margin-top:7px;padding:7px 9px;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;">
-      <label style="display:block;margin-bottom:4px;color:#1d4ed8;font-size:12px;font-weight:700;">SERIAL NUMBER / IMEI</label>
-      <select class="p-serial-select" size="1" disabled style="width:100%;min-height:38px;background:#fff;color:#172033;border:1px solid #60a5fa;padding:5px 7px;border-radius:5px;font-size:14px;"></select>
+      <div class="sale-field-pair"><label style="display:block;margin-bottom:4px;color:#1d4ed8;font-size:12px;font-weight:700;">SERIAL NUMBER / IMEI</label>
+      <select class="p-serial-select" size="1" disabled style="width:100%;min-height:38px;background:#fff;color:#172033;border:1px solid #60a5fa;padding:5px 7px;border-radius:5px;font-size:14px;"></select></div>
       <small class="p-serial-status" style="display:block;margin-top:4px;color:#1e40af;font-size:11px;">پہلے اوپر سے پروڈکٹ منتخب کریں۔</small>
     </div>
 
-    <label>Quantity</label>
-    <input class="p-quantity" type="number" min="1" value="1">
+    <div class="sale-field-pair"><label>Quantity</label>
+    <input class="p-quantity" type="number" min="1" value="1"></div>
     <div class="p-product-details" style="margin-top:10px;padding:10px;background:#f1f5f9;border-radius:8px;font-size:13px;">Select a product to view its details.</div>
     <div class="cash-product-fields" style="display:none;margin-top:12px;padding:12px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;">
-      <label>Company / Brand</label><input class="p-company" readonly placeholder="Company name will appear here">
-      <label>Model Number</label><input class="p-model" readonly>
-      <label>Sale Price (per piece)</label><input class="p-sale-price" type="number" min="1" step="0.01" placeholder="Enter actual sale rate">
-      <label>Discount (this product line)</label><input class="p-discount" type="number" min="0" step="0.01" value="0" placeholder="Enter line discount">
+      <div class="sale-field-pair"><div class="sale-field-pair"><label>Company / Brand</label><input class="p-company" readonly placeholder="Company name will appear here"></div></div>
+      <div class="sale-field-pair"><div class="sale-field-pair"><label>Model Number</label><input class="p-model" readonly></div></div>
+      <div class="sale-field-pair"><div class="sale-field-pair"><label>Sale Price (per piece)</label><input class="p-sale-price" type="number" min="1" step="0.01" placeholder="Enter actual sale rate"></div></div>
+      <div class="sale-field-pair"><div class="sale-field-pair"><label>Discount (this product line)</label><input class="p-discount" type="number" min="0" step="0.01" value="0" placeholder="Enter line discount"></div></div>
       <div class="p-line-total" style="font-weight:bold;color:#123b32;">Net Line Total: Rs. 0</div>
     </div>
   </div>
@@ -1289,54 +1304,54 @@ FORGOT PASSWORD?
 
 <hr>
 
-<div id="salePlanOnly">
+<div id="salePlanOnly" class="sale-two-column-grid">
 <h3>Installment Plan</h3>
 
-<label>Select Saved Installment Plan (Months)</label>
+<div class="sale-field-pair"><label>Select Saved Installment Plan (Months)</label>
 <select id="saleDuration" onchange="calculateSaleMonthly()">
   <option value="">Select a product first</option>
-</select>
+</select></div>
 
-<label>First Installment / Required Advance (Locked to Saved Product Plan)</label>
-<input id="saleAdvance" type="number" min="0" value="" placeholder="Plan select karne par advance show hoga" step="1" inputmode="numeric" readonly>
+<div class="sale-field-pair"><label>First Installment / Required Advance (Locked to Saved Product Plan)</label>
+<input id="saleAdvance" type="number" min="0" value="" placeholder="Plan select karne par advance show hoga" step="1" inputmode="numeric" readonly></div>
 <div id="saleProcessingPaidSummary" class="stock-info" style="display:none;margin:8px 0;"></div>
 
 <div style="display:none;">
-  <label>Monthly Installment (automatically calculated from saved plan)</label>
-  <input id="saleMonthly" type="number" min="1" readonly tabindex="-1">
+  <div class="sale-field-pair"><label>Monthly Installment (automatically calculated from saved plan)</label>
+  <input id="saleMonthly" type="number" min="1" readonly tabindex="-1"></div>
 </div>
 
-<label>Installment Due Day (1–25)</label>
-<input id="saleDueDay" type="number" min="1" max="25" value="5">
+<div class="sale-field-pair"><label>Installment Due Day (1–25)</label>
+<input id="saleDueDay" type="number" min="1" max="25" value="5"></div>
 
-<label>Delivery Date (Today — Locked)</label>
-<input id="saleDate" type="date" readonly tabindex="-1" aria-readonly="true" title="Delivery date is automatically set to today and cannot be changed." style="pointer-events:none;background:#f1f5f9;color:#475569;cursor:not-allowed;">
+<div class="sale-field-pair"><label>Delivery Date (Today — Locked)</label>
+<input id="saleDate" type="date" readonly tabindex="-1" aria-readonly="true" title="Delivery date is automatically set to today and cannot be changed." style="pointer-events:none;background:#f1f5f9;color:#475569;cursor:not-allowed;"></div>
 
 <hr>
 
 
 </div>
-<h3>Staff Details</h3>
-<label>Marketing Person</label>
+<h3 class="sale-grid-full">Staff Details</h3>
+<div class="sale-field-pair"><label>Marketing Person</label>
 <select id="saleMarketing">
   <option value="">Select Marketing Person</option>
-</select>
+</select></div>
 
-<div id="saleInstallmentStaffOnly2">
-<label>Inquiry Person</label>
+<div id="saleInstallmentStaffOnly2" class="sale-two-column-grid">
+<div class="sale-field-pair"><label>Inquiry Person</label>
 <select id="saleInquiry">
   <option value="">Select Inquiry Person</option>
-</select>
+</select></div>
 
-<label>Delivery BM</label>
+<div class="sale-field-pair"><label>Delivery BM</label>
 <select id="saleDelivery">
   <option value="">Select Delivery BM</option>
-</select>
+</select></div>
 
 </div>
 
-<label>Remarks</label>
-<textarea id="saleRemarks" placeholder="Enter any additional remarks"></textarea>
+<div class="sale-field-pair sale-grid-full"><label>Remarks</label>
+<textarea id="saleRemarks" placeholder="Enter any additional remarks"></textarea></div>
 
 <hr>
 
