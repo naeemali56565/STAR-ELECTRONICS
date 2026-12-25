@@ -6013,10 +6013,33 @@ function printSampleDeliverySlip(){
 <div class="f"><b>Serial / IMEI</b><i class="colon">:</i><span class="value">${safe((s.products||[]).map(p=>Array.isArray(p.serials)?p.serials.join(", "):(p.serials||p.serialNumber||"")).filter(Boolean).join(", ")||"-")}</span></div>
 </div></div></div>
  <aside class="financial"><div class="financial-data"><div class="moneyrow"><b>Total Price</b><i class="colon">:</i><span>Rs. ${money(s.totalAmount)}</span></div><div class="moneyrow"><b>Plan Duration</b><i class="colon">:</i><span>${safe(s.duration)} Months</span></div><div class="moneyrow"><b>Pro Advance</b><i class="colon">:</i><span>Rs. ${money(s.advance)}</span></div><div class="moneyrow"><b>Monthly Installment</b><i class="colon">:</i><span>Rs. ${money(s.monthlyInstallment)}</span></div><div class="moneyrow"><b>Total Received</b><i class="colon">:</i><span>Rs. ${money(s.totalPaid??s.advance)}</span></div><div class="moneyrow"><b>Remaining Balance</b><i class="colon">:</i><span>Rs. ${money(s.remainingBalance)}</span></div></div><div class="photo-slot">CUSTOMER<br>PHOTO</div></aside></section>
- <div class="bottom"><div><b>Delivery By Signature:</b> ${safe(s.deliveryPerson||"-")} __________________</div><div><b>Customer Signature:</b> __________________</div><div><b>Approved By Signature:</b> ______________</div></div><div class="copy">Delivery Slip Copy: SAMPLE — NOT VALID</div></main><div class="actions"><button type="button">🖨 PRINT / SAVE PDF</button></div></body></html>`;
+ <div class="bottom"><div><b>Delivery By Signature:</b> ${safe(s.deliveryPerson||"-")} __________________</div><div><b>Customer Signature:</b> __________________</div><div><b>Approved By Signature:</b> ______________</div></div><div class="copy">Delivery Slip Copy: SAMPLE — NOT VALID</div></main><div class="actions"><button class="print-action" type="button">🖨 PRINT</button><button class="pdf-action" type="button">📄 SAVE PDF</button></div></body></html>`;
  w.document.open();w.document.write(html);w.document.close();if(w.document.body)w.document.body.style.visibility="visible";
  try{Promise.resolve(w.document.fonts.load('400 17px "JameelNooriEmbedded"')).catch(()=>{});}catch(_){}
- const b=w.document.querySelector(".actions button");if(b)b.onclick=()=>{w.focus();w.print();};w.focus();
+ w.document.querySelector(".print-action").onclick=()=>{w.focus();w.print();};
+ w.document.querySelector(".pdf-action").onclick=async()=>{
+  const button=w.document.querySelector(".pdf-action");button.disabled=true;button.textContent="Preparing PDF...";
+  const loadScript=src=>new Promise((resolve,reject)=>{
+   const existing=document.querySelector('script[src="'+src+'"]');
+   if(existing){if(existing.dataset.loaded==="1")return resolve();existing.addEventListener("load",resolve,{once:true});existing.addEventListener("error",reject,{once:true});return;}
+   const script=document.createElement("script");script.src=src;script.async=true;script.onload=()=>{script.dataset.loaded="1";resolve();};script.onerror=()=>reject(new Error("PDF library could not be loaded."));document.head.appendChild(script);
+  });
+  try{
+   await Promise.all([
+    loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),
+    loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
+   ]);
+   if(!window.html2canvas||!window.jspdf?.jsPDF)throw new Error("PDF generator is unavailable.");
+   const paper=w.document.querySelector(".paper");
+   const canvas=await window.html2canvas(paper,{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:paper.scrollWidth,windowHeight:paper.scrollHeight});
+   const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a5",compress:true});
+   const pageW=210,pageH=148,ratio=Math.min(pageW/canvas.width,pageH/canvas.height),drawW=canvas.width*ratio,drawH=canvas.height*ratio;
+   pdf.addImage(canvas.toDataURL("image/jpeg",0.95),"JPEG",(pageW-drawW)/2,(pageH-drawH)/2,drawW,drawH,undefined,"FAST");
+   pdf.save("Star-Electronics-Delivery-Slip-"+String(s.accountNumber||"Sample").replace(/[^a-zA-Z0-9_-]/g,"-")+".pdf");
+  }catch(error){w.alert("PDF could not be generated: "+(error.message||error));}
+  finally{button.disabled=false;button.textContent="📄 SAVE PDF";}
+ };
+ w.focus();
 }
 
 async function previewSampleDeliverySlip(){
