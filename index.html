@@ -6012,13 +6012,34 @@ function printSampleDeliverySlip(){
  const b=w.document.querySelector(".actions button");if(b)b.onclick=()=>{w.focus();w.print();};w.focus();
 }
 
-function previewSampleDeliverySlip(){
-  const sample = printTestValues();
-  sample.saleId = null;
-  sample.photoUrl = "";
-  sample.customerPhotoPath = null;
-  window.lastDeliverySlip = sample;
-  document.getElementById("printTestMessage").textContent = "Sample preview";
+async function previewSampleDeliverySlip(){
+  const selectedBranchId=String(window.starSelectedBranchId||"").trim();
+  if(!selectedBranchId||selectedBranchId==="all"){
+    alert("پہلے اوپر Branch Selector سے ایک مخصوص برانچ منتخب کریں۔");
+    return;
+  }
+  let selectedBranchName="";
+  const globalBranchSelect=document.getElementById("globalBranchSelect");
+  if(globalBranchSelect&&globalBranchSelect.value===selectedBranchId){
+    selectedBranchName=String(globalBranchSelect.selectedOptions?.[0]?.textContent||"").trim();
+  }
+  if(!selectedBranchName||selectedBranchName.toUpperCase()==="ALL BRANCHES"){
+    const {data:branch,error}=await db.from("star_branches").select("branch_name").eq("id",selectedBranchId).maybeSingle();
+    if(error||!branch?.branch_name){
+      alert("Selected branch name could not be loaded. Please select the branch again.");
+      return;
+    }
+    selectedBranchName=branch.branch_name;
+  }
+  const branchInput=document.getElementById("ptBranch");
+  if(branchInput)branchInput.value=selectedBranchName;
+  const sample=printTestValues();
+  sample.branchName=selectedBranchName;
+  sample.saleId=null;
+  sample.photoUrl="";
+  sample.customerPhotoPath=null;
+  window.lastDeliverySlip=sample;
+  document.getElementById("printTestMessage").textContent="Sample preview — "+selectedBranchName;
   printSampleDeliverySlip();
 }
 async function logout(){
