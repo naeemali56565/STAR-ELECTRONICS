@@ -6056,12 +6056,23 @@ async function printSampleDeliverySlip(actualDelivery=false,existingWindow=null)
  w.document.open();w.document.write(html);w.document.close();if(w.document.body)w.document.body.style.visibility="visible";
  try{Promise.resolve(w.document.fonts.load('400 17px "JameelNooriEmbedded"')).catch(()=>{});}catch(_){}
  w.document.querySelector(".print-action").onclick=()=>{w.focus();w.print();};
- w.document.querySelector(".pdf-action").onclick=()=>{
-  // Native browser printing preserves Urdu Nastaliq shaping and RTL layout.
-  w.document.title="Star-Electronics-Delivery-Slip-"+String(s.accountNumber||(actualDelivery?"Account":"Sample")).replace(/[^a-zA-Z0-9_-]/g,"-");
-  w.focus();
-  w.print();
- }
+ w.document.querySelector(".pdf-action").onclick=async()=>{
+  const pdfButton=w.document.querySelector(".pdf-action");pdfButton.disabled=true;pdfButton.textContent="Preparing PDF...";
+  try{
+   const addScript=src=>new Promise((resolve,reject)=>{const el=w.document.createElement("script");el.src=src;el.onload=resolve;el.onerror=()=>reject(new Error("PDF library could not be loaded."));w.document.head.appendChild(el);});
+   if(!w.html2canvas)await addScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+   if(!w.jspdf?.jsPDF)await addScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+   if(!w.html2canvas||!w.jspdf?.jsPDF)throw new Error("PDF generator is unavailable.");
+   const paper=w.document.querySelector(".paper");
+   const canvas=await w.html2canvas(paper,{scale:2,backgroundColor:"#ffffff",useCORS:true});
+   const pdfWidth=210,pdfHeight=148,pageW=pdfWidth-10,pageH=pdfHeight-10;
+   const pdf=new w.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:[pdfWidth,pdfHeight],compress:true});
+   const ratio=Math.min(pageW/canvas.width,pageH/canvas.height),drawW=canvas.width*ratio,drawH=canvas.height*ratio;
+   pdf.addImage(canvas.toDataURL("image/jpeg",0.95),"JPEG",(pdfWidth-drawW)/2,(pdfHeight-drawH)/2,drawW,drawH,undefined,"FAST");
+   pdf.save("Star-Electronics-Delivery-Slip-"+String(s.accountNumber||(actualDelivery?"Account":"Sample")).replace(/[^a-zA-Z0-9_-]/g,"-")+".pdf");
+  }catch(e){w.alert("PDF could not be generated: "+(e.message||e));}
+  finally{pdfButton.disabled=false;pdfButton.textContent="📄 SAVE PDF";}
+ };
  w.focus();
 }
 
