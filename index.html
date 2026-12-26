@@ -6056,29 +6056,12 @@ async function printSampleDeliverySlip(actualDelivery=false,existingWindow=null)
  w.document.open();w.document.write(html);w.document.close();if(w.document.body)w.document.body.style.visibility="visible";
  try{Promise.resolve(w.document.fonts.load('400 17px "JameelNooriEmbedded"')).catch(()=>{});}catch(_){}
  w.document.querySelector(".print-action").onclick=()=>{w.focus();w.print();};
- w.document.querySelector(".pdf-action").onclick=async()=>{
-  const button=w.document.querySelector(".pdf-action");button.disabled=true;button.textContent="Preparing PDF...";
-  const loadScript=src=>new Promise((resolve,reject)=>{
-   const existing=document.querySelector('script[src="'+src+'"]');
-   if(existing){if(existing.dataset.loaded==="1")return resolve();existing.addEventListener("load",resolve,{once:true});existing.addEventListener("error",reject,{once:true});return;}
-   const script=document.createElement("script");script.src=src;script.async=true;script.onload=()=>{script.dataset.loaded="1";resolve();};script.onerror=()=>reject(new Error("PDF library could not be loaded."));document.head.appendChild(script);
-  });
-  try{
-   await Promise.all([
-    loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),
-    loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
-   ]);
-   if(!window.html2canvas||!window.jspdf?.jsPDF)throw new Error("PDF generator is unavailable.");
-   const paper=w.document.querySelector(".paper");
-   try{await w.document.fonts.load('400 18px "JameelNooriEmbedded"');await w.document.fonts.ready;}catch(fontError){console.warn("Delivery Slip Urdu font loading:",fontError);}
-   const canvas=await window.html2canvas(paper,{scale:2,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:paper.scrollWidth,windowHeight:paper.scrollHeight});
-   const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a5",compress:true});
-   const pageW=210,pageH=148,margin=5,usableW=pageW-(margin*2),usableH=pageH-(margin*2),ratio=Math.min(usableW/canvas.width,usableH/canvas.height),drawW=canvas.width*ratio,drawH=canvas.height*ratio;
-   pdf.addImage(canvas.toDataURL("image/jpeg",0.95),"JPEG",margin+(usableW-drawW)/2,margin+(usableH-drawH)/2,drawW,drawH,undefined,"FAST");
-   pdf.save("Star-Electronics-Delivery-Slip-"+String(s.accountNumber||(actualDelivery?"Account":"Sample")).replace(/[^a-zA-Z0-9_-]/g,"-")+".pdf");
-  }catch(error){w.alert("PDF could not be generated: "+(error.message||error));}
-  finally{button.disabled=false;button.textContent="📄 SAVE PDF";}
- };
+ w.document.querySelector(".pdf-action").onclick=()=>{
+  // Native browser printing preserves Urdu Nastaliq shaping and RTL layout.
+  w.document.title="Star-Electronics-Delivery-Slip-"+String(s.accountNumber||(actualDelivery?"Account":"Sample")).replace(/[^a-zA-Z0-9_-]/g,"-");
+  w.focus();
+  w.print();
+ }
  w.focus();
 }
 
