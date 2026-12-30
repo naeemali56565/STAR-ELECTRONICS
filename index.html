@@ -1880,6 +1880,11 @@ if (roleData === "super_admin") {
     const label = this.selectedOptions?.[0]?.textContent || "";
     document.getElementById("userRole").textContent =
       this.value === "all" ? "ADMIN" : shortBranchCode(label);
+    // Clear all Edit Module results whenever the global branch changes.
+    ["editSalesSearchResults","editSalesEditor","receiptEditAccountResults","receiptEditDetails","transferSourceResults","transferSourceSelected","transferReceiptDetails","transferTargetResults","transferTargetSelected"].forEach(id=>{const el=document.getElementById(id);if(el){el.innerHTML="";el.style.display=id==="editSalesEditor"?"none":el.style.display;}});
+    window.editSalesCurrentSale=null;window.receiptEditSelectedSale=null;window.receiptEditSelectedPayment=null;
+    window.transferSourceSale=null;window.transferSourcePayment=null;window.transferTargetSale=null;
+    ["editSalesSearchInput","receiptEditAccountSearch","receiptEditNumber","transferSourceSearch","transferTargetSearch"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
   };
   document.getElementById("userRole").textContent = "ADMIN";
 
@@ -3814,7 +3819,7 @@ async function postStarDelivery(saleId){
  }catch(e){if(slipWindow&&!slipWindow.closed)slipWindow.close();box.textContent="Delivery posting failed: "+(e.message||String(e));}
 }
 let editSalesMode = "Installment";
-function getEditSalesBranchId(){const id=String(window.starSelectedBranchId||"");return (!id||id==="all")?"":id;}
+function getEditSalesBranchId(){const selector=document.getElementById("globalBranchSelect");const id=String(selector?.value||window.starSelectedBranchId||"");window.starSelectedBranchId=id;return (!id||id==="all")?"":id;}
 function editSalesBranchGuard(branchId){const selected=getEditSalesBranchId();return !!selected&&!!branchId&&String(branchId)===selected;}
 window.editSalesCurrentSale = null;
 window.editSalesEmployees = [];
