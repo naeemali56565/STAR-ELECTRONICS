@@ -584,19 +584,19 @@ FORGOT PASSWORD?
 </div>
 
 <div id="editSalesModule" style="display:none;">
- <div class="card">
+ <div class="card" style="border:2px solid #64748b!important;">
   <h3>✏️ SALE CORRECTION / EDIT</h3>
   <p>یہ حصہ صرف Super Admin کے لیے ہے۔ Installment Sale کو Account Number / CNIC / Mobile اور Cash Sale کو Bill Receipt Number / CNIC / Mobile سے تلاش کریں۔</p>
   <div class="new-sale-mode-selector" style="display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))">
-    <button type="button" id="editInstallmentMode" onclick="setEditSalesMode('Installment')">INSTALLMENT SALE EDIT</button>
-    <button type="button" id="editCashMode" onclick="setEditSalesMode('Cash')">CASH SALE EDIT</button>
-    <button type="button" id="editReceiptMode" class="active" onclick="setEditSalesMode('Receipt')">INSTALLMENT EDIT</button>
-    <button type="button" id="editTransferMode" onclick="setEditSalesMode('Transfer')">INSTALLMENT RECEIPT EDIT</button>
+    <button type="button" id="editInstallmentMode" onclick="setEditSalesMode('Installment')" style="border:2px solid #475569!important;box-shadow:0 2px 4px rgba(15,23,42,.18)!important;">INSTALLMENT SALE EDIT</button>
+    <button type="button" id="editCashMode" onclick="setEditSalesMode('Cash')" style="border:2px solid #475569!important;box-shadow:0 2px 4px rgba(15,23,42,.18)!important;">CASH SALE EDIT</button>
+    <button type="button" id="editReceiptMode" class="active" onclick="setEditSalesMode('Receipt')" style="border:3px solid #021f0d!important;background:#063b1b!important;background-image:none!important;color:#fff!important;font-weight:900!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),0 0 0 2px rgba(6,59,27,.32),0 4px 10px rgba(0,0,0,.30)!important;">INSTALLMENT EDIT</button>
+    <button type="button" id="editTransferMode" onclick="setEditSalesMode('Transfer')" style="border:2px solid #475569!important;box-shadow:0 2px 4px rgba(15,23,42,.18)!important;">INSTALLMENT RECEIPT EDIT</button>
    </div>
   <div id="editSalesStandardPanel">
    <label id="editSalesSearchLabel">Account Number / CNIC / Mobile</label>
-   <input id="editSalesSearchInput" placeholder="اکاؤنٹ نمبر، CNIC یا موبائل درج کریں">
-   <button type="button" onclick="searchEditableSales()">SEARCH SALE</button>
+   <input id="editSalesSearchInput" placeholder="اکاؤنٹ نمبر، CNIC یا موبائل درج کریں" style="border:2px solid #475569!important;box-shadow:inset 0 1px 2px rgba(15,23,42,.12)!important;">
+   <button type="button" style="border:2px solid #334155!important;box-shadow:0 2px 4px rgba(15,23,42,.18)!important;" onclick="searchEditableSales()">SEARCH SALE</button>
    <div id="editSalesSearchResults" class="stock-info">پہلے Sale کی قسم منتخب کریں اور پھر سرچ کریں۔</div>
    <div id="editSalesEditor" style="display:none;margin-top:14px"></div>
   </div>
@@ -604,23 +604,23 @@ FORGOT PASSWORD?
    <h3>INSTALLMENT RECEIPT CORRECTION</h3>
    <p>پہلے اکاؤنٹ تلاش کریں۔ پھر اسی اکاؤنٹ کی مطلوبہ اصل Receipt Number درج کریں۔ Receipt Number کے بغیر کوئی قسط تبدیل یا محفوظ نہیں ہوگی۔</p>
    <label for="receiptEditAccountSearch">Account Number / CNIC / Mobile</label>
-   <input id="receiptEditAccountSearch" placeholder="اکاؤنٹ نمبر، CNIC یا موبائل درج کریں">
+   <input id="receiptEditAccountSearch" placeholder="اکاؤنٹ نمبر، CNIC یا موبائل درج کریں" style="border:2px solid #475569!important;box-shadow:inset 0 1px 2px rgba(15,23,42,.12)!important;">
    <button type="button" onclick="searchReceiptEditAccount()">SEARCH ACCOUNT</button>
    <div id="receiptEditAccountResults" class="stock-info">اکاؤنٹ تلاش کریں۔</div>
    <div id="receiptEditSelectedAccount" style="display:none;margin-top:12px"></div>
    <div id="receiptEditLookup" style="display:none;margin-top:12px">
     <label for="receiptEditNumber">Receipt Number (لازمی)</label>
-    <input id="receiptEditNumber" type="number" min="1" step="1" placeholder="اصل Receipt Number درج کریں">
+    <input id="receiptEditNumber" type="number" min="1" step="1" placeholder="اصل Receipt Number درج کریں" style="border:2px solid #475569!important;box-shadow:inset 0 1px 2px rgba(15,23,42,.12)!important;">
     <button type="button" onclick="lookupInstallmentReceiptForEdit()">FIND RECEIPT</button>
     <div id="receiptEditDetails" style="margin-top:10px"></div>
    </div>
   </div>
   <div id="transferReceiptPanel" style="display:none;margin-top:14px">
    <h3>INSTALLMENT RECEIPT TRANSFER</h3><p>غلط اکاؤنٹ منتخب کریں، اصل Receipt Number درج کریں، پھر اسی برانچ کا صحیح اکاؤنٹ منتخب کرکے رسید منتقل کریں۔</p>
-   <label>Wrong Account Number / CNIC / Mobile<input id="transferSourceSearch"></label><button type="button" onclick="searchTransferSourceAccount()">SEARCH WRONG ACCOUNT</button><div id="transferSourceResults"></div><div id="transferSourceSelected" style="display:none"></div>
-   <div id="transferReceiptStep" style="display:none"><label>Original Receipt Number<input id="transferReceiptNumber" type="number" min="1"></label><button type="button" onclick="lookupReceiptForTransfer()">FIND RECEIPT</button><div id="transferReceiptDetails"></div></div>
-   <div id="transferTargetStep" style="display:none"><label>Correct Account Number<input id="transferTargetSearch" placeholder="مثلاً 001-00001"></label><button type="button" onclick="searchTransferTargetAccount()">SEARCH CORRECT ACCOUNT</button><div id="transferTargetResults"></div><div id="transferTargetSelected"></div>
-   <label>Transfer Reason (لازمی)<input id="transferReason"></label><button type="button" onclick="saveInstallmentReceiptTransfer()">CONFIRM RECEIPT TRANSFER</button></div>
+   <label>Wrong Account Number / CNIC / Mobile<input id="transferSourceSearch" style="border:2px solid #475569!important;box-shadow:inset 0 1px 2px rgba(15,23,42,.12)!important;"></label><button type="button" onclick="searchTransferSourceAccount()">SEARCH WRONG ACCOUNT</button><div id="transferSourceResults"></div><div id="transferSourceSelected" style="display:none"></div>
+   <div id="transferReceiptStep" style="display:none"><label>Original Receipt Number<input id="transferReceiptNumber" type="number" min="1" style="border:2px solid #475569!important;box-shadow:inset 0 1px 2px rgba(15,23,42,.12)!important;"></label><button type="button" onclick="lookupReceiptForTransfer()">FIND RECEIPT</button><div id="transferReceiptDetails"></div></div>
+   <div id="transferTargetStep" style="display:none"><label>Correct Account Number<input id="transferTargetSearch" placeholder="مثلاً 001-00001" style="border:2px solid #475569!important;box-shadow:inset 0 1px 2px rgba(15,23,42,.12)!important;"></label><button type="button" onclick="searchTransferTargetAccount()">SEARCH CORRECT ACCOUNT</button><div id="transferTargetResults"></div><div id="transferTargetSelected"></div>
+   <label>Transfer Reason (لازمی)<input id="transferReason" style="border:2px solid #475569!important;box-shadow:inset 0 1px 2px rgba(15,23,42,.12)!important;"></label><button type="button" onclick="saveInstallmentReceiptTransfer()">CONFIRM RECEIPT TRANSFER</button></div>
   </div>
  </div>
 </div>
