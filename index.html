@@ -432,6 +432,11 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 #newSaleModule .sale-three-column-grid .sale-field-pair label,#newSaleModule #saleStaffDetailsRow label{font-size:12px!important}
 #newSaleModule .sale-six-field-row .sale-field-pair label,#newSaleModule .guarantor-row .g-personal-fields label,#newSaleModule .sale-security-row .ss-detail-fields label,#newSaleModule .product-row .cash-product-fields>.sale-field-pair label,#newSaleModule #salePlanOnly>.sale-plan-advance label,#newSaleModule #salePlanOnly>.sale-plan-due-day label,#newSaleModule #salePlanOnly>.sale-plan-delivery-date label{font-size:11px!important}
 @media(max-width:520px){#newSaleModule .sale-six-field-row .sale-field-pair label,#newSaleModule .guarantor-row .g-personal-fields label,#newSaleModule .sale-security-row .ss-detail-fields label,#newSaleModule .product-row .cash-product-fields>.sale-field-pair label{font-size:10px!important}}
+
+/* Edit Sales: stronger borders and clear selected mode */
+#editSalesModule .new-sale-mode-selector button,#editSalesModule button{border:2px solid #64748b!important;}
+#editSalesModule input,#editSalesModule select,#editSalesModule textarea{border:2px solid #94a3b8!important;}
+#editSalesModule .new-sale-mode-selector button.active{background:linear-gradient(135deg,#075b32,#087a43)!important;border:2px solid #064b2b!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 7px rgba(0,0,0,.22)!important;}
 </style>
 </head>
 <body>
@@ -3809,6 +3814,8 @@ async function postStarDelivery(saleId){
  }catch(e){if(slipWindow&&!slipWindow.closed)slipWindow.close();box.textContent="Delivery posting failed: "+(e.message||String(e));}
 }
 let editSalesMode = "Installment";
+function getEditSalesBranchId(){const id=String(window.starSelectedBranchId||"");return (!id||id==="all")?"":id;}
+function editSalesBranchGuard(branchId){const selected=getEditSalesBranchId();return !!selected&&!!branchId&&String(branchId)===selected;}
 window.editSalesCurrentSale = null;
 window.editSalesEmployees = [];
 function setEditSalesMode(mode){
@@ -3828,10 +3835,11 @@ async function searchReceiptEditAccount(){
  const q=String(document.getElementById("receiptEditAccountSearch")?.value||"").trim();
  const role=await db.rpc("current_user_role");
  if(role.error||role.data!=="super_admin"){box.textContent="صرف Super Admin یہ کام کر سکتا ہے۔";return;}
+ const selectedBranchId=getEditSalesBranchId();if(!selectedBranchId){box.textContent="پہلے اوپر سے ایک مخصوص Branch منتخب کریں۔ ALL BRANCHES پر Edit کی اجازت نہیں۔";return;}
  if(q.length<2){box.textContent="اکاؤنٹ نمبر، CNIC یا موبائل درج کریں۔";return;}
  box.textContent="Searching account...";
  try{
-  let query=db.from("star_sales").select("id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_name,sale_date,remaining_balance,total_amount,advance_amount").eq("sale_type","Installment").eq("sale_status","Active");
+  let query=db.from("star_sales").select("id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_name,sale_date,remaining_balance,total_amount,advance_amount").eq("branch_id",selectedBranchId).eq("sale_type","Installment").eq("sale_status","Active");
   const safe=q.replace(/[%,().]/g," ").trim();
   if(/^\d{3}-\d{5}$/.test(q))query=query.eq("account_number",q);
   else query=query.or("customer_name_snapshot.ilike.%"+safe+"%,customer_cnic_snapshot.ilike.%"+safe+"%,customer_mobile_snapshot.ilike.%"+safe+"%");
@@ -3869,7 +3877,7 @@ async function lookupInstallmentReceiptForEdit(){
 }
 async function saveInstallmentReceiptCorrection(){
  const sale=window.receiptEditSelectedSale,payment=window.receiptEditSelectedPayment;
- const box=document.getElementById("receiptEditDetails");if(!sale||!payment){box.textContent="پہلے اکاؤنٹ اور لازمی Receipt Number منتخب کریں۔";return;}
+ const box=document.getElementById("receiptEditDetails");if(sale&&!editSalesBranchGuard(sale.branch_id)){alert("منتخب Branch تبدیل ہو چکی ہے۔ دوبارہ Account تلاش کریں۔");return;}if(!sale||!payment){box.textContent="پہلے اکاؤنٹ اور لازمی Receipt Number منتخب کریں۔";return;}
  const amount=Number(document.getElementById("receiptEditAmount")?.value);
  const date=document.getElementById("receiptEditDate")?.value;
  const method=String(document.getElementById("receiptEditMethod")?.value||"").trim();
@@ -3891,8 +3899,8 @@ async function saveInstallmentReceiptCorrection(){
 window.transferSourceSale=null;window.transferSourcePayment=null;window.transferTargetSale=null;
 async function searchTransferSourceAccount(){
  const box=document.getElementById('transferSourceResults'),q=String(document.getElementById('transferSourceSearch').value||'').trim();
- const role=await db.rpc('current_user_role');if(role.error||role.data!=='super_admin'){box.textContent='صرف Super Admin یہ کام کر سکتا ہے۔';return;}if(q.length<2){box.textContent='غلط اکاؤنٹ نمبر، CNIC یا موبائل درج کریں۔';return;}
- try{let query=db.from('star_sales').select('id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_id,branch_name,remaining_balance,sale_date').eq('sale_type','Installment').eq('sale_status','Active');
+ const role=await db.rpc('current_user_role');if(role.error||role.data!=='super_admin'){box.textContent='صرف Super Admin یہ کام کر سکتا ہے۔';return;}const selectedBranchId=getEditSalesBranchId();if(!selectedBranchId){box.textContent='پہلے اوپر سے ایک مخصوص Branch منتخب کریں۔ ALL BRANCHES پر Edit کی اجازت نہیں۔';return;}if(q.length<2){box.textContent='غلط اکاؤنٹ نمبر، CNIC یا موبائل درج کریں۔';return;}
+ try{let query=db.from('star_sales').select('id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_id,branch_name,remaining_balance,sale_date').eq('branch_id',selectedBranchId).eq('sale_type','Installment').eq('sale_status','Active');
  if(/^\d{3}-\d{5}$/.test(q))query=query.eq('account_number',q);else{const safe=q.replace(/[%,().]/g,' ').trim();query=query.or('customer_name_snapshot.ilike.%'+safe+'%,customer_cnic_snapshot.ilike.%'+safe+'%,customer_mobile_snapshot.ilike.%'+safe+'%');}
  const {data,error}=await query.order('sale_date',{ascending:false}).limit(20);if(error)throw error;if(!data||!data.length){box.textContent='اکاؤنٹ نہیں ملا۔';return;}
  box.innerHTML=data.map(x=>`<div class="stock-info"><b>${escapeHtml(x.customer_name_snapshot||'Customer')}</b><br>Account: ${escapeHtml(x.account_number||'—')} | Branch: ${escapeHtml(x.branch_name||'—')}<br>CNIC: ${escapeHtml(x.customer_cnic_snapshot||'—')} | Mobile: ${escapeHtml(x.customer_mobile_snapshot||'—')}<br><button type="button" onclick="selectTransferSourceAccount('${x.id}')">SELECT WRONG ACCOUNT</button></div>`).join('');
@@ -3912,12 +3920,12 @@ async function lookupReceiptForTransfer(){
 }
 async function searchTransferTargetAccount(){
  const box=document.getElementById('transferTargetResults'),q=String(document.getElementById('transferTargetSearch').value||'').trim(),source=window.transferSourceSale;if(!source||!window.transferSourcePayment){box.textContent='پہلے غلط اکاؤنٹ اور رسید منتخب کریں۔';return;}if(!/^\d{3}-\d{5}$/.test(q)){box.textContent='مکمل Account Number درج کریں، مثلاً 001-00001۔';return;}
- try{const {data,error}=await db.from('star_sales').select('id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_id,branch_name,remaining_balance').eq('account_number',q).eq('sale_type','Installment').eq('sale_status','Active').maybeSingle();if(error)throw error;if(!data){box.textContent='صحیح Active Installment Account نہیں ملا۔';return;}if(data.id===source.id){box.textContent='صحیح اکاؤنٹ مختلف ہونا چاہیے۔';return;}if(data.branch_id!==source.branch_id){box.textContent='دونوں اکاؤنٹس ایک ہی برانچ کے ہونے چاہئیں۔';return;}
+ try{const selectedBranchId=getEditSalesBranchId();if(!selectedBranchId){box.textContent='پہلے اوپر سے ایک مخصوص Branch منتخب کریں۔';return;}const {data,error}=await db.from('star_sales').select('id,account_number,customer_name_snapshot,customer_cnic_snapshot,customer_mobile_snapshot,branch_id,branch_name,remaining_balance').eq('branch_id',selectedBranchId).eq('account_number',q).eq('sale_type','Installment').eq('sale_status','Active').maybeSingle();if(error)throw error;if(!data){box.textContent='صحیح Active Installment Account نہیں ملا۔';return;}if(data.id===source.id){box.textContent='صحیح اکاؤنٹ مختلف ہونا چاہیے۔';return;}if(data.branch_id!==source.branch_id){box.textContent='دونوں اکاؤنٹس ایک ہی برانچ کے ہونے چاہئیں۔';return;}
  window.transferTargetSale=data;document.getElementById('transferTargetSelected').innerHTML='<div class="stock-info"><b>CORRECT ACCOUNT</b><br>'+escapeHtml(data.customer_name_snapshot||'Customer')+'<br>Account: '+escapeHtml(data.account_number||'—')+' | Branch: '+escapeHtml(data.branch_name||'—')+'<br>Balance: Rs '+Number(data.remaining_balance||0).toLocaleString('en-PK')+'</div>';
  }catch(e){box.textContent='Correct account search failed: '+(e.message||String(e));}
 }
 async function saveInstallmentReceiptTransfer(){
- const source=window.transferSourceSale,payment=window.transferSourcePayment,target=window.transferTargetSale,reason=String(document.getElementById('transferReason').value||'').trim();if(!source||!payment||!target||!reason){alert('غلط اکاؤنٹ، رسید، صحیح اکاؤنٹ اور وجہ سب لازمی ہیں۔');return;}
+ const source=window.transferSourceSale,payment=window.transferSourcePayment,target=window.transferTargetSale,reason=String(document.getElementById('transferReason').value||'').trim();if(source&&(!editSalesBranchGuard(source.branch_id)||!editSalesBranchGuard(target?.branch_id))){alert('منتخب Branch تبدیل ہو چکی ہے یا دونوں اکاؤنٹس منتخب Branch کے نہیں۔ دوبارہ تلاش کریں۔');return;}if(!source||!payment||!target||!reason){alert('غلط اکاؤنٹ، رسید، صحیح اکاؤنٹ اور وجہ سب لازمی ہیں۔');return;}
  if(!confirm('Receipt # '+payment.receipt_number+' کی Rs '+Number(payment.received_amount).toLocaleString('en-PK')+' رقم '+source.account_number+' سے '+target.account_number+' میں منتقل کریں؟'))return;
  try{const {data,error}=await db.rpc('transfer_star_installment_receipt',{p_payment_id:payment.id,p_target_sale_id:target.id,p_reason:reason});if(error)throw error;window.transferSourcePayment=null;window.transferTargetSale=null;document.getElementById('transferSourceSelected').innerHTML='<div class="stock-info">Receipt # '+payment.receipt_number+' کی رقم اکاؤنٹ '+source.account_number+' سے '+target.account_number+' میں منتقل ہوگئی۔</div>';document.getElementById('transferReceiptDetails').innerHTML='';document.getElementById('transferTargetResults').innerHTML='';document.getElementById('transferTargetSelected').innerHTML='';document.getElementById('transferReason').value='';
  }catch(e){alert('Receipt transfer failed: '+(e.message||String(e)));}
@@ -3926,6 +3934,7 @@ async function searchEditableSales(){
  const box=document.getElementById("editSalesSearchResults"),q=String(document.getElementById("editSalesSearchInput")?.value||"").trim();
  const role=await db.rpc("current_user_role");
  if(role.error||role.data!=="super_admin"){box.textContent="صرف Super Admin اس حصے کو استعمال کر سکتا ہے۔";return;}
+ const selectedBranchId=getEditSalesBranchId();if(!selectedBranchId){box.textContent="پہلے اوپر سے ایک مخصوص Branch منتخب کریں۔ ALL BRANCHES پر Edit کی اجازت نہیں۔";return;}
  if(q.length<2){box.textContent="کم از کم 2 حروف یا نمبر درج کریں۔";return;}
  box.textContent="Searching...";
  try{
@@ -3934,12 +3943,12 @@ async function searchEditableSales(){
    const p=await db.from("star_payments").select("sale_id").eq("receipt_number",Number(q)).eq("payment_type","Cash Sale").limit(10);
    if(p.error)throw p.error;
    const ids=[...new Set((p.data||[]).map(x=>x.sale_id).filter(Boolean))];
-   if(ids.length){const z=await db.from("star_sales").select("*").in("id",ids).eq("sale_type","Cash");if(z.error)throw z.error;sales=z.data||[];}
+   if(ids.length){const z=await db.from("star_sales").select("*").in("id",ids).eq("branch_id",selectedBranchId).eq("sale_type","Cash");if(z.error)throw z.error;sales=z.data||[];}
   }
   if(!sales.length){
-   let query=db.from("star_sales").select("*").eq("sale_type",editSalesMode).eq("sale_status","Active");
+   let query=db.from("star_sales").select("*").eq("branch_id",selectedBranchId).eq("sale_type",editSalesMode).eq("sale_status","Active");
    if(editSalesMode==="Installment" && /^\d{3}-\d{5}$/.test(q)){
-    const n=await db.from("star_sales").select("*").eq("account_number",q).eq("sale_type","Installment").eq("sale_status","Active").limit(10);
+    const n=await db.from("star_sales").select("*").eq("branch_id",selectedBranchId).eq("account_number",q).eq("sale_type","Installment").eq("sale_status","Active").limit(10);
     if(n.error)throw n.error;sales=n.data||[];
    }
    if(!sales.length){
@@ -4005,7 +4014,7 @@ async function loadEditableSale(saleId){
    db.from("star_security").select("*").eq("sale_id",saleId)
   ]);
   if(sr.error)throw sr.error;if(lr.error)throw lr.error;if(er.error)throw er.error;if(ir.error)throw ir.error;if(pr.error)throw pr.error;if(cr.error)throw cr.error;if(csr.error)throw csr.error;if(ser.error)throw ser.error;
-  const sale=sr.data; if(sale.sale_type!==editSalesMode)throw new Error("Selected sale type does not match current edit tab.");
+  const sale=sr.data;if(!editSalesBranchGuard(sale.branch_id))throw new Error("منتخب Branch تبدیل ہو چکی ہے یا یہ Sale اس Branch کی نہیں۔ دوبارہ تلاش کریں۔"); if(sale.sale_type!==editSalesMode)throw new Error("Selected sale type does not match current edit tab.");
   const customerRes=await db.from("star_customers").select("*").eq("id",sale.customer_id).single();if(customerRes.error)throw customerRes.error;
   let guarantors=[];
   const gids=(lr.data||[]).map(x=>x.guarantor_id);
@@ -4068,7 +4077,7 @@ async function loadEditableInstallmentPayments(sale){
  }catch(e){target.textContent="Payment history error: "+(e.message||String(e));}
 }
 async function saveEditableSale(){
- const sale=window.editSalesCurrentSale,box=document.getElementById("editSalesEditor");if(!sale)return;
+ const sale=window.editSalesCurrentSale,box=document.getElementById("editSalesEditor");if(!sale)return;if(!editSalesBranchGuard(sale.branch_id)){alert("منتخب Branch تبدیل ہو چکی ہے۔ اسی Branch کو دوبارہ منتخب کرکے Sale تلاش کریں۔");window.editSalesCurrentSale=null;box.textContent="Branch selection changed. Please search again.";return;}
  const val=id=>document.getElementById(id)?.value??"";
  const changes={customer:{
   full_name:val("esName").trim(),father_name:val("esFather").trim(),cnic:val("esCnic").trim(),
