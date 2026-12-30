@@ -3872,7 +3872,7 @@ function applyEditSalesVisualStyle(){
    el.style.setProperty('box-shadow','inset 0 0 0 1px rgba(255,255,255,.24),0 0 0 2px rgba(6,59,27,.32),0 4px 10px rgba(0,0,0,.30)','important');
    el.style.setProperty('font-weight','900','important');
   }else{
-   ['background','background-color','background-image','color','border','box-shadow','font-weight'].forEach(k=>el.style.removeProperty(k));
+   ['background','background-color','background-image','color','box-shadow','font-weight'].forEach(k=>el.style.removeProperty(k));el.style.setProperty('border','2px solid #475569','important');
   }
  });
 }
