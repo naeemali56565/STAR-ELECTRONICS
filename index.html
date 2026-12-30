@@ -433,10 +433,44 @@ button:active{transform:translateY(2px);border-bottom-width:1px;box-shadow:0 1px
 #newSaleModule .sale-six-field-row .sale-field-pair label,#newSaleModule .guarantor-row .g-personal-fields label,#newSaleModule .sale-security-row .ss-detail-fields label,#newSaleModule .product-row .cash-product-fields>.sale-field-pair label,#newSaleModule #salePlanOnly>.sale-plan-advance label,#newSaleModule #salePlanOnly>.sale-plan-due-day label,#newSaleModule #salePlanOnly>.sale-plan-delivery-date label{font-size:11px!important}
 @media(max-width:520px){#newSaleModule .sale-six-field-row .sale-field-pair label,#newSaleModule .guarantor-row .g-personal-fields label,#newSaleModule .sale-security-row .ss-detail-fields label,#newSaleModule .product-row .cash-product-fields>.sale-field-pair label{font-size:10px!important}}
 
-/* Edit Sales: stronger borders and clear selected mode */
-#editSalesModule .new-sale-mode-selector button,#editSalesModule button{border:2px solid #64748b!important;}
-#editSalesModule input,#editSalesModule select,#editSalesModule textarea{border:2px solid #94a3b8!important;}
-#editSalesModule .new-sale-mode-selector button.active{background:linear-gradient(135deg,#075b32,#087a43)!important;border:2px solid #064b2b!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 7px rgba(0,0,0,.22)!important;}
+/* Edit Sales: high-contrast borders and unmistakable selected button */
+#editSalesModule .card,
+#editSalesModule .module-view-panel,
+#editSalesModule .stock-info,
+#editSalesModule .edit-result,
+#editSalesModule .result-card,
+#editSalesModule .field,
+#editSalesModule .form-group{
+ border:2px solid #64748b!important;
+}
+#editSalesModule input,
+#editSalesModule select,
+#editSalesModule textarea{
+ border:2px solid #64748b!important;
+ outline:0!important;
+ box-shadow:inset 0 1px 2px rgba(15,23,42,.08)!important;
+}
+#editSalesModule button{
+ border:2px solid #475569!important;
+ box-shadow:0 1px 2px rgba(15,23,42,.14)!important;
+}
+#editSalesModule #editInstallmentMode.active,
+#editSalesModule #editCashMode.active,
+#editSalesModule #editReceiptMode.active,
+#editSalesModule #editTransferMode.active{
+ background:#06451f!important;
+ background-image:none!important;
+ color:#ffffff!important;
+ border:3px solid #032d14!important;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 0 0 2px rgba(6,69,31,.22),0 4px 9px rgba(0,0,0,.30)!important;
+ font-weight:900!important;
+}
+#editSalesModule input:focus,
+#editSalesModule select:focus,
+#editSalesModule textarea:focus{
+ border-color:#334155!important;
+ box-shadow:0 0 0 2px rgba(51,65,85,.16)!important;
+}
 </style>
 </head>
 <body>
