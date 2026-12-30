@@ -3014,7 +3014,8 @@ function printStockView(view, title) {
  const popup = window.open("", "_blank");
  if (!popup) { alert("Please allow pop-ups to print or save PDF."); return; }
  const outerHeader=view==="reports"?"":"<h2>"+title+"</h2><p>Print Date: "+formatStarDate(new Date())+"</p>";
- const html = "<!DOCTYPE html><html><head><title>" + title + "</title><style>@page{size:landscape;margin:6mm}*{box-sizing:border-box}body{font-family:Arial;padding:8px;color:#111}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7px}th,td{border:1px solid #777;padding:2px;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}th{background:#eee}.stock-ledger-table-wrap{overflow:visible}.stock-ledger-table{min-width:0;width:100%;font-size:7px}.stock-ledger-table th,.stock-ledger-table td{padding:2px;line-height:1.1}.stock-ledger-table th:nth-child(6),.stock-ledger-table th:nth-child(7),.stock-ledger-table th:nth-child(8),.stock-ledger-table td:nth-child(6),.stock-ledger-table td:nth-child(7),.stock-ledger-table td:nth-child(8){width:6%;white-space:nowrap;text-align:center}@media print{body{padding:0}}.paper{border:2px solid #173a59;border-radius:10px;position:relative;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(15,35,55,.12)}.pending-account{display:inline-block;padding:3px 8px;border-radius:20px;background:#fff2d5;color:#8a5200;border:1px solid #e4b95f;font-weight:900;letter-spacing:.3px}.title{background:linear-gradient(90deg,#102f52,#1b5871);color:#fff;border:0;padding:8px 12px;letter-spacing:1px}.notice{margin:8px 9px;padding:9px 12px;border:1px solid #c79a36;border-left:5px solid #c79a36;border-radius:8px;background:linear-gradient(110deg,#fff9e9,#f4f8fb);color:#173a59}.body{border-color:#cbd5e1}.left{border-color:#cbd5e1}.pt{background:#eaf1f5;color:#173a59;border-left:4px solid #c79a36;border-radius:4px}.right{background:#f8fafc}.sum{border-color:#d6e0e8}.sum.total{background:#eaf4ee;color:#145c40;padding:7px;border-radius:6px}.foot span{border-color:#9aabbb}</style></head><body>"+outerHeader+clone.innerHTML+"</body></html>";
+ const html = "<!DOCTYPE html><html><head><title>" + title + "</title><style>@page{size:landscape;margin:6mm}*{box-sizing:border-box}body{font-family:Arial;padding:8px;color:#111}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7px}th,td{border:1px solid #777;padding:2px;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}th{background:#eee}.stock-ledger-table-wrap{overflow:visible}.stock-ledger-table{min-width:0;width:100%;font-size:7px}.stock-ledger-table th,.stock-ledger-table td{padding:2px;line-height:1.1}.stock-ledger-table th:nth-child(6),.stock-ledger-table th:nth-child(7),.stock-ledger-table th:nth-child(8),.stock-ledger-table td:nth-child(6),.stock-ledger-table td:nth-child(7),.stock-ledger-table td:nth-child(8){width:6%;white-space:nowrap;text-align:center}@media print{body{padding:0}}.paper{border:2px solid #173a59;border-radius:10px;position:relative;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(15,35,55,.12)}.pending-account{display:inline-block;padding:3px 8px;border-radius:20px;background:#fff2d5;color:#8a5200;border:1px solid #e4b95f;font-weight:900;letter-spacing:.3px}.title{background:linear-gradient(90deg,#102f52,#1b5871);color:#fff;border:0;padding:8px 12px;letter-spacing:1px}.notice{margin:8px 9px;padding:9px 12px;border:1px solid #c79a36;border-left:5px solid #c79a36;border-radius:8px;background:linear-gradient(110deg,#fff9e9,#f4f8fb);color:#173a59}.body{border-color:#cbd5e1}.left{border-color:#cbd5e1}.pt{background:#eaf1f5;color:#173a59;border-left:4px solid #c79a36;border-radius:4px}.right{background:#f8fafc}.sum{border-color:#d6e0e8}.sum.total{background:#eaf4ee;color:#145c40;padding:7px;border-radius:6px}.foot span{border-color:#9aabbb}</style></head><body>"+outerHeader+clone.innerHTML+"<script>applyEditSalesVisualStyle();</script>
+</body></html>";
  starWritePrintDocument(popup.document, html);
  popup.document.close();
  popup.focus();
@@ -3857,10 +3858,29 @@ function getEditSalesBranchId(){const selector=document.getElementById("globalBr
 function editSalesBranchGuard(branchId){const selected=getEditSalesBranchId();return !!selected&&!!branchId&&String(branchId)===selected;}
 window.editSalesCurrentSale = null;
 window.editSalesEmployees = [];
+function applyEditSalesVisualStyle(){
+ const root=document.getElementById('editSalesModule');if(!root)return;
+ root.querySelectorAll('.card,.stock-info,.edit-result,.result-card').forEach(el=>el.style.setProperty('border','2px solid #64748b','important'));
+ root.querySelectorAll('input,select,textarea').forEach(el=>{el.style.setProperty('border','2px solid #475569','important');el.style.setProperty('box-shadow','inset 0 1px 2px rgba(15,23,42,.12)','important');});
+ root.querySelectorAll('button').forEach(el=>{el.style.setProperty('border','2px solid #475569','important');el.style.setProperty('box-shadow','0 2px 4px rgba(15,23,42,.18)','important');});
+ ['editInstallmentMode','editCashMode','editReceiptMode','editTransferMode'].forEach(id=>{
+  const el=document.getElementById(id);if(!el)return;
+  if(el.classList.contains('active')){
+   el.style.setProperty('background','#063b1b','important');el.style.setProperty('background-color','#063b1b','important');
+   el.style.setProperty('background-image','none','important');el.style.setProperty('color','#fff','important');
+   el.style.setProperty('border','3px solid #021f0d','important');
+   el.style.setProperty('box-shadow','inset 0 0 0 1px rgba(255,255,255,.24),0 0 0 2px rgba(6,59,27,.32),0 4px 10px rgba(0,0,0,.30)','important');
+   el.style.setProperty('font-weight','900','important');
+  }else{
+   ['background','background-color','background-image','color','border','box-shadow','font-weight'].forEach(k=>el.style.removeProperty(k));
+  }
+ });
+}
 function setEditSalesMode(mode){
  editSalesMode=mode;
  const ids=['editInstallmentMode','editCashMode','editReceiptMode','editTransferMode'];
  ['Installment','Cash','Receipt','Transfer'].forEach((m,i)=>{const el=document.getElementById(ids[i]);if(el)el.classList.toggle('active',mode===m);});
+ applyEditSalesVisualStyle();
  const standard=document.getElementById('editSalesStandardPanel'),receipt=document.getElementById('editReceiptPanel'),transfer=document.getElementById('transferReceiptPanel');
  if(standard)standard.style.display=(mode==='Receipt'||mode==='Transfer')?'none':'block';
  if(receipt)receipt.style.display=mode==='Receipt'?'block':'none';if(transfer)transfer.style.display=mode==='Transfer'?'block':'none';
